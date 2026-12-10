@@ -15,7 +15,7 @@ const path = require("path");
 const PUERTO = Number(process.env.PORT) || 10000;
 const CLAVE = process.env.GEMINI_API_KEY || "";
 // Alias que siempre apunta al Flash vigente; el de respaldo se usa si el primero falla o se agota.
-const MODELOS = [process.env.GEMINI_MODEL || "gemini-flash-latest", process.env.GEMINI_MODEL_RESPALDO || "gemini-3.5-flash-lite"];
+const MODELOS = [process.env.GEMINI_MODEL || "gemini-flash-latest", process.env.GEMINI_MODEL_RESPALDO || "gemini-flash-lite-latest"];
 const ORIGENES = (process.env.ORIGENES || "https://quevedojf.github.io,https://localhost,http://localhost,capacitor://localhost")
   .split(",").map((s) => s.trim()).filter(Boolean);
 const POR_IP_10MIN = Number(process.env.LIMITE_POR_IP) || 30;    // preguntas por equipo cada 10 minutos

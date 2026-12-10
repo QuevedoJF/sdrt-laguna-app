@@ -76,7 +76,7 @@ addEventListener("revisar", async function (resolve, reject) {
             var ce = num(u.field1), ph = num(u.field4);
             var cuerpo = (ce != null ? "CE " + fmt(ce, 0) + " µS/cm. " : "") + (ph != null ? "pH " + fmt(ph, 2) + ". " : "") +
               (u.status ? "Causa: " + u.status : "");
-            avisos.push({ id: s * 10 + 1, title: nombre + ": " + ESTADOS[est], body: cuerpo || "Revise las mediciones en la app." });
+            avisos.push({ id: s * 10 + 1, title: nombre + ": " + (ESTADOS[est] || "Alerta"), body: cuerpo || "Revise las mediciones en la app." });
           } else if (m.est >= 1) {
             avisos.push({ id: s * 10 + 1, title: nombre + ": volvió a Normal", body: "Las mediciones regresaron al rango normal." });
           }
@@ -98,7 +98,7 @@ addEventListener("revisar", async function (resolve, reject) {
     guardar("memoria", memoria);
     if (avisos.length && !appAbierta) {
       var ahora = new Date(Date.now() + 1000);
-      CapacitorNotifications.schedule(avisos.map(function (a) {
+      await CapacitorNotifications.schedule(avisos.map(function (a) {
         return { id: a.id, title: a.title, body: a.body, scheduleAt: ahora, autoCancel: true };
       }));
     }

@@ -79,14 +79,16 @@
     const UMBRAL = 80;
     let y0 = null, dy = 0, activo = false;
     const bloqueado = () => !!$("dialog[open]") || $$(".pop-panel").some((p) => !p.classList.contains("oculto"));
+    const ocultar = () => { y0 = null; dy = 0; activo = false; ind.style.transform = ""; ind.classList.remove("ver", "listo", "cargando"); };
     window.addEventListener("touchstart", (e) => {
-      if (window.scrollY > 0 || e.touches.length !== 1 || bloqueado()) { y0 = null; return; }
+      if (window.scrollY > 0 || e.touches.length !== 1 || bloqueado() || (e.target && e.target.closest && e.target.closest("dialog, .pop-panel, button, a, input, select, textarea, canvas"))) { ocultar(); return; }
       y0 = e.touches[0].clientY; dy = 0; activo = false;
     }, { passive: true });
     window.addEventListener("touchmove", (e) => {
       if (y0 == null) return;
+      if (bloqueado()) { ocultar(); return; }
       dy = e.touches[0].clientY - y0;
-      if (dy <= 8 || window.scrollY > 0) { if (activo) { ind.style.transform = ""; ind.classList.remove("ver"); activo = false; } return; }
+      if (dy <= 14 || window.scrollY > 0) { if (activo) ocultar(); return; }
       activo = true;
       const d = Math.min(dy, UMBRAL * 1.5);
       ind.classList.add("ver");
@@ -94,6 +96,7 @@
       ind.classList.toggle("listo", dy >= UMBRAL);
       ind.querySelector(".ptr-txt").textContent = dy >= UMBRAL ? "Suelte para actualizar" : "Deslice para actualizar";
     }, { passive: true });
+    window.addEventListener("touchcancel", ocultar, { passive: true });
     window.addEventListener("touchend", async () => {
       if (y0 == null || !activo) { y0 = null; return; }
       const listo = dy >= UMBRAL;

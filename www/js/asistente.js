@@ -164,11 +164,12 @@
     mensajes.push({ rol: "usuario", texto });
     ocupado = true; pintar(); guardarChat();
     const entrada = $("#ia-texto"); if (entrada) entrada.value = "";
-    // Render (plan gratuito) duerme el servidor tras 15 min sin uso: despertarlo tarda ~1 min
-    const lento = setTimeout(() => avisoEstado("Despertando el servidor del asistente (puede tardar hasta un minuto la primera vez)…"), 6000);
+    let lento = null;
     try {
       const sensores = await contextoSensores(avisoEstado);
       avisoEstado("Pensando…");
+      // Render (plan gratuito) duerme el servidor tras 15 min sin uso: despertarlo tarda ~1 min
+      lento = setTimeout(() => avisoEstado("Despertando el servidor del asistente (puede tardar hasta un minuto la primera vez)…"), 6000);
       const r = await fetch(URL_IA(), {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mensajes: mensajes.filter((m) => !m.error).slice(-12).map((m) => ({ rol: m.rol, texto: m.texto })), sensores }),
@@ -205,6 +206,7 @@
     $("#ia-borrar").addEventListener("click", () => { mensajes = []; guardarChat(); pintar(); });
     document.querySelectorAll("[data-ia]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll(".pop-panel").forEach((x) => x.classList.add("oculto"));
+      document.querySelectorAll("[aria-haspopup='menu']").forEach((m) => m.setAttribute("aria-expanded", "false"));
       S.asistente.abrir();
     }));
   }
