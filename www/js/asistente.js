@@ -122,22 +122,251 @@
   }
 
   /* ---------------- Interfaz ---------------- */
-  // Texto de la IA: negritas **así**, listas con "- " o "1. " y párrafos; todo escapado (nunca HTML del servidor)
-  function formatear(texto) {
-    const esc = (s) => U.esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-    const bloques = [];
-    let lista = null;
-    for (const linea of String(texto).split(/\n/)) {
-      const m = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(linea);
-      if (m) { if (!lista) { lista = []; bloques.push({ lista }); } lista.push(esc(m[1])); continue; }
-      lista = null;
-      if (linea.trim()) bloques.push({ p: esc(linea.replace(/^#+\s*/, "")) });
-    }
-    return bloques.map((b) => (b.lista ? `<ul>${b.lista.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p>${b.p}</p>`)).join("");
+  let graficasActivas = [];
+  const PALETA_IA = ["#2e7d5b", "#38bdf8", "#f59e0b", "#ef4444", "#a78bfa", "#14b8a6", "#f97316", "#ec4899"];
+
+  function formatearEnLinea(s) {
+    return U.esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<i>$2</i>");
   }
+
+  function dividirFilaTabla(linea) {
+    let s = linea.trim();
+    if (s.startsWith("|")) s = s.slice(1);
+    if (s.endsWith("|")) s = s.slice(0, -1);
+    return s.split("|").map((c) => c.trim());
+  }
+  const esSeparadorTabla = (linea) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(linea);
+
+  function parsearBloques(texto) {
+    const lineas = String(texto || "").replace(/\r\n?/g, "\n").split("\n");
+    const bloques = [];
+    let i = 0;
+    while (i < lineas.length) {
+      const linea = lineas[i];
+      // Bloque cercado ```tipo ... ```
+      const mFence = /^\s*```([a-zA-Z0-9_-]*)\s*$/.exec(linea);
+      if (mFence) {
+        const lang = (mFence[1] || "").toLowerCase();
+        const cuerpo = [];
+        i++;
+        while (i < lineas.length && !/^\s*```\s*$/.test(lineas[i])) {
+          cuerpo.push(lineas[i]);
+          i++;
+        }
+        if (i < lineas.length) i++;
+        const raw = cuerpo.join("\n").trim();
+        if (raw) {
+          if (lang === "grafica" || lang === "chart" || lang === "chartjs") bloques.push({ tipo: "grafica", raw });
+          else if (lang === "diagrama") bloques.push({ tipo: "diagrama", raw });
+          else bloques.push({ tipo: "codigo", lang, raw });
+        }
+        continue;
+      }
+      // Tabla Markdown: encabezado + separador |---|---|
+      if (linea.includes("|") && i + 1 < lineas.length && esSeparadorTabla(lineas[i + 1])) {
+        const cab = dividirFilaTabla(linea);
+        const filas = [];
+        i += 2;
+        while (i < lineas.length && lineas[i].includes("|") && lineas[i].trim()) {
+          filas.push(dividirFilaTabla(lineas[i]));
+          i++;
+        }
+        bloques.push({ tipo: "tabla", cab, filas });
+        continue;
+      }
+      // Encabezado
+      const mH = /^\s*#{1,4}\s+(.+)$/.exec(linea);
+      if (mH) { bloques.push({ tipo: "titulo", texto: mH[1].trim() }); i++; continue; }
+      // Lista no ordenada
+      const mUl = /^\s*[-*•]\s+(.*)$/.exec(linea);
+      if (mUl) {
+        const items = [];
+        while (i < lineas.length) {
+          const m = /^\s*[-*•]\s+(.*)$/.exec(lineas[i]);
+          if (!m) break;
+          items.push(m[1]);
+          i++;
+        }
+        bloques.push({ tipo: "ul", items });
+        continue;
+      }
+      // Lista ordenada
+      const mOl = /^\s*\d+[.)]\s+(.*)$/.exec(linea);
+      if (mOl) {
+        const items = [];
+        while (i < lineas.length) {
+          const m = /^\s*\d+[.)]\s+(.*)$/.exec(lineas[i]);
+          if (!m) break;
+          items.push(m[1]);
+          i++;
+        }
+        bloques.push({ tipo: "ol", items });
+        continue;
+      }
+      if (linea.trim()) bloques.push({ tipo: "p", texto: linea.trim() });
+      i++;
+    }
+    return bloques;
+  }
+
+  function construirGrafica(raw) {
+    let spec;
+    try { spec = JSON.parse(raw); } catch (e) { return h("pre", { class: "ia-pre" }, h("code", {}, raw)); }
+    if (!spec || !Array.isArray(spec.etiquetas) || !Array.isArray(spec.series) || !spec.series.length || typeof window.Chart !== "function") {
+      return h("pre", { class: "ia-pre" }, h("code", {}, raw));
+    }
+    const tipoValido = ["bar", "line", "pie", "doughnut"].includes(spec.tipo) ? spec.tipo : "bar";
+    const esCircular = tipoValido === "pie" || tipoValido === "doughnut";
+    const oscuro = document.documentElement.dataset.tema === "oscuro";
+    const colorTexto = oscuro ? "#d7e7df" : "#1f342b";
+    const colorRejilla = oscuro ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.08)";
+    const unidad = spec.unidad ? String(spec.unidad) : "";
+    const canvas = h("canvas", { "aria-label": spec.titulo || "Gráfica generada por la IA" });
+    const wrap = h("div", { class: "ia-grafica" },
+      spec.titulo ? h("div", { class: "ia-grafica-titulo" }, spec.titulo) : null,
+      h("div", { class: "ia-grafica-canvas" + (esCircular ? " circular" : "") }, canvas)
+    );
+    const datasets = spec.series.map((s, idx) => {
+      const color = PALETA_IA[idx % PALETA_IA.length];
+      const datos = Array.isArray(s.datos) ? s.datos.map((v) => (v == null || v === "" ? null : Number(v))) : [];
+      if (esCircular) {
+        return {
+          label: s.nombre || `Serie ${idx + 1}`,
+          data: datos,
+          backgroundColor: datos.map((_, j) => PALETA_IA[j % PALETA_IA.length]),
+          borderColor: oscuro ? "#0f221b" : "#ffffff",
+          borderWidth: 2,
+        };
+      }
+      return {
+        label: s.nombre || `Serie ${idx + 1}`,
+        data: datos,
+        backgroundColor: tipoValido === "line" ? color + "33" : color + "cc",
+        borderColor: color,
+        borderWidth: 2,
+        borderRadius: tipoValido === "bar" ? 5 : 0,
+        tension: 0.25,
+        spanGaps: true,
+        fill: false,
+      };
+    });
+    const chart = new window.Chart(canvas, {
+      type: tipoValido,
+      data: { labels: spec.etiquetas.map(String), datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: esCircular || datasets.length > 1, labels: { color: colorTexto, boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed && typeof ctx.parsed === "object" ? ctx.parsed.y : ctx.parsed;
+                const num = v == null || !isFinite(v) ? "—" : Number(v).toLocaleString("es-MX");
+                return `${ctx.dataset.label ? ctx.dataset.label + ": " : ""}${num}${unidad ? " " + unidad : ""}`;
+              },
+            },
+          },
+        },
+        scales: esCircular ? {} : {
+          x: { ticks: { color: colorTexto, font: { size: 11 }, maxRotation: 45 }, grid: { color: colorRejilla } },
+          y: {
+            ticks: { color: colorTexto, font: { size: 11 } },
+            grid: { color: colorRejilla },
+            title: unidad ? { display: true, text: unidad, color: colorTexto, font: { size: 11 } } : { display: false },
+          },
+        },
+      },
+    });
+    graficasActivas.push(chart);
+    return wrap;
+  }
+
+  function construirDiagrama(raw) {
+    let spec;
+    try { spec = JSON.parse(raw); } catch (e) { return h("pre", { class: "ia-pre" }, h("code", {}, raw)); }
+    if (!spec || typeof spec !== "object") return h("pre", { class: "ia-pre" }, h("code", {}, raw));
+    const eventos = Array.isArray(spec.eventos) ? spec.eventos : null;
+    const pasos = Array.isArray(spec.pasos) ? spec.pasos : (Array.isArray(spec.nodos) ? spec.nodos : null);
+    if (spec.tipo === "linea_tiempo" || (eventos && eventos.length)) {
+      return h("div", { class: "ia-diag" },
+        spec.titulo ? h("div", { class: "ia-diag-titulo" }, spec.titulo) : null,
+        h("div", { class: "ia-timeline" },
+          ...(eventos || []).map((ev) => h("div", { class: "ia-tl-item" },
+            h("div", { class: "ia-tl-punto", "aria-hidden": "true" }),
+            h("div", { class: "ia-tl-cuerpo" },
+              h("div", { class: "ia-tl-cab" },
+                ev.fecha ? h("span", { class: "ia-tl-fecha" }, String(ev.fecha)) : null,
+                ev.valor ? h("span", { class: "ia-tl-valor" }, String(ev.valor)) : null
+              ),
+              ev.titulo ? h("div", { class: "ia-tl-titulo" }, String(ev.titulo)) : null,
+              ev.detalle ? h("div", { class: "ia-tl-detalle" }, String(ev.detalle)) : null
+            )
+          ))
+        )
+      );
+    }
+    if (spec.tipo === "flujo" || (pasos && pasos.length)) {
+      const lista = pasos || [];
+      return h("div", { class: "ia-diag" },
+        spec.titulo ? h("div", { class: "ia-diag-titulo" }, spec.titulo) : null,
+        h("div", { class: "ia-flujo" },
+          ...lista.flatMap((p, idx) => {
+            const tarjeta = h("div", { class: "ia-flujo-paso" },
+              h("div", { class: "ia-flujo-cab" },
+                h("span", { class: "ia-flujo-num" }, String(idx + 1)),
+                h("span", { class: "ia-flujo-titulo" }, String(p.titulo || p.nombre || "")),
+                p.etiqueta ? h("span", { class: "ia-tl-valor" }, String(p.etiqueta)) : null
+              ),
+              p.detalle ? h("div", { class: "ia-flujo-detalle" }, String(p.detalle)) : null
+            );
+            return idx < lista.length - 1 ? [tarjeta, h("div", { class: "ia-flujo-flecha", "aria-hidden": "true" }, "↓")] : [tarjeta];
+          })
+        )
+      );
+    }
+    return h("pre", { class: "ia-pre" }, h("code", {}, raw));
+  }
+
+  function construirBurbujaIA(texto) {
+    const bloques = parsearBloques(texto);
+    let ancho = false;
+    const burbuja = h("div", { class: "ia-burbuja" });
+    for (const b of bloques) {
+      if (b.tipo === "p") {
+        burbuja.append(h("p", { html: formatearEnLinea(b.texto) }));
+      } else if (b.tipo === "titulo") {
+        burbuja.append(h("h4", { class: "ia-h", html: formatearEnLinea(b.texto) }));
+      } else if (b.tipo === "ul" || b.tipo === "ol") {
+        burbuja.append(h(b.tipo, {}, ...b.items.map((it) => h("li", { html: formatearEnLinea(it) }))));
+      } else if (b.tipo === "tabla") {
+        ancho = true;
+        const thead = h("thead", {}, h("tr", {}, ...b.cab.map((c) => h("th", { html: formatearEnLinea(c) }))));
+        const tbody = h("tbody", {}, ...b.filas.map((f) => h("tr", {}, ...b.cab.map((_, idx) => h("td", { html: formatearEnLinea(f[idx] ?? "") })))));
+        burbuja.append(h("div", { class: "ia-tabla-wrap" }, h("table", { class: "ia-tabla" }, thead, tbody)));
+      } else if (b.tipo === "grafica") {
+        ancho = true;
+        burbuja.append(construirGrafica(b.raw));
+      } else if (b.tipo === "diagrama") {
+        ancho = true;
+        burbuja.append(construirDiagrama(b.raw));
+      } else if (b.tipo === "codigo") {
+        ancho = true;
+        burbuja.append(h("pre", { class: "ia-pre" }, h("code", {}, b.raw)));
+      }
+    }
+    if (ancho) burbuja.classList.add("ia-burbuja-ancha");
+    return burbuja;
+  }
+
   function pintar() {
     const cont = $("#ia-mensajes");
     if (!cont) return;
+    for (const c of graficasActivas) { try { c.destroy(); } catch (e) { /* nada */ } }
+    graficasActivas = [];
     cont.replaceChildren();
     if (!mensajes.length) {
       cont.append(h("div", { class: "ia-bienvenida" },
@@ -147,12 +376,13 @@
     for (const m of mensajes) {
       cont.append(m.rol === "usuario"
         ? h("div", { class: "ia-msg yo" }, h("div", { class: "ia-burbuja" }, m.texto))
-        : h("div", { class: "ia-msg ia" + (m.error ? " error" : "") }, h("div", { class: "ia-burbuja", html: m.error ? U.esc(m.texto) : formatear(m.texto) })));
+        : h("div", { class: "ia-msg ia" + (m.error ? " error" : "") }, m.error ? h("div", { class: "ia-burbuja" }, m.texto) : construirBurbujaIA(m.texto)));
     }
     if (ocupado) cont.append(h("div", { class: "ia-msg ia" }, h("div", { class: "ia-burbuja ia-pensando", id: "ia-estado" }, "Pensando…")));
     cont.scrollTop = cont.scrollHeight;
     const b = $("#ia-enviar"); if (b) b.disabled = ocupado;
     const borrar = $("#ia-borrar"); if (borrar) borrar.hidden = !mensajes.length;
+    const nota = $("#ia-nota"); if (nota) nota.hidden = mensajes.length > 0;
   }
   const avisoEstado = (t) => { const el = $("#ia-estado"); if (el) el.textContent = t; };
 
