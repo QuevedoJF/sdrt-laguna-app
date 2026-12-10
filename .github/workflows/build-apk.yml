@@ -38,7 +38,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew :app:assembleDebug
 
       - name: Renombrar APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk SDRT-Laguna-Ilusiones.apk
