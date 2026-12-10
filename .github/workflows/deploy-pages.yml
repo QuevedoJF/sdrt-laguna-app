@@ -23,6 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Incluir APK vigente para descarga directa (sin redirecciones)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download v2.3.0 --pattern "SDRT-Laguna-Ilusiones.apk" --dir www --clobber || true
       - name: Configurar Pages
         uses: actions/configure-pages@v5
       - name: Subir carpeta www

@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build-apk:
@@ -66,3 +68,30 @@ jobs:
               --title "Calidad del Agua SDRT ($TAG)" \
               --notes "$NOTES"
           fi
+
+  publish-apk-pages:
+    needs: build-apk
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Descargar APK recién compilado en www
+        uses: actions/download-artifact@v4
+        with:
+          name: SDRT-Laguna-Ilusiones-APK
+          path: www
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+      - name: Subir carpeta www con APK actualizado
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "www"
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

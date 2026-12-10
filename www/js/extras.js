@@ -522,7 +522,7 @@
 
   // Solo en la app Android: ¿ya hay un .apk más nuevo publicado?
   // build.json lo escribe GitHub Actions al compilar; el Release guarda "build: <sha>" del .apk publicado.
-  const APK_URL = "https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk";
+  const APK_URL = "https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk";
   const RELEASE_API = "https://api.github.com/repos/QuevedoJF/sdrt-laguna-app/releases/tags/v2.3.0";
   const CLAVE_POSPUESTO = "sdrt2_actualizacion_pospuesta";
   async function revisarActualizacion() {
@@ -546,7 +546,7 @@
       h("div", { class: "banner-act-txt" }, h("b", {}, "Hay una versión nueva de la app"),
         h("span", {}, "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.")),
       h("div", { class: "banner-act-btns" },
-        h("a", { class: "btn chico prim", href: APK_URL, rel: "noopener" }, "Descargar"),
+        h("a", { class: "btn chico prim", href: APK_URL, download: "SDRT-Laguna-Ilusiones.apk", target: "_blank", rel: "noopener" }, "Descargar"),
         h("button", { type: "button", class: "btn chico", onclick: () => { U.guardar(CLAVE_POSPUESTO, { sha, t: Date.now() }); ban.remove(); } }, "Después")));
     const main = $("#principal");
     if (main) main.prepend(ban);
