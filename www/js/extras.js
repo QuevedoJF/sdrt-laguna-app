@@ -504,6 +504,7 @@
     });
     const tgUsb = $("#tg-usb-ok"), tgSinUsb = $("#tg-usb-no");
     if (tgUsb && tgSinUsb) { const usb = "serial" in navigator; tgUsb.hidden = !usb; tgSinUsb.hidden = usb; }
+    const usbCel = $("#usb-cel"); if (usbCel) usbCel.hidden = "serial" in navigator;
     const notif = $("#cfg-notif");
     if (notif) {
       notif.checked = X.notificarActivo();
