@@ -12,7 +12,9 @@
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^9.1.1",
+    "@capacitor/background-runner": "^4.1.0",
     "@capacitor/cli": "^9.1.1",
-    "@capacitor/core": "^9.1.1"
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.0"
   }
 }

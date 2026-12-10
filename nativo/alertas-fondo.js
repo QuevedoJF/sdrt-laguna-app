@@ -1,0 +1,110 @@
+/* =========================================================================
+   SDRT · Revisor de alertas en segundo plano (app Android)
+   Lo ejecuta Android cada ~15 min aunque la app esté cerrada (Background Runner).
+   Consulta la última lectura de cada canal en ThingSpeak y manda una
+   notificación cuando un sistema pasa a Alerta o Crítico, vuelve a Normal,
+   deja de enviar datos o se reconecta.
+   No hay DOM ni localStorage: el estado se guarda en CapacitorKV.
+   ========================================================================= */
+
+// Canales por defecto (los mismos de js/config.js). La app los actualiza con el evento "configurar".
+var CANALES_BASE = {
+  1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "USCN5VAXYV4HT3RO" },
+  2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "6TKRPOF55DXXIC8E" },
+};
+var ESTADOS = { 0: "Normal", 1: "Alerta", 2: "Crítico" };
+var SIN_DATOS_MS = 10 * 60e3;   // "sin datos" si la última lectura tiene más de 10 min
+var RECONECTA_MS = 20 * 60e3;   // "volvió a enviar" si hay una lectura de los últimos 20 min
+var APP_ABIERTA_MS = 3 * 60e3;  // con la app abierta avisa la propia página: aquí no se repite
+
+function leer(k, def) {
+  try {
+    var r = CapacitorKV.get(k);
+    return r && r.value ? JSON.parse(r.value) : def;
+  } catch (e) { return def; }
+}
+function guardar(k, v) { CapacitorKV.set(k, JSON.stringify(v)); }
+function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+function fmt(v, d) { return v == null ? "" : v.toFixed(d); }
+function hace(ms) {
+  var m = Math.round(ms / 60e3);
+  if (m < 60) return m + " min";
+  var h = Math.floor(m / 60);
+  return h < 48 ? h + " h " + (m % 60) + " min" : Math.round(h / 24) + " días";
+}
+
+// La app (con la página abierta) manda sus canales, si los avisos están activos y que sigue abierta.
+addEventListener("configurar", function (resolve, reject, args) {
+  try {
+    if (args && args.canales) guardar("canales", args.canales);
+    if (args && typeof args.activo === "boolean") guardar("activo", args.activo);
+    guardar("vistoApp", Date.now());
+    resolve();
+  } catch (e) { reject(e); }
+});
+
+addEventListener("revisar", async function (resolve, reject) {
+  try {
+    if (!leer("activo", true)) { resolve(); return; }
+    var canales = leer("canales", CANALES_BASE);
+    var memoria = leer("memoria", {});
+    var appAbierta = Date.now() - leer("vistoApp", 0) < APP_ABIERTA_MS;
+    var avisos = [];
+
+    for (var s = 1; s <= 2; s++) {
+      var c = canales[s] || CANALES_BASE[s];
+      if (!c || !String(c.id || "").trim()) continue;
+      var url = "https://api.thingspeak.com/channels/" + encodeURIComponent(String(c.id).trim()) +
+        "/feeds/last.json?status=true" + (c.clave ? "&api_key=" + encodeURIComponent(String(c.clave).trim()) : "");
+      var u;
+      try {
+        var r = await fetch(url);
+        if (!r.ok) continue;
+        u = await r.json();
+      } catch (e) { continue; } // sin internet en el celular: se intenta en la siguiente revisión
+      if (!u || !u.created_at) continue;
+
+      var t = Date.parse(u.created_at);
+      var edad = Date.now() - t;
+      var est = num(u.field6) == null ? null : Math.round(num(u.field6));
+      var nombre = c.nombre || "Sistema " + s;
+      var m = memoria[s];
+
+      if (m) {
+        if (est != null && m.est != null && est !== m.est && t !== m.t) {
+          if (est >= 1) {
+            var ce = num(u.field1), ph = num(u.field4);
+            var cuerpo = (ce != null ? "CE " + fmt(ce, 0) + " µS/cm. " : "") + (ph != null ? "pH " + fmt(ph, 2) + ". " : "") +
+              (u.status ? "Causa: " + u.status : "");
+            avisos.push({ id: s * 10 + 1, title: nombre + ": " + ESTADOS[est], body: cuerpo || "Revise las mediciones en la app." });
+          } else if (m.est >= 1) {
+            avisos.push({ id: s * 10 + 1, title: nombre + ": volvió a Normal", body: "Las mediciones regresaron al rango normal." });
+          }
+        }
+        if (edad > SIN_DATOS_MS && !m.caido) {
+          avisos.push({ id: s * 10 + 2, title: nombre + ": sin datos", body: "No llegan lecturas desde hace " + hace(edad) + ". Revise la alimentación y el internet del nodo." });
+        }
+        if (edad <= RECONECTA_MS && m.caido) {
+          avisos.push({ id: s * 10 + 2, title: nombre + ": volvió a enviar datos", body: "El nodo se reconectó." });
+        }
+      }
+      memoria[s] = {
+        est: est != null ? est : m ? m.est : null,
+        t: t,
+        caido: edad > SIN_DATOS_MS ? true : edad <= RECONECTA_MS ? false : !!(m && m.caido),
+      };
+    }
+
+    guardar("memoria", memoria);
+    if (avisos.length && !appAbierta) {
+      var ahora = new Date(Date.now() + 1000);
+      CapacitorNotifications.schedule(avisos.map(function (a) {
+        return { id: a.id, title: a.title, body: a.body, scheduleAt: ahora, autoCancel: true };
+      }));
+    }
+    resolve();
+  } catch (e) {
+    console.error("SDRT alertas: " + e);
+    reject(e);
+  }
+});

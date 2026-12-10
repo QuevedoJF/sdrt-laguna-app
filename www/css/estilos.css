@@ -1008,3 +1008,75 @@ dialog.dlg-ancho { max-width: 1180px; width: calc(100vw - 32px); }
   .calc-layout { grid-template-columns: 1fr; }
   .calc-nav { flex-direction: row; flex-wrap: wrap; position: static; }
 }
+
+/* Métricas del nodo en una sola fila en pantalla ancha, haya 7 u 8 datos */
+.nodo-metrics { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 1360px) { .vivo-panel.comp .nodo-metrics { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .nodo-metrics { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ================= Celular (v12.4) ================= */
+/* Zona segura arriba (barra de estado en la app Android y en la PWA instalada) */
+body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
+
+/* Descarga de la app (pie) */
+.pie-app { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pie-app[hidden], .pie-app [hidden] { display: none !important; }
+.pie-app-tit { font-weight: 600; color: var(--tinta-2); margin-right: 2px; }
+.pie-app a.btn { text-decoration: none; }
+
+/* Los diálogos largos conservan la X a la vista al desplazarse */
+.dlg > .dlg-cab {
+  position: sticky; top: -20px; z-index: 4;
+  margin: -20px -22px 0; padding: 16px 22px 10px;
+  background-color: var(--papel); border-bottom: 1px solid var(--rejilla);
+}
+.dlg-cab .btn-ico { flex: 0 0 auto; }
+
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  /* Pantalla completa y "Solo valores" son para proyectar: solo en tableta o computadora */
+  .solo-grande { display: none !important; }
+}
+
+@media (max-width: 640px) {
+  /* Barra de botones: todo visible (antes se salía por la izquierda) */
+  .vista-acc { display: grid; grid-template-columns: auto repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .vista-acc > .pop-wrap:first-child { margin-right: 0; }
+  .vista-acc > .pop-wrap > .nav-pill, .vista-acc > .nav-ico { width: 100%; min-width: 0; justify-content: center; }
+  .vista-acc > .pop-wrap:first-child > .nav-pill { padding: 0 10px; }
+
+  /* Datos del nodo: 2 columnas, sin cortar textos */
+  .nodo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+  .nodo-m, .nodo-m:nth-child(n) { border: 0; box-shadow: 1px 0 0 var(--rejilla), 0 1px 0 var(--rejilla); }
+  .nodo-m span, .nodo-m b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .nodo-m b { font-size: 15px; }
+  .nodo-tit h1, .nodo-tit h2 { white-space: normal; }
+  .vivo-panel:not(.comp) .nodo-tit h1 { font-size: 19px; }
+
+  /* Estadísticas: una ficha por variable en lugar de tabla ancha */
+  .tabla-stats thead { display: none; }
+  .tabla-stats, .tabla-stats tbody { display: block; width: 100%; }
+  .tabla-stats tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 12px 16px; border-bottom: 1px solid var(--rejilla); }
+  .tabla-stats td { display: flex; flex-direction: column; gap: 1px; padding: 0; border: 0; text-align: left; white-space: normal; font-size: 15px; font-weight: 600; color: var(--tinta); }
+  .tabla-stats td[data-etq]::before { content: attr(data-etq); font-size: 11px; font-weight: 500; color: var(--tinta-3); }
+  .tabla-stats td.td-var { grid-column: 1 / -1; font-size: 14px; font-weight: 700; }
+  .tabla-stats.con-sis td.td-sis { grid-column: 1 / 2; flex-direction: row; align-items: center; }
+  .tabla-stats.con-sis td.td-var { grid-column: 2 / -1; }
+  .tarjeta-tabla .tabla-scroll { max-height: none; }
+
+  /* Historial y resumen diario: la primera columna (fecha) queda fija al desplazar */
+  .tabla-scroll table th:first-child, .tabla-scroll table td:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--papel); box-shadow: 1px 0 0 var(--rejilla); }
+  .tabla-scroll .tabla-stats td:first-child { position: static; box-shadow: none; background: none; }
+
+  /* Diálogos casi a pantalla completa */
+  dialog, dialog.dlg-medio, dialog.dlg-ancho { width: calc(100% - 16px); max-width: none; max-height: calc(100dvh - 16px); }
+  .dlg { padding: 16px; max-height: calc(100dvh - 16px); }
+  .dlg > .dlg-cab { top: -16px; margin: -16px -16px 0; padding: 12px 16px 10px; }
+  .pie-app-tit { flex-basis: 100%; }
+  .pie-app .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Telegram */
+.m-tg { background-color: #e0f2fe; color: #0284c7; }
+:root[data-tema="oscuro"] .m-tg { background-color: rgba(14, 165, 233, .18); color: #38bdf8; }
+#tg-usb-no a { font-weight: 600; }
+.dlg a.btn { text-decoration: none; }

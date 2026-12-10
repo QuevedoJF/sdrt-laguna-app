@@ -229,12 +229,44 @@
   };
   X.avisos = (E, aviso) => X.tendencias(E).map((t) => { const a = aviso("tend", "Tendencia: ", t.texto + t.falta); a.classList.add("tend"); return a; });
 
-  /* ======================= 5. Notificaciones del navegador ======================= */
+  /* ======================= 5. Notificaciones (navegador y app Android) ======================= */
   const CLAVE_NOTIF = "sdrt2_notificar";
   const memoria = {};
-  X.notificarActivo = () => U.leer(CLAVE_NOTIF, false) && "Notification" in window && Notification.permission === "granted";
+  // Dentro de la app Android (Capacitor) se usan las notificaciones del sistema en lugar de las del navegador.
+  const CAP = window.Capacitor;
+  const NATIVA = !!(CAP && (CAP.isNativePlatform ? CAP.isNativePlatform() : CAP.platform && CAP.platform !== "web"));
+  X.esAppNativa = NATIVA;
+  const plugin = (n) => (CAP && ((CAP.Plugins && CAP.Plugins[n]) || (CAP.registerPlugin && CAP.registerPlugin(n)))) || null;
+  const LN = NATIVA ? plugin("LocalNotifications") : null;
+  const BR = NATIVA ? plugin("BackgroundRunner") : null;
+  const ETQ_RUNNER = "com.sdrt.lagunailusiones.alertas";
+  let permisoNativo = false;
+  async function pedirPermisoNativo(preguntar) {
+    if (!LN) return false;
+    try {
+      let r = await LN.checkPermissions();
+      if (r.display !== "granted" && preguntar) r = await LN.requestPermissions();
+      permisoNativo = r.display === "granted";
+      if (permisoNativo && BR) { try { await BR.requestPermissions({ apis: ["notifications"] }); } catch (e) { /* opcional */ } }
+    } catch (e) { permisoNativo = false; }
+    return permisoNativo;
+  }
+  // Avisa al revisor de segundo plano que la app está abierta (para no repetir avisos) y le pasa los canales.
+  function avisarRunner() {
+    if (!BR) return;
+    try { BR.dispatchEvent({ label: ETQ_RUNNER, event: "configurar", details: { canales: cfg().canales, activo: !!U.leer(CLAVE_NOTIF, true) } }).catch(() => {}); } catch (e) { /* nada */ }
+  }
+  X.notificarActivo = () => NATIVA
+    ? U.leer(CLAVE_NOTIF, true) && permisoNativo
+    : U.leer(CLAVE_NOTIF, false) && "Notification" in window && Notification.permission === "granted";
   async function activarNotificaciones(si) {
-    if (!si) { U.guardar(CLAVE_NOTIF, false); return true; }
+    if (!si) { U.guardar(CLAVE_NOTIF, false); avisarRunner(); return true; }
+    if (NATIVA) {
+      if (!(await pedirPermisoNativo(true))) { alerta("Android no dio permiso para notificaciones. Actívelo en Ajustes del teléfono → Apps → Calidad del Agua SDRT → Notificaciones."); return false; }
+      U.guardar(CLAVE_NOTIF, true); avisarRunner();
+      notificar("Notificaciones activadas", "Le avisaremos cuando un sistema pase a Alerta o Crítico, vuelva a Normal o se desconecte. Con la app cerrada se revisa cada 15 min.", "sdrt-prueba");
+      return true;
+    }
     if (!("Notification" in window)) { alerta("Este navegador no permite notificaciones."); return false; }
     const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     if (p !== "granted") { alerta("El navegador no dio permiso para mostrar notificaciones. Actívelo en el candado junto a la dirección de la página."); return false; }
@@ -243,8 +275,21 @@
     return true;
   }
   function alerta(t) { const el = $("#notif-msg"); if (el) el.textContent = t; }
+  // Mismo número para el mismo tipo de aviso: el nuevo reemplaza al anterior en la barra de notificaciones.
+  function idDe(tag) { let x = 7; for (const ch of String(tag)) x = (x * 31 + ch.charCodeAt(0)) | 0; return Math.abs(x) % 100000 + 1000; }
   function notificar(titulo, cuerpo, tag) {
+    if (NATIVA) {
+      if (LN) LN.schedule({ notifications: [{ id: idDe(tag), title: titulo, body: cuerpo, autoCancel: true }] }).catch(() => {});
+      return;
+    }
     try { new Notification(titulo, { body: cuerpo, tag, icon: "icons/icono-192.png" }); } catch (e) { /* algunos navegadores solo desde el service worker */ }
+  }
+  if (NATIVA) {
+    // En la app los avisos vienen activados: al abrirla por primera vez Android pregunta si se permiten.
+    pedirPermisoNativo(U.leer(CLAVE_NOTIF, true)).then(() => { const n = $("#cfg-notif"); if (n) n.checked = X.notificarActivo(); });
+    avisarRunner();
+    setInterval(avisarRunner, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) avisarRunner(); });
   }
   async function vigilar() {
     if (!X.notificarActivo() || S.demo.activo) return;
@@ -414,7 +459,18 @@
 
   /* ======================= 8. App instalable (PWA) ======================= */
   let promptInstalar = null;
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; const b = $("#btn-instalar"); if (b) b.hidden = false; });
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = false; }); });
+  // Enlaces de descarga del pie: dentro de la app Android ya instalada no se muestran;
+  // en la versión web publicada no se ofrece "abrir la versión web" (ya está en ella).
+  (function enlacesApp() {
+    const caja = $("#pie-app");
+    if (!caja) return;
+    const nativa = !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : window.Capacitor.platform !== "web"));
+    const instalada = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    if (nativa) { caja.hidden = true; return; }
+    if (location.hostname === "quevedojf.github.io") { const w = $("#lnk-web"); if (w) w.hidden = true; }
+    if (instalada) { const w = $("#lnk-web"); if (w) w.hidden = true; }
+  })();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
@@ -435,8 +491,19 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarPantalla(); });
     on("#btn-ayuda", "click", () => abrirAyuda("guia"));
     document.querySelectorAll("[data-ayuda-pest]").forEach((b) => b.addEventListener("click", () => mostrarPestAyuda(b.dataset.ayudaPest)));
-    on("#btn-instalar", "click", async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $("#btn-instalar").hidden = true; });
+    const instalar = async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = true; }); };
+    on("#btn-instalar", "click", instalar);
+    on("#btn-instalar-pie", "click", instalar);
     // Ajustes
+    if (NATIVA) { const t = $("#cfg-notif-txt"); if (t) t.textContent = "Avisarme en este celular cuando un sistema pase a Alerta o Crítico, vuelva a Normal o se desconecte (con la app cerrada se revisa cada 15 min; para avisos al instante use Telegram)"; }
+    // Avisos por Telegram (los manda el nodo; se configuran conectándolo por USB)
+    on("#tg-ir-usb", "click", () => {
+      const d = $("#dlg-telegram"); if (d && d.open) d.close();
+      const b = $("#btn-config"); if (b) b.click();
+      setTimeout(() => { const f = $(".usb-nodo"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); }, 250);
+    });
+    const tgUsb = $("#tg-usb-ok"), tgSinUsb = $("#tg-usb-no");
+    if (tgUsb && tgSinUsb) { const usb = "serial" in navigator; tgUsb.hidden = !usb; tgSinUsb.hidden = usb; }
     const notif = $("#cfg-notif");
     if (notif) {
       notif.checked = X.notificarActivo();

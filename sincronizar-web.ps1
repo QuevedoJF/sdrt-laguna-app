@@ -11,6 +11,11 @@ Remove-Item -Path $destino -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $destino | Out-Null
 Copy-Item -Path "$origen\*" -Destination $destino -Recurse -Force
 
+# Revisor de alertas en segundo plano (solo para la app Android)
+$runners = Join-Path $destino "runners"
+New-Item -ItemType Directory -Force -Path $runners | Out-Null
+Copy-Item -Path (Join-Path $PSScriptRoot "nativo\alertas-fondo.js") -Destination $runners -Force
+
 Push-Location $PSScriptRoot
 try {
   npx cap sync android

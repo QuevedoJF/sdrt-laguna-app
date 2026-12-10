@@ -16,7 +16,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=12.3">
+<link rel="stylesheet" href="css/estilos.css?v=12.5">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -42,6 +42,7 @@
   <symbol id="i-luna" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-avion" viewBox="0 0 24 24"><path d="M21.5 3.5L2.8 10.8l6.3 2.3M21.5 3.5l-3.3 16.6-9.1-7M21.5 3.5L9.1 13.1v5.6l3.1-3.4"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   <symbol id="i-excel" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></symbol>
@@ -136,6 +137,7 @@
           <div class="pop-cab"><span class="pop-tit">Herramientas de laboratorio</span></div>
           <button type="button" role="menuitem" data-herr="dlg-calc"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-matraz"/></svg></span><span><b>Calculadora química</b><small>Masa molar, soluciones, estequiometría, pH, gases y más</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-cmp"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg></span><span><b>Comparar dos periodos</b><small>Prueba estadística e interpretación química</small></span></button>
+          <button type="button" role="menuitem" data-herr="dlg-telegram"><span class="m-ico m-tg"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg></span><span><b>Avisos por Telegram</b><small>Mensajes al celular al instante, aunque la página esté cerrada</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-calhist"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-palomita"/></svg></span><span><b>Calibraciones y verificaciones</b><small>Historial, deriva del sensor y cuándo recalibrar</small></span></button>
         </div>
       </div>
@@ -143,8 +145,8 @@
       <button type="button" class="nav-ico" id="btn-nota" title="Agregar una nota de campo (lluvia, calibración, limpieza…)" aria-label="Agregar nota de campo">
         <svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg>
       </button>
-      <button type="button" class="nav-pill" id="btn-proyector" title="Ver solo los valores en letra muy grande (para proyectar)">Solo valores</button>
-      <button type="button" class="nav-ico" id="btn-pantalla" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
+      <button type="button" class="nav-pill solo-grande" id="btn-proyector" title="Ver solo los valores en letra muy grande (para proyectar)">Solo valores</button>
+      <button type="button" class="nav-ico solo-grande" id="btn-pantalla" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
         <svg class="ic" aria-hidden="true"><use href="#i-pantalla"/></svg>
       </button>
       <button type="button" class="nav-ico" id="btn-ayuda" title="Ayuda y acerca del sistema" aria-label="Ayuda">
@@ -202,6 +204,13 @@
 <footer class="pie">
   <div class="pie-in">
     <p class="rango-desc num" id="rango-desc" aria-live="polite"></p>
+    <div class="pie-app" id="pie-app">
+      <span class="pie-app-tit">Descargar la app</span>
+      <a class="btn chico" id="lnk-apk" href="https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Android (.apk)</a>
+      <a class="btn chico" id="lnk-web" href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener">Versión web (iPhone y computadora)</a>
+      <button type="button" class="btn chico prim" id="btn-instalar-pie" hidden>Instalar en este dispositivo</button>
+      <button type="button" class="btn chico" data-herr="dlg-telegram"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg>Avisos por Telegram</button>
+    </div>
     <div class="pie-meta">
       <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Clic para pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
         <span class="punto ok" id="vivo-punto"></span>
@@ -374,7 +383,7 @@
 
     <fieldset>
       <legend>Avisos y gráficas</legend>
-      <label class="check"><input type="checkbox" id="cfg-notif"> Avisarme en este navegador cuando un sistema pase a Alerta, a Crítico o se desconecte (con la página abierta, aunque sea en otra pestaña)</label>
+      <label class="check"><input type="checkbox" id="cfg-notif"> <span id="cfg-notif-txt">Avisarme en este navegador cuando un sistema pase a Alerta, a Crítico o se desconecte (con la página abierta, aunque sea en otra pestaña)</span></label>
       <label class="check"><input type="checkbox" id="cfg-refs"> Mostrar en las gráficas los valores de referencia (pH: NOM-127 y NOM-001; conductividad: FAO para riego)</label>
       <span class="resultado" id="notif-msg" role="status"></span>
     </fieldset>
@@ -411,26 +420,29 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=12.3"></script>
-<script src="js/utilidades.js?v=12.3"></script>
-<script src="js/cache.js?v=12.3"></script>
-<script src="js/demo.js?v=12.3"></script>
-<script src="js/thingspeak.js?v=12.3"></script>
-<script src="js/analisis.js?v=12.3"></script>
-<script src="js/graficas.js?v=12.3"></script>
-<script src="js/tablas.js?v=12.3"></script>
-<script src="js/exportar.js?v=12.3"></script>
-<script src="js/informe.js?v=12.3"></script>
-<script src="firmware/info.js?v=12.3"></script>
-<script src="js/extras.js?v=12.3"></script>
-<script src="js/calculadora.js?v=12.3"></script>
-<script src="js/herramientas.js?v=12.3"></script>
-<script src="js/app.js?v=12.3"></script>
-<script src="js/nodo-usb.js?v=12.3"></script>
+<script src="js/config.js?v=12.5"></script>
+<script src="js/utilidades.js?v=12.5"></script>
+<script src="js/cache.js?v=12.5"></script>
+<script src="js/demo.js?v=12.5"></script>
+<script src="js/thingspeak.js?v=12.5"></script>
+<script src="js/analisis.js?v=12.5"></script>
+<script src="js/graficas.js?v=12.5"></script>
+<script src="js/tablas.js?v=12.5"></script>
+<script src="js/exportar.js?v=12.5"></script>
+<script src="js/informe.js?v=12.5"></script>
+<script src="firmware/info.js?v=12.5"></script>
+<script src="js/extras.js?v=12.5"></script>
+<script src="js/calculadora.js?v=12.5"></script>
+<script src="js/herramientas.js?v=12.5"></script>
+<script src="js/app.js?v=12.5"></script>
+<script src="js/nodo-usb.js?v=12.5"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
+    <div class="dlg-cab">
     <h2 id="dlg-notas-t">Notas de campo</h2>
+    <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
     <p class="nota">Anote lo que pasó y cuándo: lluvia, calibración, limpieza o cambio de la sonda, visitas… Las notas aparecen en las gráficas (marca <b>N</b>) y en el informe PDF. Se guardan en este navegador; use <b>Exportar notas</b> para respaldarlas o pasarlas a otra computadora.</p>
     <div class="fila-campos">
       <label class="campo">Fecha y hora<input type="datetime-local" id="nota-fecha"></label>
@@ -445,14 +457,16 @@
     </div>
     <h3 class="sub-dlg">Notas guardadas</h3>
     <ul class="notas-lista" id="notas-lista"></ul>
-    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
   </form>
 </dialog>
 
 <!-- Ayuda -->
 <dialog id="dlg-ayuda" class="dlg-medio" aria-labelledby="dlg-ayuda-t">
   <form method="dialog" class="dlg">
+    <div class="dlg-cab">
     <h2 id="dlg-ayuda-t">Ayuda</h2>
+    <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
     <div class="seg-chico" role="tablist" aria-label="Secciones de ayuda">
       <button type="button" role="tab" data-ayuda-pest="guia" aria-selected="true">Guía rápida</button>
       <button type="button" role="tab" data-ayuda-pest="faq" aria-selected="false">Preguntas frecuentes</button>
@@ -507,10 +521,9 @@
       <h3>¿Dónde se guardan las notas?</h3>
       <p>En este navegador. Si cambia de computadora, expórtelas y luego impórtelas en la otra.</p>
       <h3>¿Se puede instalar como aplicación?</h3>
-      <p>Sí, cuando la página está publicada en internet (por ejemplo en GitHub Pages): el navegador ofrece “Instalar”. <button type="button" class="btn chico" id="btn-instalar" hidden>Instalar como app</button></p>
+      <p>Sí. <b>Android:</b> descargue el archivo <a href="https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk" rel="noopener">SDRT-Laguna-Ilusiones.apk</a> y ábralo; si el teléfono lo pide, permita "Instalar apps desconocidas" (es normal fuera de Play Store). <b>iPhone:</b> abra la <a href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener">versión web</a> en Safari → Compartir → Agregar a inicio. <b>Computadora (Chrome o Edge):</b> abra la versión web y use el ícono de instalar de la barra de direcciones. <button type="button" class="btn chico" id="btn-instalar" hidden>Instalar como app</button></p>
     </div>
     <div data-ayuda-panel="acerca" class="ayuda-texto" id="ayuda-acerca" hidden></div>
-    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
   </form>
 </dialog>
 
@@ -526,7 +539,7 @@
 <!-- Calculadora química (contenido generado por js/calculadora.js) -->
 <dialog id="dlg-calc" class="dlg-ancho" aria-labelledby="dlg-calc-t">
   <form method="dialog" class="dlg">
-    <div class="dlg-cab"><h2 id="dlg-calc-t">Calculadora química</h2><button class="btn chico" value="cerrar">Cerrar</button></div>
+    <div class="dlg-cab"><h2 id="dlg-calc-t">Calculadora química</h2><button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button></div>
     <div class="calc-layout">
       <nav class="calc-nav" id="calc-nav" role="tablist" aria-label="Tipo de cálculo"></nav>
       <div class="calc-panel" id="calc-panel"></div>
@@ -536,7 +549,10 @@
 <!-- Comparar dos periodos -->
 <dialog id="dlg-cmp" class="dlg-ancho" aria-labelledby="dlg-cmp-t">
   <form method="dialog" class="dlg">
+    <div class="dlg-cab">
     <h2 id="dlg-cmp-t">Comparar dos periodos</h2>
+    <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
     <p class="nota">Compara las mediciones de un equipo en dos periodos (por ejemplo antes y después de una lluvia, o temporada seca contra lluvias), con prueba estadística e interpretación química.</p>
     <div class="fila-campos">
       <label class="campo">Equipo<select id="cmp-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
@@ -567,14 +583,41 @@
       <button type="button" class="btn" id="cmp-pdf" hidden>Descargar PDF</button>
     </div>
     <div id="cmp-res" class="cmp-res" aria-live="polite"></div>
-    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+
+<!-- Avisos por Telegram -->
+<dialog id="dlg-telegram" class="dlg-medio" aria-labelledby="dlg-telegram-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-telegram-t">Avisos por Telegram</h2>
+      <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <p class="nota">El <b>nodo</b> manda un mensaje de Telegram al celular <b>en el momento</b> en que un sistema pasa a <b>Alerta</b> o <b>Crítico</b>, cuando vuelve a Normal, cuando recupera el internet y cuando se reinicia. También avisa de posibles fallas de sensor, manda un resumen cada lunes y recuerda la calibración y la limpieza. Funciona aunque la página y la app estén cerradas, y es gratis.</p>
+    <ol class="pasos">
+      <li>Instale Telegram en el celular y abra <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a>. Envíele <code>/newbot</code> y siga los pasos: al final le da un <b>token</b> (algo como <code>123456:ABC-…</code>).</li>
+      <li>Abra el chat de su bot nuevo y envíele cualquier mensaje (por ejemplo "hola").</li>
+      <li>Conecte el nodo por cable USB a una computadora con Chrome o Edge, abra esta página y entre a <b>Ajustes → El nodo por cable USB → Avisos al celular</b>.</li>
+      <li>Pegue el token, presione <b>Buscar mi chat</b>, luego <b>Guardar en el nodo</b> y <b>Enviar prueba</b>.</li>
+    </ol>
+    <p class="nota">En el chat del bot puede escribir <code>/limpio</code> para registrar la limpieza de los electrodos y <code>/resumen</code> para pedir el resumen de la semana.</p>
+    <div class="acciones" id="tg-usb-ok" hidden>
+      <button type="button" class="btn prim" id="tg-ir-usb">Configurar ahora (nodo por USB)</button>
+      <a class="btn" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a>
+    </div>
+    <div id="tg-usb-no" class="reglas-fijas">
+      <b>Desde este dispositivo no se puede conectar el nodo por USB.</b> Haga el paso 3 en una computadora; los pasos 1 y 2 sí puede hacerlos desde aquí. <a href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a>
+    </div>
   </form>
 </dialog>
 
 <!-- Historial de calibraciones -->
 <dialog id="dlg-calhist" class="dlg-ancho" aria-labelledby="dlg-calhist-t">
   <form method="dialog" class="dlg">
+    <div class="dlg-cab">
     <h2 id="dlg-calhist-t">Calibraciones y verificaciones</h2>
+    <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+  </div>
     <p class="nota">Registro de cada calibración y de cada verificación con solución patrón. La gráfica muestra cómo se desvía el sensor con el tiempo (deriva) y avisa cuándo recalibrar. Tolerancia: ±5 % en conductividad y ±0.1 en pH; se recomienda recalibrar al menos cada 30 días.</p>
     <div id="ch-estado" class="ch-estado"></div>
     <div id="ch-graf-caja" class="ch-graf" hidden>
@@ -603,7 +646,6 @@
     <h3 class="sub-dlg">Historial</h3>
     <p class="nota" id="ch-vacio">Todavía no hay registros.</p>
     <div class="tabla-scroll"><table class="tabla-ch"><tbody id="ch-lista"></tbody></table></div>
-    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
   </form>
 </dialog>
 </body>

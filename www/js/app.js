@@ -712,14 +712,14 @@
         if (!st || !st.n) continue;
         const v = S.VARS[k];
         filas.push(h("tr", {},
-          sis.length > 1 ? h("td", { class: "izq" }, marcaSis(s)) : null,
-          h("td", { class: "izq" }, v.corto),
-          h("td", {}, U.fmt(st.min, v.dec)),
-          h("td", {}, U.fmt(st.max, v.dec)),
-          h("td", {}, U.fmt(st.prom, v.dec)),
-          h("td", {}, U.fmt(st.med, v.dec)),
-          h("td", {}, U.fmt(st.de, Math.max(2, v.dec))),
-          h("td", {}, st.n.toLocaleString("es-MX"))));
+          sis.length > 1 ? h("td", { class: "izq td-sis" }, marcaSis(s)) : null,
+          h("td", { class: "izq td-var" }, v.corto),
+          h("td", { "data-etq": "Mín" }, U.fmt(st.min, v.dec)),
+          h("td", { "data-etq": "Máx" }, U.fmt(st.max, v.dec)),
+          h("td", { "data-etq": "Prom" }, U.fmt(st.prom, v.dec)),
+          h("td", { "data-etq": "Mediana" }, U.fmt(st.med, v.dec)),
+          h("td", { "data-etq": "DE" }, U.fmt(st.de, Math.max(2, v.dec))),
+          h("td", { "data-etq": "N" }, st.n.toLocaleString("es-MX"))));
       }
     }
     const barrasEstado = sis.map((s) => {
@@ -734,7 +734,7 @@
 
     cont.replaceChildren(
       h("div", { class: "tarjeta tarjeta-tabla" },
-        h("div", { class: "tabla-scroll" }, h("table", {},
+        h("div", { class: "tabla-scroll" }, h("table", { class: "tabla-stats" + (sis.length > 1 ? " con-sis" : "") },
           h("thead", {}, h("tr", {}, sis.length > 1 ? h("th", { class: "izq", "aria-label": "Sistema" }, "") : null, h("th", { class: "izq" }, "Variable"),
             h("th", {}, "Mín"), h("th", {}, "Máx"), h("th", {}, "Prom"), h("th", {}, "Mediana"), h("th", {}, "DE"), h("th", {}, "N"))),
           h("tbody", {}, ...filas))),
