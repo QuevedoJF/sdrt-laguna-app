@@ -1167,8 +1167,11 @@ html.es-movil fieldset.usb-nodo #usb-cel { display: block !important; margin: 0;
 .ia-fab:hover { background-color: #174d38; }
 body:has(dialog[open]) .ia-fab, body.con-pantalla .ia-fab { display: none; }
 @media print { .ia-fab { display: none !important; } }
-/* Espacio inferior en el pie (no solo en main) para que el botón flotante "Preguntar" nunca tape el texto ni la pastilla "En vivo" */
-.pie { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+/* Reservar espacio a la derecha en el pie para que el botón flotante "Preguntar" no tape el texto ni deje hueco vacío abajo */
+.pie-in { padding-right: 180px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  .pie-in { padding: 14px 76px calc(16px + env(safe-area-inset-bottom, 0px)) 16px; }
+}
 
 dialog.dlg-ia { display: none; }
 dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, calc(100dvh - 28px)); }
