@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nodo SDRT · Laguna de las Ilusiones</title>
+<meta name="description" content="Monitoreo en tiempo real e histórico de calidad del agua de la Laguna de las Ilusiones (ThingSpeak).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23174d38'/%3E%3Cstop offset='100%25' stop-color='%235ebe97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z' fill='%23ffffff'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    try {
+      var t = JSON.parse(localStorage.getItem("sdrt2_tema") || "null");
+      document.documentElement.setAttribute("data-tema", t === "oscuro" ? "oscuro" : "claro");
+    } catch (e) {
+      document.documentElement.setAttribute("data-tema", "claro");
+    }
+  })();
+</script>
+<link rel="stylesheet" href="css/estilos.css?v=12.3">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#174d38">
+<link rel="apple-touch-icon" href="icons/icono-192.png">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <!-- Íconos de estado -->
+  <symbol id="i-e0" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.1 2.1 4.3-4.4" fill="none" stroke="var(--trazo-est, #ffffff)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-e1" viewBox="0 0 16 16"><path d="M8 1.2l7 12.6H1z" fill="currentColor"/><path d="M8 6v3.6M8 11.6v.1" fill="none" stroke="var(--trazo-est, #451a03)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-e2" viewBox="0 0 16 16"><path d="M5.1 1h5.8L15 5.1v5.8L10.9 15H5.1L1 10.9V5.1z" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke="var(--trazo-est, #ffffff)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-sd" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/></symbol>
+
+  <!-- Íconos UI y variables -->
+  <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3.2C8.4 8.2 6 11.4 6 14.5a6 6 0 0 0 12 0c0-3.1-2.4-6.3-6-11.3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-matraz" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-pantalla" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-ayuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a3 3 0 0 1 5.6 1c0 2-3 2.6-3 4.5M12 17.5v.1"/></symbol>
+  <symbol id="i-engrane" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-excel" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-csv" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15h6M9 18h4"/></symbol>
+  <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+  <symbol id="i-v-ce" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-v-ph" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5.5L5.2 17.6A2.5 2.5 0 0 0 7.4 21h9.2a2.5 2.5 0 0 0 2.2-3.4L14 8.5V3M7 15h10"/></symbol>
+  <symbol id="i-v-nivel" viewBox="0 0 24 24"><path d="M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></symbol>
+  <symbol id="i-v-turb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/></symbol>
+  <symbol id="i-v-cev" viewBox="0 0 24 24"><path d="M4 12h4l2-5 4 10 2-5h4"/></symbol>
+  <symbol id="i-v-rssi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0M12 19.5h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 16 16"><path d="M3 11l5-5 5 5"/></symbol>
+  <symbol id="i-baja" viewBox="0 0 16 16"><path d="M3 5l5 5 5-5"/></symbol>
+  <symbol id="i-estable" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+  <symbol id="i-orden" viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></symbol>
+</svg>
+
+<a class="saltar" href="#principal">Saltar al contenido</a>
+
+<!-- Barra de progreso al descargar datos (arriba de la ventana) -->
+<div class="progreso oculto" id="progreso" role="progressbar" aria-label="Descargando datos" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+
+<!--
+  Distribución:
+  1. Estado del nodo (franja)
+  2. Cuerpo en dos columnas: [indicadores + gráficas] | [alertas, fijo al hacer scroll]
+  3. Datos del periodo: Estadísticas / Historial en un solo bloque con pestañas
+-->
+<main id="principal" tabindex="-1">
+  <div class="avisos" id="avisos" aria-live="polite"></div>
+
+  <div class="vista-barra">
+    <div class="seg-sistemas" role="tablist" aria-label="Seleccionar sistema">
+      <button type="button" role="tab" data-vista="1" aria-selected="true"><span class="punto" id="dot-s1" aria-hidden="true"></span>Sistema 1</button>
+      <button type="button" role="tab" data-vista="2" aria-selected="false"><span class="punto" id="dot-s2" aria-hidden="true"></span>Sistema 2</button>
+      <button type="button" role="tab" data-vista="comp" aria-selected="false">Comparativa</button>
+    </div>
+    <div class="vista-acc">
+      <div class="pop-wrap">
+        <button type="button" class="nav-pill" id="btn-rango" aria-haspopup="menu" aria-expanded="false" title="Cambiar periodo de tiempo y resolución">
+          <svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg>
+          <span id="txt-rango">5 h</span>
+          <svg class="ic ic-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <div class="pop-panel pop-rangos oculto" id="pop-rangos" role="menu">
+          <div class="pop-cab">
+            <span class="pop-tit">Periodo y resolución</span>
+            <button type="button" class="btn-ico" data-cerrar-pop aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+          </div>
+          <div class="pop-seccion">
+            <div class="pop-sec-cab"><span>¿Cuánto tiempo ver?</span><button type="button" class="ayuda-btn" data-ayuda="periodo" aria-label="¿Para qué sirve el periodo?" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+            <div class="pop-rangos-grid" id="pop-rangos-lista"></div>
+          </div>
+          <div class="pop-seccion">
+            <div class="pop-sec-cab"><span>¿Qué tan detallado?</span><button type="button" class="ayuda-btn" data-ayuda="resolucion" aria-label="¿Para qué sirve la resolución?" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></div>
+            <div class="pop-res" id="pop-res-lista"></div>
+            <p class="pop-res-nota" id="pop-res-nota"></p>
+          </div>
+          <div class="pop-pie">
+            <button type="button" class="btn chico pop-pers" id="btn-pers">
+              <svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg>
+              <span>Elegir fechas exactas…</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pop-wrap">
+        <button type="button" class="nav-pill nav-pill-prim" id="btn-exportar" aria-haspopup="menu" aria-expanded="false" title="Descargar reporte">
+          <svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>
+          <span class="txt-exp">Exportar</span>
+        </button>
+        <div class="pop-panel pop-export oculto" id="menu-exportar-lista" role="menu">
+          <div class="pop-cab">
+            <span class="pop-tit">Exportar datos <button type="button" class="ayuda-btn" data-ayuda="exportar" aria-label="¿Qué incluye cada archivo?" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></span>
+            <button type="button" class="btn-ico" data-cerrar-pop aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+          </div>
+          <button type="button" role="menuitem" data-exportar="xlsx"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-excel"/></svg></span><span><b>Excel (.xlsx)</b><small>Resumen, datos y alertas</small></span></button>
+          <button type="button" role="menuitem" data-exportar="pdf"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg></span><span><b>Informe PDF</b><small>Resumen explicado, gráficas y eventos</small></span></button>
+          <button type="button" role="menuitem" data-exportar="csv"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-csv"/></svg></span><span><b>CSV rápido</b><small>Tabla de la vista actual</small></span></button>
+        </div>
+      </div>
+
+      <div class="pop-wrap">
+        <button type="button" class="nav-pill" id="btn-herr" aria-haspopup="menu" aria-expanded="false" title="Herramientas de laboratorio">
+          <svg class="ic" aria-hidden="true"><use href="#i-matraz"/></svg>
+          <span class="txt-exp">Herramientas</span>
+        </button>
+        <div class="pop-panel pop-export oculto" id="menu-herr" role="menu">
+          <div class="pop-cab"><span class="pop-tit">Herramientas de laboratorio</span></div>
+          <button type="button" role="menuitem" data-herr="dlg-calc"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-matraz"/></svg></span><span><b>Calculadora química</b><small>Masa molar, soluciones, estequiometría, pH, gases y más</small></span></button>
+          <button type="button" role="menuitem" data-herr="dlg-cmp"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg></span><span><b>Comparar dos periodos</b><small>Prueba estadística e interpretación química</small></span></button>
+          <button type="button" role="menuitem" data-herr="dlg-calhist"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-palomita"/></svg></span><span><b>Calibraciones y verificaciones</b><small>Historial, deriva del sensor y cuándo recalibrar</small></span></button>
+        </div>
+      </div>
+
+      <button type="button" class="nav-ico" id="btn-nota" title="Agregar una nota de campo (lluvia, calibración, limpieza…)" aria-label="Agregar nota de campo">
+        <svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg>
+      </button>
+      <button type="button" class="nav-pill" id="btn-proyector" title="Ver solo los valores en letra muy grande (para proyectar)">Solo valores</button>
+      <button type="button" class="nav-ico" id="btn-pantalla" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-pantalla"/></svg>
+      </button>
+      <button type="button" class="nav-ico" id="btn-ayuda" title="Ayuda y acerca del sistema" aria-label="Ayuda">
+        <svg class="ic" aria-hidden="true"><use href="#i-ayuda"/></svg>
+      </button>
+      <button type="button" class="nav-ico" id="btn-tema" title="Cambiar a modo oscuro" aria-label="Cambiar a modo oscuro">
+        <svg class="ic" aria-hidden="true"><use href="#i-luna"/></svg>
+      </button>
+      <button type="button" class="nav-ico" id="btn-config" title="Ajustes: canales, internet del nodo y datos de ejemplo" aria-label="Ajustes">
+        <svg class="ic" aria-hidden="true"><use href="#i-engrane"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="vivo-panel" id="vivo-panel" aria-label="Estado del nodo"></section>
+
+  <div class="cuerpo">
+    <section class="tarjetas" id="kpis" aria-label="Indicadores actuales"></section>
+
+    <aside class="lateral oculto" id="lateral" aria-label="Alertas">
+      <section class="panel" id="p-bitacora" aria-label="Alertas e interrupciones"></section>
+      <section class="panel" id="p-notas" aria-label="Notas de campo"></section>
+    </aside>
+
+    <section class="bloque oculto" id="p-graficas" aria-label="Gráficas en el tiempo">
+      <div class="bloque-cab">
+        <div>
+          <h2 class="con-ayuda">Tendencia en el tiempo <button type="button" class="ayuda-btn" data-ayuda="graficas" aria-label="¿Cómo leer las gráficas?" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></h2>
+          <p class="bloque-sub">Cómo cambia cada medición a lo largo del periodo elegido</p>
+        </div>
+        <div class="graf-herramientas">
+          <div class="chips-var" id="chips-var" role="group" aria-label="Mostrar u ocultar variables"></div>
+          <button type="button" class="btn chico oculto" id="btn-zoom-reset">Restablecer zoom</button>
+        </div>
+      </div>
+      <div class="graficas" id="graficas"></div>
+    </section>
+  </div>
+
+  <section class="bloque oculto" id="p-datos" aria-label="Datos del periodo">
+    <div class="bloque-cab">
+      <h2 class="con-ayuda">Datos del periodo <button type="button" class="ayuda-btn" data-ayuda="datos" aria-label="¿Qué son estas tablas?" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></h2>
+      <div class="seg-chico" role="tablist" aria-label="Ver datos">
+        <button type="button" role="tab" data-datos="est" aria-selected="true">Estadísticas</button>
+        <button type="button" role="tab" data-datos="hist" aria-selected="false">Historial</button>
+        <button type="button" role="tab" data-datos="dia" aria-selected="false">Resumen diario</button>
+      </div>
+    </div>
+    <div id="p-estadisticas"></div>
+    <div id="p-historial" class="oculto"></div>
+    <div id="p-diario" class="oculto"></div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="pie-in">
+    <p class="rango-desc num" id="rango-desc" aria-live="polite"></p>
+    <div class="pie-meta">
+      <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Clic para pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
+        <span class="punto ok" id="vivo-punto"></span>
+        <span id="vivo-txt">En vivo · lecturas cada 16 s</span>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- Rango personalizado -->
+<dialog id="dlg-rango" aria-labelledby="dlg-rango-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-rango-t">Fechas personalizadas</h2>
+      <button type="submit" class="btn-ico" value="cancelar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <div class="fila-campos">
+      <label class="campo">Inicio<input type="datetime-local" id="pers-desde" required></label>
+      <label class="campo">Fin<input type="datetime-local" id="pers-hasta" required></label>
+    </div>
+    <p class="nota">Hasta 31 días se muestran todos los envíos; en periodos mayores se usan promedios de ThingSpeak.</p>
+    <p class="error-form" id="pers-error" role="alert"></p>
+    <div class="acciones">
+      <button type="submit" class="btn prim" value="ok" id="pers-aplicar">Aplicar fechas</button>
+      <button type="submit" class="btn" value="cancelar" formnovalidate>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Reporte PDF -->
+<dialog id="dlg-pdf" aria-labelledby="dlg-pdf-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-pdf-t">Informe de monitoreo (PDF)</h2>
+      <button type="submit" class="btn-ico" value="cancelar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <p class="nota">Informe técnico completo del periodo elegido (puede tener decenas de páginas): método de medición, estadística detallada, histogramas, tendencias, excursiones, interpretación química, relación entre variables, calidad de datos, conclusiones y anexos con todas las lecturas.</p>
+    <label class="check"><input type="checkbox" id="pdf-graficas" checked> Incluir gráficas</label>
+    <label class="check"><input type="checkbox" id="pdf-alertas" checked> Incluir cronología de eventos</label>
+    <label class="campo">Observaciones (opcional)
+      <textarea id="pdf-obs" rows="4" placeholder="Clima, condiciones del muestreo, incidencias, conclusiones… (si lo deja vacío, el informe trae renglones para escribir a mano)"></textarea>
+    </label>
+    <div class="acciones">
+      <button type="submit" class="btn prim" value="ok">Generar PDF</button>
+      <button type="submit" class="btn" value="cancelar" formnovalidate>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Ajustes simplificados: los umbrales del ESP32 vienen fijos por default -->
+<dialog id="dlg-config" class="dlg-medio" aria-labelledby="dlg-config-t">
+  <form method="dialog" class="dlg" id="form-config" autocomplete="off">
+    <div class="dlg-cab">
+      <h2 id="dlg-config-t">Ajustes de canales</h2>
+      <button type="submit" class="btn-ico" value="cancelar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <div class="config-canales">
+      <fieldset>
+        <legend>Sistema 1 · Conductividad</legend>
+        <label class="campo">Nombre<input name="c1_nombre"></label>
+        <div class="fila-campos">
+          <label class="campo">Channel ID<input name="c1_id" inputmode="numeric" pattern="\d+"></label>
+          <label class="campo">Read API Key<input name="c1_clave" spellcheck="false"></label>
+        </div>
+        <div class="acciones"><button class="btn chico" type="button" data-probar="1">Probar conexión</button><span class="resultado" id="probar-1" role="status"></span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Sistema 2 · Multisensor</legend>
+        <label class="campo">Nombre<input name="c2_nombre"></label>
+        <div class="fila-campos">
+          <label class="campo">Channel ID<input name="c2_id" inputmode="numeric" pattern="\d+"></label>
+          <label class="campo">Read API Key<input name="c2_clave" spellcheck="false"></label>
+        </div>
+        <div class="acciones"><button class="btn chico" type="button" data-probar="2">Probar conexión</button><span class="resultado" id="probar-2" role="status"></span></div>
+      </fieldset>
+    </div>
+
+    <div class="reglas-fijas">
+      <b>Parámetros automáticos al recibir datos del ESP32</b>
+      <ul>
+        <li><b>Conductividad (CE):</b> amarillo ±10 %, rojo ±25 %, referencia automática (mediana 10 lecturas; respaldo 250 µS/cm), mín. válida 5 µS/cm.</li>
+        <li><b>pH:</b> verde 6.5–8.5, amarillo 6.0–9.0, rojo fuera de rango.</li>
+        <li><b>Nivel:</b> amarillo ±3 cm, rojo ±6 cm, referencia automática (respaldo 50 cm).</li>
+        <li><b>Turbidez:</b> sin alerta (no calibrada; umbrales 15/40 %).</li>
+        <li><b>Transmisión y CE₂₅:</b> envío 16 s, interrupción/en línea 60 s, WiFi débil &lt; −80 dBm, α = 2 %/°C (vigencia 12 h).</li>
+      </ul>
+    </div>
+
+    <fieldset class="usb-nodo">
+      <legend>El nodo por cable USB: internet, avisos, calibración y actualización</legend>
+      <p class="nota">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
+      <div class="acciones"><button class="btn chico" type="button" id="usb-conectar">Conectar nodo por USB</button></div>
+      <div id="usb-panel" hidden>
+        <div class="usb-estado"><b id="usb-nodo"></b><span id="usb-wifi" class="resultado"></span><span id="usb-pend" class="nota"></span></div>
+        <div class="usb-guardadas">
+          <div class="usb-guardadas-cab"><b>Redes guardadas</b><span class="nota" id="usb-cuenta"></span></div>
+          <p class="nota">El nodo se conecta solo a la red guardada con mejor señal. Puede guardar hasta 6; para agregar otra, borre una.</p>
+          <ul id="usb-lista"></ul>
+        </div>
+        <b class="usb-sub">Agregar una red</b>
+        <div class="fila-campos">
+          <label class="campo">Red WiFi<select id="usb-red"></select></label>
+          <label class="campo">O escriba el nombre<input id="usb-otra" spellcheck="false" placeholder="Si no aparece en la lista"></label>
+        </div>
+        <label class="campo">Contraseña de la red<input id="usb-pass" type="password" spellcheck="false" autocomplete="off" placeholder="Vacío si la red es abierta"></label>
+        <label class="check"><input type="checkbox" id="usb-ver"> Mostrar contraseña</label>
+        <div class="acciones">
+          <button class="btn chico prim" type="button" id="usb-guardar">Guardar en el nodo</button>
+          <button class="btn chico" type="button" id="usb-buscar">Buscar redes otra vez</button>
+          <button class="btn chico" type="button" id="usb-desconectar">Desconectar</button>
+        </div>
+
+        <details class="usb-sec" id="sec-avisos">
+          <summary>Avisos al celular (Telegram)</summary>
+          <p class="nota">El nodo manda un mensaje al celular cuando pasa a <b>Alerta</b> o <b>Crítico</b>, cuando vuelve a Normal, cuando recupera el internet y cuando se reinicia. También avisa si un sensor da lecturas imposibles durante más de 1 minuto (posible falla), manda un <b>resumen semanal</b> cada lunes a las 8:00 y un <b>recordatorio de mantenimiento</b> cuando una calibración tiene más de 30 días o la limpieza de electrodos más de 14. Es gratis y funciona aunque la página esté cerrada.</p>
+          <p class="nota">Comandos que puede escribir en el chat del bot (el nodo los revisa cada 3 min): <code>/limpio</code> registra que limpió los electrodos (<code>/limpio 1</code> o <code>/limpio 2</code> para un solo sistema) y <code>/resumen</code> pide el resumen de la semana en curso.</p>
+          <ol class="pasos">
+            <li>En Telegram busque <b>@BotFather</b>, envíele <code>/newbot</code> y siga los pasos. Al final le da un <b>token</b> (algo como <code>123456:ABC-…</code>).</li>
+            <li>Pegue el token aquí abajo.</li>
+            <li>Abra el chat de su bot nuevo, envíele cualquier mensaje (por ejemplo "hola") y presione <b>Buscar mi chat</b>.</li>
+            <li>Presione <b>Guardar en el nodo</b> y luego <b>Enviar prueba</b>.</li>
+          </ol>
+          <div class="fila-campos">
+            <label class="campo">Token del bot<input id="tg-token" spellcheck="false" autocomplete="off" placeholder="123456789:ABC…"></label>
+            <label class="campo">Chat<input id="tg-chat" spellcheck="false" autocomplete="off" placeholder="Número de chat"></label>
+          </div>
+          <div class="acciones">
+            <button class="btn chico" type="button" id="tg-buscar">Buscar mi chat</button>
+            <button class="btn chico prim" type="button" id="tg-guardar">Guardar en el nodo</button>
+            <button class="btn chico" type="button" id="tg-prueba">Enviar prueba</button>
+            <button class="btn chico" type="button" id="tg-quitar">Desactivar avisos</button>
+          </div>
+          <span class="resultado" id="tg-msg" role="status"></span>
+        </details>
+
+        <details class="usb-sec" id="sec-cal">
+          <summary>Calibrar sensores</summary>
+          <p class="nota">Calibración con soluciones patrón, sin cambiar el código. Enjuague la sonda con agua destilada entre patrones, trabaje cerca de 25 °C y espere a que la lectura se estabilice (≈ 1 min) antes de presionar <b>Medir</b>.</p>
+          <div class="fila-campos">
+            <label class="campo">Sensor<select id="cal-var"></select></label>
+            <div class="campo"><span>Calibración vigente</span><b id="cal-vigente" class="num">—</b></div>
+          </div>
+          <table class="tabla-cal">
+            <thead><tr><th>Patrón</th><th>Valor del patrón</th><th>Voltaje medido</th><th></th></tr></thead>
+            <tbody id="cal-puntos"></tbody>
+          </table>
+          <div class="acciones">
+            <button class="btn chico" type="button" id="cal-agregar">Agregar patrón</button>
+          </div>
+          <p class="cal-resultado num" id="cal-res"></p>
+          <div class="acciones">
+            <button class="btn chico prim" type="button" id="cal-guardar" disabled>Guardar calibración en el nodo</button>
+            <button class="btn chico" type="button" id="cal-verificar" title="Mide el patrón 1 con la calibración actual y registra el error">Verificar con patrón</button>
+            <button class="btn chico" type="button" id="cal-fabrica">Volver a la de fábrica</button>
+          </div>
+          <span class="resultado" id="cal-msg" role="status"></span>
+        </details>
+
+        <details class="usb-sec" id="sec-fw">
+          <summary>Actualizar el programa del nodo</summary>
+          <p class="nota">Instala en el circuito la versión del programa que viene con esta página, sin instalar nada en la computadora. Se elige sola la versión correcta (Sistema 1 o Sistema 2). Las redes WiFi, los avisos y la calibración guardados <b>no se borran</b>.</p>
+          <p class="nota" id="fw-info"></p>
+          <div class="acciones"><button class="btn chico prim" type="button" id="fw-instalar">Instalar actualización</button></div>
+          <div class="fw-barra" id="fw-barra" hidden><i></i></div>
+          <span class="resultado" id="fw-msg" role="status"></span>
+        </details>
+      </div>
+      <span class="resultado" id="usb-msg" role="status"></span>
+    </fieldset>
+
+    <fieldset>
+      <legend>Avisos y gráficas</legend>
+      <label class="check"><input type="checkbox" id="cfg-notif"> Avisarme en este navegador cuando un sistema pase a Alerta, a Crítico o se desconecte (con la página abierta, aunque sea en otra pestaña)</label>
+      <label class="check"><input type="checkbox" id="cfg-refs"> Mostrar en las gráficas los valores de referencia (pH: NOM-127 y NOM-001; conductividad: FAO para riego)</label>
+      <span class="resultado" id="notif-msg" role="status"></span>
+    </fieldset>
+
+    <fieldset>
+      <legend>Datos de prueba</legend>
+      <label class="check"><input type="checkbox" name="demo"> Usar datos de ejemplo simulados</label>
+      <div class="fila-cache">
+        <span class="nota" id="cache-info">Caché local: —</span>
+        <button class="btn chico" type="button" id="btn-vaciar-cache"><svg class="ic" aria-hidden="true"><use href="#i-borrar"/></svg>Vaciar caché</button>
+      </div>
+    </fieldset>
+
+    <p class="error-form" id="config-error" role="alert"></p>
+    <div class="acciones pie-dlg">
+      <button type="submit" class="btn prim" value="guardar" id="cfg-guardar">Guardar</button>
+      <button class="btn" type="button" id="cfg-restaurar">Restaurar canales</button>
+      <button type="submit" class="btn" value="cancelar" formnovalidate>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="ayuda-burbuja oculto" id="ayuda" role="dialog" aria-modal="false" aria-labelledby="ayuda-t"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Librerías: copia local en vendor/; si falta, se usa el CDN -->
+<script src="vendor/chart.umd.js"></script>
+<script>window.Chart || document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"><\/script>')</script>
+<script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>try { new Chart._adapters._date().formats(); } catch (e) { if (window.Chart) document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"><\/script>'); }</script>
+<script src="vendor/hammer.min.js"></script>
+<script>window.Hammer || document.write('<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"><\/script>')</script>
+<script src="vendor/chartjs-plugin-zoom.min.js"></script>
+<script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
+
+<script src="js/config.js?v=12.3"></script>
+<script src="js/utilidades.js?v=12.3"></script>
+<script src="js/cache.js?v=12.3"></script>
+<script src="js/demo.js?v=12.3"></script>
+<script src="js/thingspeak.js?v=12.3"></script>
+<script src="js/analisis.js?v=12.3"></script>
+<script src="js/graficas.js?v=12.3"></script>
+<script src="js/tablas.js?v=12.3"></script>
+<script src="js/exportar.js?v=12.3"></script>
+<script src="js/informe.js?v=12.3"></script>
+<script src="firmware/info.js?v=12.3"></script>
+<script src="js/extras.js?v=12.3"></script>
+<script src="js/calculadora.js?v=12.3"></script>
+<script src="js/herramientas.js?v=12.3"></script>
+<script src="js/app.js?v=12.3"></script>
+<script src="js/nodo-usb.js?v=12.3"></script>
+<!-- Notas de campo -->
+<dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
+  <form method="dialog" class="dlg">
+    <h2 id="dlg-notas-t">Notas de campo</h2>
+    <p class="nota">Anote lo que pasó y cuándo: lluvia, calibración, limpieza o cambio de la sonda, visitas… Las notas aparecen en las gráficas (marca <b>N</b>) y en el informe PDF. Se guardan en este navegador; use <b>Exportar notas</b> para respaldarlas o pasarlas a otra computadora.</p>
+    <div class="fila-campos">
+      <label class="campo">Fecha y hora<input type="datetime-local" id="nota-fecha"></label>
+      <label class="campo">Sistema<select id="nota-sis"><option value="0">Ambos sistemas</option><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+    </div>
+    <label class="campo">Nota<textarea id="nota-texto" rows="3" maxlength="500" placeholder="Ej.: Llovió fuerte de 14:00 a 15:30. Se limpió la sonda de conductividad."></textarea></label>
+    <div class="acciones">
+      <button class="btn chico prim" type="button" id="nota-agregar">Guardar nota</button>
+      <button class="btn chico" type="button" id="nota-exportar">Exportar notas</button>
+      <label class="btn chico">Importar notas<input type="file" id="nota-importar" accept="application/json,.json" hidden></label>
+      <span class="resultado" id="nota-msg" role="status"></span>
+    </div>
+    <h3 class="sub-dlg">Notas guardadas</h3>
+    <ul class="notas-lista" id="notas-lista"></ul>
+    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+
+<!-- Ayuda -->
+<dialog id="dlg-ayuda" class="dlg-medio" aria-labelledby="dlg-ayuda-t">
+  <form method="dialog" class="dlg">
+    <h2 id="dlg-ayuda-t">Ayuda</h2>
+    <div class="seg-chico" role="tablist" aria-label="Secciones de ayuda">
+      <button type="button" role="tab" data-ayuda-pest="guia" aria-selected="true">Guía rápida</button>
+      <button type="button" role="tab" data-ayuda-pest="faq" aria-selected="false">Preguntas frecuentes</button>
+      <button type="button" role="tab" data-ayuda-pest="acerca" aria-selected="false">Acerca del sistema</button>
+    </div>
+    <div data-ayuda-panel="guia" class="ayuda-texto">
+      <h3>Ver las mediciones</h3>
+      <ol>
+        <li>Arriba elija <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
+        <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
+        <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
+        <li>Con el botón del calendario cambie el periodo: de 15 minutos hasta 1 año.</li>
+      </ol>
+      <h3>Revisar lo que pasó</h3>
+      <ol>
+        <li><b>Alertas</b> (columna derecha): cada cambio de estado, interrupción o reinicio del nodo.</li>
+        <li><b>Gráficas</b>: pase el dedo o el ratón para ver el valor exacto; con Ctrl + rueda se hace zoom. La franja de colores bajo cada gráfica muestra el estado del nodo.</li>
+        <li><b>Datos del periodo</b>: estadística descriptiva, historial de lecturas y <b>resumen diario</b>.</li>
+        <li><b>Notas de campo</b> (botón del lápiz): anote lluvia, calibraciones o limpiezas para entender los datos después.</li>
+      </ol>
+      <h3>Hacer el informe</h3>
+      <ol>
+        <li>Elija el periodo, presione <b>Exportar</b> y luego <b>Informe PDF</b>. Puede escribir observaciones antes de generarlo.</li>
+        <li>El PDF tiene formato de informe de laboratorio: portada, índice, resultados por parámetro, estadística, conclusiones y anexos.</li>
+        <li>Para trabajar los datos en una hoja de cálculo use <b>Excel</b> o <b>CSV</b>.</li>
+      </ol>
+      <h3>Configurar el nodo</h3>
+      <ol>
+        <li>Conecte el circuito a la computadora con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b>.</li>
+        <li>Ahí se elige la red WiFi o el hotspot (se guardan hasta 6), se activan los <b>avisos al celular</b>, se <b>calibran</b> los sensores con soluciones patrón y se <b>actualiza</b> el programa del nodo.</li>
+      </ol>
+      <h3>Proyectar en clase</h3>
+      <p>Presione el botón de <b>pantalla completa</b> (cuatro esquinas): toda la página ocupa la pantalla. Ahí aparece el botón <b>Solo valores</b>, que muestra únicamente los valores y el semáforo en letra muy grande. Para salir presione el mismo botón o <b>Esc</b>.</p>
+    </div>
+    <div data-ayuda-panel="faq" class="ayuda-texto" hidden>
+      <h3>El nodo dice “Interrupción” o “Sin conexión”</h3>
+      <p>No están llegando lecturas. Revise que el circuito tenga corriente y que el hotspot del celular esté encendido con datos. Si el nodo pierde el internet, guarda las lecturas (hasta unas 4 horas) y las sube solas al reconectarse, cada una con su hora real.</p>
+      <h3>La conductividad marca 0</h3>
+      <p>La sonda está fuera del agua o desconectada. En el aire siempre marca 0.</p>
+      <h3>¿Por qué la turbidez está en volts y no en NTU?</h3>
+      <p>El sensor no está calibrado con patrones de formazina. El voltaje sirve para ver cambios: <b>más voltaje = agua más clara</b>; menos voltaje = más partículas suspendidas.</p>
+      <h3>¿Qué son las líneas moradas de las gráficas?</h3>
+      <p>Son valores de referencia. Para pH: el intervalo de la NOM-127-SSA1-2021 (6.5 a 8.5) y el de la NOM-001-SEMARNAT-2021 (6 a 9). Para conductividad: las clases de la FAO para agua de riego (700 y 3 000 µS/cm). Se ocultan en Ajustes. Verifique la versión vigente de cada norma antes de usarlas en un dictamen.</p>
+      <h3>¿Qué es la “referencia” de la conductividad?</h3>
+      <p>El nodo toma sus primeras lecturas como valor normal y avisa cuando la CE se aleja más de 10 % (Alerta) o 25 % (Crítico). Para fijar una referencia nueva, desconecte y vuelva a conectar el circuito con la sonda en el agua que se va a medir.</p>
+      <h3>No me llegan los avisos de Telegram</h3>
+      <p>En Ajustes → El nodo por cable USB → Avisos al celular, revise que estén activos y presione <b>Enviar prueba</b>. El nodo necesita internet para mandarlos.</p>
+      <h3>¿Qué son las “lecturas anómalas”?</h3>
+      <p>Son lecturas que no representan al agua: valores imposibles (CE menor a 5 µS/cm, pH fuera de 1 a 13, turbidez casi en 0 V), que indican un sensor fuera del agua, seco o desconectado, y picos aislados que se apartan mucho de las lecturas vecinas y no se sostienen. Se siguen viendo en las gráficas y en las descargas, pero no se usan en las estadísticas ni en el informe. Si aparecen muchas seguidas, en Alertas sale “Lecturas anómalas” y el nodo avisa por Telegram: revise la limpieza y la conexión del sensor.</p>
+      <h3>¿Cómo registro la limpieza de los electrodos?</h3>
+      <p>Al terminar, escriba <code>/limpio</code> en el chat del bot de Telegram. El nodo vuelve a contar 14 días para el siguiente recordatorio.</p>
+      <h3>¿Dónde se guardan las notas?</h3>
+      <p>En este navegador. Si cambia de computadora, expórtelas y luego impórtelas en la otra.</p>
+      <h3>¿Se puede instalar como aplicación?</h3>
+      <p>Sí, cuando la página está publicada en internet (por ejemplo en GitHub Pages): el navegador ofrece “Instalar”. <button type="button" class="btn chico" id="btn-instalar" hidden>Instalar como app</button></p>
+    </div>
+    <div data-ayuda-panel="acerca" class="ayuda-texto" id="ayuda-acerca" hidden></div>
+    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+
+<!-- Pantalla grande (proyector) -->
+<div class="pantalla" id="pantalla" hidden role="dialog" aria-label="Pantalla grande">
+  <div class="pantalla-cab">
+    <b>Calidad del agua · Laguna de las Ilusiones</b>
+    <span class="num" id="pantalla-hora"></span>
+    <button type="button" class="btn" id="pantalla-salir">Volver a la página</button>
+  </div>
+  <div class="pantalla-cuerpo" id="pantalla-cuerpo"></div>
+</div>
+<!-- Calculadora química (contenido generado por js/calculadora.js) -->
+<dialog id="dlg-calc" class="dlg-ancho" aria-labelledby="dlg-calc-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab"><h2 id="dlg-calc-t">Calculadora química</h2><button class="btn chico" value="cerrar">Cerrar</button></div>
+    <div class="calc-layout">
+      <nav class="calc-nav" id="calc-nav" role="tablist" aria-label="Tipo de cálculo"></nav>
+      <div class="calc-panel" id="calc-panel"></div>
+    </div>
+  </form>
+</dialog>
+<!-- Comparar dos periodos -->
+<dialog id="dlg-cmp" class="dlg-ancho" aria-labelledby="dlg-cmp-t">
+  <form method="dialog" class="dlg">
+    <h2 id="dlg-cmp-t">Comparar dos periodos</h2>
+    <p class="nota">Compara las mediciones de un equipo en dos periodos (por ejemplo antes y después de una lluvia, o temporada seca contra lluvias), con prueba estadística e interpretación química.</p>
+    <div class="fila-campos">
+      <label class="campo">Equipo<select id="cmp-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+      <div class="campo"><span>Atajos</span><div class="acciones sin-margen">
+        <button type="button" class="btn chico" data-cmp-preset="horas">Últimas 3 h vs 3 h previas</button>
+        <button type="button" class="btn chico" data-cmp-preset="dias">Ayer vs hoy</button>
+        <button type="button" class="btn chico" data-cmp-preset="semanas">Semana anterior vs última semana</button>
+        <button type="button" class="btn chico" data-cmp-preset="meses">Mes anterior vs mes actual</button>
+        <button type="button" class="btn chico" data-cmp-preset="anio" title="Del día 1 a hoy, contra las mismas fechas del año pasado">Este mes vs mismo mes del año pasado</button>
+        <button type="button" class="btn chico" data-cmp-preset="30anio" title="Últimos 30 días contra los mismos 30 días del año pasado">30 días vs mismos días del año pasado</button>
+        <button type="button" class="btn chico" data-cmp-preset="temporadas" title="Temporada de secas (marzo a mayo) contra temporada de lluvias (junio a octubre) del mismo año, en Tabasco">Secas vs lluvias</button>
+      </div></div>
+    </div>
+    <div class="cmp-periodos">
+      <fieldset><legend>Periodo A</legend>
+        <label class="campo">Nombre<input id="cmp-ea" value="Antes" maxlength="40"></label>
+        <label class="campo">Desde<input id="cmp-a0" type="datetime-local"></label>
+        <label class="campo">Hasta<input id="cmp-a1" type="datetime-local"></label>
+      </fieldset>
+      <fieldset><legend>Periodo B</legend>
+        <label class="campo">Nombre<input id="cmp-eb" value="Después" maxlength="40"></label>
+        <label class="campo">Desde<input id="cmp-b0" type="datetime-local"></label>
+        <label class="campo">Hasta<input id="cmp-b1" type="datetime-local"></label>
+      </fieldset>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn prim" id="cmp-ir">Comparar</button>
+      <button type="button" class="btn" id="cmp-pdf" hidden>Descargar PDF</button>
+    </div>
+    <div id="cmp-res" class="cmp-res" aria-live="polite"></div>
+    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+
+<!-- Historial de calibraciones -->
+<dialog id="dlg-calhist" class="dlg-ancho" aria-labelledby="dlg-calhist-t">
+  <form method="dialog" class="dlg">
+    <h2 id="dlg-calhist-t">Calibraciones y verificaciones</h2>
+    <p class="nota">Registro de cada calibración y de cada verificación con solución patrón. La gráfica muestra cómo se desvía el sensor con el tiempo (deriva) y avisa cuándo recalibrar. Tolerancia: ±5 % en conductividad y ±0.1 en pH; se recomienda recalibrar al menos cada 30 días.</p>
+    <div id="ch-estado" class="ch-estado"></div>
+    <div id="ch-graf-caja" class="ch-graf" hidden>
+      <div class="fila-campos"><label class="campo campo-chico">Sensor<select id="ch-gvar"><option value="ce">Conductividad</option><option value="ph">pH</option></select></label></div>
+      <div class="lienzo-ch"><canvas id="ch-graf" role="img" aria-label="Error de las verificaciones contra el patrón en el tiempo"></canvas></div>
+      <p class="nota">Franja verde: tolerancia. Líneas moradas: calibraciones.</p>
+    </div>
+    <h3 class="sub-dlg">Registrar una verificación</h3>
+    <p class="nota">Meta la sonda en el patrón, espere a que la lectura se estabilice y anote lo que marca la página (o use <b>Verificar con patrón</b> en Ajustes → El nodo por cable USB → Calibrar sensores, que lo registra solo).</p>
+    <div class="fila-campos">
+      <label class="campo">Equipo<select id="ch-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+      <label class="campo">Sensor<select id="ch-var"><option value="ce">Conductividad (µS/cm)</option><option value="ph">pH</option></select></label>
+      <label class="campo">Fecha y hora<input id="ch-fecha" type="datetime-local"></label>
+    </div>
+    <div class="fila-campos">
+      <label class="campo">Valor del patrón<input id="ch-patron" type="number" step="any" value="1413"></label>
+      <label class="campo">Valor leído<input id="ch-medido" type="number" step="any"></label>
+      <label class="campo">Nota (lote del patrón, temperatura…)<input id="ch-nota" maxlength="200"></label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn chico prim" id="ch-agregar">Registrar verificación</button>
+      <button type="button" class="btn chico" id="ch-exportar">Exportar registros</button>
+      <label class="btn chico">Importar registros<input type="file" id="ch-importar" accept="application/json,.json" hidden></label>
+      <span class="resultado" id="ch-msg" role="status"></span>
+    </div>
+    <h3 class="sub-dlg">Historial</h3>
+    <p class="nota" id="ch-vacio">Todavía no hay registros.</p>
+    <div class="tabla-scroll"><table class="tabla-ch"><tbody id="ch-lista"></tbody></table></div>
+    <div class="acciones pie-dlg"><button class="btn" value="cerrar">Cerrar</button></div>
+  </form>
+</dialog>
+</body>
+</html>

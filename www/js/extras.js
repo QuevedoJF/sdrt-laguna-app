@@ -1,0 +1,452 @@
+/* =========================================================================
+   SDRT · Funciones adicionales de la página
+   1. Valores de referencia (NOM / FAO) en gráficas e informe
+   2. Bitácora de notas de campo (se guardan en este navegador)
+   3. Resumen diario
+   4. Aviso de tendencia (antes de llegar a la alerta)
+   5. Notificaciones del navegador
+   6. Modo pantalla grande (proyector)
+   7. Ayuda, preguntas frecuentes, acerca de e historial de versiones
+   8. Instalación como app (PWA)
+   ========================================================================= */
+(function (S) {
+  "use strict";
+  const U = S.u, h = U.h;
+  const X = (S.extras = {});
+  const $ = (s) => document.querySelector(s);
+  const app = () => S.app;
+  const cfg = () => S.config();
+  const vistaSistemas = (E) => (E.vista === "comp" ? [1, 2] : [Number(E.vista)]);
+  const nomS = (s) => cfg().canales[s].nombre || `Sistema ${s}`;
+
+  /* ======================= 1. Valores de referencia ======================= */
+  // Verifique la versión vigente de cada norma antes de usar los resultados en un dictamen.
+  S.REFERENCIAS = {
+    ph: [
+      { id: "nom127", corto: "NOM-127", nombre: "NOM-127-SSA1-2021 (agua para uso y consumo humano)", min: 6.5, max: 8.5 },
+      { id: "nom001", corto: "NOM-001", nombre: "NOM-001-SEMARNAT-2021 (descargas de aguas residuales a cuerpos receptores)", min: 6.0, max: 9.0 },
+    ],
+    ce: [
+      { id: "fao", corto: "FAO", nombre: "FAO, calidad del agua para riego (Ayers y Westcot, 1985)", cortes: [700, 3000],
+        clases: ["Sin restricción (menor a 700 µS/cm)", "Restricción ligera a moderada (700 a 3 000 µS/cm)", "Restricción severa (mayor a 3 000 µS/cm)"] },
+    ],
+  };
+  X.refsActivas = () => U.leer("sdrt2_refs", true);
+  X.lineasReferencia = (k) => {
+    if (!X.refsActivas()) return [];
+    const out = [];
+    for (const r of S.REFERENCIAS[k] || []) {
+      if (r.min != null) out.push({ v: r.min, t: `${r.corto} ${r.min}`, norma: 1 }, { v: r.max, t: `${r.corto} ${r.max}`, norma: 1 });
+      for (const c of r.cortes || []) out.push({ v: c, t: `${r.corto} ${c}`, norma: 1 });
+    }
+    return out;
+  };
+  /** Clasifica los valores frente a cada referencia: [{ref, filas:[{t, c, pct}]}] */
+  X.compararReferencias = (k, valores) => {
+    const n = valores.length;
+    if (!n) return [];
+    return (S.REFERENCIAS[k] || []).map((r) => {
+      let filas;
+      if (r.min != null) {
+        filas = [[`Dentro del intervalo ${r.min} a ${r.max}`, (v) => v >= r.min && v <= r.max],
+          [`Por debajo de ${r.min}`, (v) => v < r.min], [`Por encima de ${r.max}`, (v) => v > r.max]]
+          .map(([t, f]) => ({ t, c: valores.filter(f).length }));
+      } else {
+        filas = r.clases.map((t, i) => ({ t, c: valores.filter((v) => (i === 0 || v >= r.cortes[i - 1]) && (i === r.cortes.length || v < r.cortes[i])).length }));
+      }
+      return { ref: r, filas: filas.map((f) => ({ ...f, pct: (f.c / n) * 100 })) };
+    });
+  };
+
+  /* ======================= 2. Notas de campo ======================= */
+  const CLAVE_NOTAS = "sdrt2_notas";
+  X.notas = () => U.leer(CLAVE_NOTAS, []);
+  X.notasEn = (a, b, sistemas) => X.notas().filter((n) => n.t >= a && n.t <= b && (!n.s || sistemas.includes(n.s)));
+  function guardarNotas(lista) {
+    U.guardar(CLAVE_NOTAS, lista.sort((a, b) => a.t - b.t));
+    pintarListaNotas();
+    if (app() && app().estado.r && app().repintar) { app().estado.claveGraf = ""; app().repintar(); }
+  }
+  const aLocal = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60e3); return d.toISOString().slice(0, 16); };
+  function abrirNotas() {
+    const dlg = $("#dlg-notas");
+    $("#nota-fecha").value = aLocal(Date.now());
+    $("#nota-texto").value = "";
+    $("#nota-sis").value = app() && app().estado.vista !== "comp" ? app().estado.vista : "0";
+    $("#nota-msg").textContent = "";
+    pintarListaNotas();
+    dlg.showModal();
+    $("#nota-texto").focus();
+  }
+  function agregarNota() {
+    const texto = $("#nota-texto").value.trim();
+    const t = Date.parse($("#nota-fecha").value);
+    if (!texto) { $("#nota-msg").textContent = "Escriba la nota."; return; }
+    if (!isFinite(t)) { $("#nota-msg").textContent = "La fecha no es válida."; return; }
+    const lista = X.notas();
+    lista.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, s: Number($("#nota-sis").value) || 0, texto: texto.slice(0, 500) });
+    guardarNotas(lista);
+    $("#nota-texto").value = "";
+    $("#nota-msg").textContent = "Nota guardada.";
+  }
+  function pintarListaNotas() {
+    const ul = $("#notas-lista");
+    if (!ul) return;
+    const lista = X.notas().slice().reverse();
+    if (!lista.length) { ul.replaceChildren(h("li", { class: "vacio" }, "Todavía no hay notas.")); return; }
+    ul.replaceChildren(...lista.map((n) => {
+      const b = h("button", { class: "btn-ico", type: "button", title: "Borrar nota", "aria-label": "Borrar nota", html: U.ic("borrar") });
+      b.addEventListener("click", () => {
+        if (b.dataset.c !== "1") { b.dataset.c = "1"; b.title = "Clic otra vez para borrar"; b.classList.add("confirmar"); return; }
+        guardarNotas(X.notas().filter((x) => x.id !== n.id));
+      });
+      return h("li", {}, h("div", {}, h("b", { class: "num" }, `${U.fecha(n.t)} · ${U.hora(n.t)}`), h("span", { class: "nota-sis" }, n.s ? `Sistema ${n.s}` : "Ambos sistemas"), h("p", {}, n.texto)), b);
+    }));
+  }
+  function exportarNotas() {
+    U.descargar(U.nombreArchivo("SDRT_notas") + ".json", JSON.stringify({ tipo: "sdrt-notas", version: 1, notas: X.notas() }, null, 2), "application/json");
+  }
+  function importarNotas(archivo) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(r.result);
+        const nuevas = (j.notas || []).filter((n) => isFinite(n.t) && typeof n.texto === "string");
+        const actuales = X.notas(), ids = new Set(actuales.map((n) => n.id));
+        const sumar = nuevas.filter((n) => !ids.has(n.id)).map((n) => ({ id: n.id || Date.now().toString(36), t: n.t, s: Number(n.s) || 0, texto: n.texto.slice(0, 500) }));
+        guardarNotas(actuales.concat(sumar));
+        $("#nota-msg").textContent = `Se agregaron ${sumar.length} notas.`;
+      } catch (e) { $("#nota-msg").textContent = "El archivo no es un respaldo de notas válido."; }
+    };
+    r.readAsText(archivo);
+  }
+  // Panel de notas en la columna de alertas
+  function pintarPanelNotas(E) {
+    const cont = $("#p-notas");
+    if (!cont || !E.r) return;
+    const lista = X.notasEn(E.r.inicio, Math.max(E.r.fin, Date.now()), vistaSistemas(E)).slice(-6).reverse();
+    cont.replaceChildren(
+      h("div", { class: "panel-cab" }, h("h2", {}, "Notas de campo"), h("button", { class: "btn chico", type: "button", onclick: abrirNotas }, "Agregar nota")),
+      lista.length
+        ? h("ul", { class: "notas-mini" }, ...lista.map((n) => h("li", {}, h("b", { class: "num" }, `${U.fecha(n.t)} ${U.hora(n.t)}`), n.s && E.vista === "comp" ? h("span", { class: "nota-sis" }, `S${n.s}`) : null, h("span", {}, n.texto))))
+        : h("p", { class: "nota" }, "Anote lo que pasó (lluvia, calibración, limpieza de la sonda…) para entender los datos después. Las notas aparecen en las gráficas y en el informe PDF."));
+  }
+
+  /* ======================= 3. Resumen diario ======================= */
+  const claveDia = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  function pintarDiario(E) {
+    const cont = $("#p-diario");
+    if (!cont) return;
+    const sis = vistaSistemas(E).filter((s) => E.analisis[s]);
+    if (!sis.length) { cont.replaceChildren(); return; }
+    const cuerpo = [];
+    for (const s of sis) {
+      const A = E.analisis[s];
+      const dias = new Map();
+      for (const f of A.F) { const k = claveDia(f.t); if (!dias.has(k)) dias.set(k, []); dias.get(k).push(f); }
+      for (const [dia, filas] of [...dias.entries()].sort((a, b) => b[0] - a[0])) {
+        const ini = Math.max(dia, A.inicio), fin = Math.min(dia + 864e5, Math.max(A.fin, Date.now()), dia + 864e5);
+        const esperadas = Math.max(1, (fin - ini) / A.pasoMs);
+        const cob = Math.min(100, (filas.length / esperadas) * 100);
+        const est = filas.filter((f) => f.est != null);
+        const alerta = est.length ? (est.filter((f) => f.est >= 1).length / est.length) * 100 : null;
+        const peor = est.length ? Math.max(...est.map((f) => f.est)) : null;
+        const res = (k) => {
+          const v = filas.map((f) => f[k]).filter((x) => x != null);
+          if (!v.length) return "—";
+          const m = v.reduce((a, b) => a + b, 0) / v.length, d = S.VARS[k].dec;
+          return `${U.fmt(m, d)} (${U.fmt(Math.min(...v), d)}–${U.fmt(Math.max(...v), d)})`;
+        };
+        cuerpo.push({ s, dia, n: filas.length, cob, ce: res("ce"), ph: res("ph"), turb: res("turb"), nivel: res("nivel"), alerta, peor,
+          hay: { ce: A.presentes.ce, ph: A.presentes.ph, turb: A.presentes.turb, nivel: A.presentes.nivel } });
+      }
+    }
+    const hay = (k) => cuerpo.some((r) => r.hay[k]);
+    const cols = [["ce", "CE media (mín–máx), µS/cm"], ["ph", "pH medio (mín–máx)"], ["turb", "Turbidez media, V"], ["nivel", "Nivel medio, cm"]].filter(([k]) => hay(k));
+    const varios = sis.length > 1;
+    const tabla = h("table", { class: "tabla tabla-diaria" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Día"), varios ? h("th", {}, "Sistema") : null, h("th", {}, "Estado"), h("th", { class: "num" }, "Lecturas"), h("th", { class: "num" }, "Cobertura"),
+        h("th", { class: "num" }, "Tiempo en alerta"), ...cols.map(([, t]) => h("th", { class: "num" }, t)))),
+      h("tbody", {}, ...cuerpo.map((r) => h("tr", {},
+        h("td", {}, new Date(r.dia).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
+        varios ? h("td", {}, `Sistema ${r.s}`) : null,
+        h("td", {}, r.peor == null ? "—" : h("span", { class: "chip chico e" + r.peor, html: `${U.icono(r.peor)}<span>${S.ESTADOS[r.peor].nombre}</span>` })),
+        h("td", { class: "num" }, r.n.toLocaleString("es-MX")),
+        h("td", { class: "num" }, `${U.fmt(r.cob, 0)} %`),
+        h("td", { class: "num" }, r.alerta == null ? "—" : `${U.fmt(r.alerta, 1)} %`),
+        ...cols.map(([k]) => h("td", { class: "num" }, r[k]))))));
+    cont.replaceChildren(
+      h("p", { class: "nota" }, "Un renglón por día del periodo elegido. “Estado” es el peor que se registró ese día. Para ver varios días, elija 7 días, 4 semanas o un mes en el selector de periodo."),
+      h("div", { class: "tabla-scroll" }, tabla));
+  }
+
+  /* ======================= 4. Tendencia ======================= */
+  function regresion(pts) {
+    const n = pts.length, sx = pts.reduce((a, p) => a + p[0], 0), sy = pts.reduce((a, p) => a + p[1], 0);
+    const sxx = pts.reduce((a, p) => a + p[0] * p[0], 0), sxy = pts.reduce((a, p) => a + p[0] * p[1], 0), syy = pts.reduce((a, p) => a + p[1] * p[1], 0);
+    const den = n * sxx - sx * sx;
+    if (!den) return null;
+    const m = (n * sxy - sx * sy) / den, b = (sy - m * sx) / n;
+    const r = (n * sxy - sx * sy) / Math.sqrt(den * (n * syy - sy * sy) || 1);
+    return { m, b, r2: r * r };
+  }
+  X.tendencias = (E) => {
+    const out = [], c = cfg(), ahora = Date.now();
+    for (const s of vistaSistemas(E)) {
+      const A = E.analisis[s];
+      if (!A || A.agregado) continue;
+      const rec = A.F.filter((f) => f.t >= ahora - 2 * 3600e3);
+      if (rec.length < 20) continue;
+      const span = (rec[rec.length - 1].t - rec[0].t) / 3600e3;
+      if (span < 0.75) continue;
+      const vars = [
+        { k: "ce", nombre: "la conductividad", u: "µS/cm", dec: 0, umbral: (m) => 0.05 * m },
+        { k: "ph", nombre: "el pH", u: "", dec: 2, umbral: () => 0.2 },
+        { k: "turb", nombre: "la señal de turbidez", u: "V", dec: 2, umbral: (m) => 0.1 * m },
+      ];
+      for (const v of vars) {
+        const pts = rec.filter((f) => f[v.k] != null).map((f) => [(f.t - rec[0].t) / 3600e3, f[v.k]]);
+        if (pts.length < 20) continue;
+        const r = regresion(pts);
+        if (!r || r.r2 < 0.6) continue;
+        const media = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+        const cambio = r.m * span;
+        if (Math.abs(cambio) < v.umbral(media)) continue;
+        const sube = r.m > 0, actual = pts[pts.length - 1][1];
+        let falta = "";
+        let limite = null;
+        if (v.k === "ce" && A.refs.ce) limite = A.refs.ce * (1 + (sube ? 1 : -1) * c.ce.amarillo / 100);
+        if (v.k === "ph") limite = sube ? c.ph.verdeMax : c.ph.verdeMin;
+        if (limite != null && (sube ? actual < limite : actual > limite)) {
+          const min = ((limite - actual) / r.m) * 60;
+          if (min > 0 && min < 6 * 60) falta = ` A este ritmo pasaría a Alerta en unos ${U.duracion(min * 60e3)}.`;
+        }
+        const extra = v.k === "turb" ? (sube ? " (el agua se está aclarando)" : " (el agua se está enturbiando)") : "";
+        out.push({ s, texto: `Sistema ${s}: ${v.nombre} lleva ${U.duracion(span * 3600e3)} ${sube ? "subiendo" : "bajando"}${extra}, ${sube ? "+" : "−"}${U.fmt(Math.abs(r.m), v.dec)}${v.u ? " " + v.u : ""} por hora.`, falta });
+      }
+    }
+    return out;
+  };
+  X.avisos = (E, aviso) => X.tendencias(E).map((t) => { const a = aviso("tend", "Tendencia: ", t.texto + t.falta); a.classList.add("tend"); return a; });
+
+  /* ======================= 5. Notificaciones del navegador ======================= */
+  const CLAVE_NOTIF = "sdrt2_notificar";
+  const memoria = {};
+  X.notificarActivo = () => U.leer(CLAVE_NOTIF, false) && "Notification" in window && Notification.permission === "granted";
+  async function activarNotificaciones(si) {
+    if (!si) { U.guardar(CLAVE_NOTIF, false); return true; }
+    if (!("Notification" in window)) { alerta("Este navegador no permite notificaciones."); return false; }
+    const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (p !== "granted") { alerta("El navegador no dio permiso para mostrar notificaciones. Actívelo en el candado junto a la dirección de la página."); return false; }
+    U.guardar(CLAVE_NOTIF, true);
+    notificar("Notificaciones activadas", "Le avisaremos aquí cuando un sistema pase a Alerta, a Crítico o se desconecte.", "sdrt-prueba");
+    return true;
+  }
+  function alerta(t) { const el = $("#notif-msg"); if (el) el.textContent = t; }
+  function notificar(titulo, cuerpo, tag) {
+    try { new Notification(titulo, { body: cuerpo, tag, icon: "icons/icono-192.png" }); } catch (e) { /* algunos navegadores solo desde el service worker */ }
+  }
+  async function vigilar() {
+    if (!X.notificarActivo() || S.demo.activo) return;
+    for (const s of [1, 2]) {
+      const c = cfg().canales[s];
+      if (!String(c.id || "").trim()) continue;
+      let p;
+      try { p = await S.ts.pulso(s); } catch (e) { continue; }
+      const u = p.filas[p.filas.length - 1];
+      if (!u) continue;
+      const m = memoria[s] || (memoria[s] = { est: u.est, caido: false, inicio: true });
+      const edad = Date.now() - u.t;
+      const nombre = nomS(s);
+      if (!m.inicio) {
+        if (u.est != null && u.est !== m.est) {
+          if (u.est >= 1) notificar(`${nombre}: ${S.ESTADOS[u.est].nombre}`, `${u.ce != null ? `CE ${U.fmt(u.ce, 0)} µS/cm. ` : ""}${u.ph != null ? `pH ${U.fmt(u.ph, 2)}. ` : ""}${u.st ? "Causa: " + u.st : ""}`, `sdrt-est-${s}`);
+          else if (m.est >= 1) notificar(`${nombre}: volvió a Normal`, "Las mediciones regresaron al rango normal.", `sdrt-est-${s}`);
+        }
+        if (edad > 10 * 60e3 && !m.caido) notificar(`${nombre}: sin datos`, `No llegan lecturas desde hace ${U.duracion(edad)}. Revise la alimentación y el internet del nodo.`, `sdrt-red-${s}`);
+        if (edad <= 2 * 60e3 && m.caido) notificar(`${nombre}: volvió a enviar datos`, "El nodo se reconectó.", `sdrt-red-${s}`);
+      }
+      m.inicio = false;
+      if (u.est != null) m.est = u.est;
+      m.caido = edad > 10 * 60e3 ? true : edad <= 2 * 60e3 ? false : m.caido;
+    }
+  }
+  setInterval(vigilar, 30000);
+
+  /* ======================= 6. Pantalla grande ======================= */
+  const VARS_GRANDES = [["ce", "Conductividad", "µS/cm", 0], ["ph", "pH", "", 2], ["turb", "Turbidez", "V", 2], ["nivel", "Nivel", "cm", 1]];
+  function pintarPantalla() {
+    const cont = $("#pantalla");
+    if (!cont || cont.hidden) return;
+    const E = app().estado;
+    const cuerpo = $("#pantalla-cuerpo");
+    // Siempre los dos sistemas configurados, aunque la página esté mostrando solo uno
+    const sis = sistemasPantalla();
+    cuerpo.dataset.n = String(sis.length || 1);
+    if (!sis.length) { cuerpo.replaceChildren(h("p", { class: "pg-vacio" }, "Esperando lecturas…")); return; }
+    cuerpo.replaceChildren(...sis.map((s) => {
+      const filas = filasPantalla(s);
+      if (!filas.length) {
+        return h("section", { class: "pg-sis e-1" },
+          h("header", {}, h("h2", {}, nomS(s)), h("span", { class: "pg-estado" }, h("span", {}, "Sin lecturas"))),
+          h("p", { class: "pg-vacio" }, "Esperando lecturas de este sistema…"),
+          h("footer", {}, "Revise la alimentación y el internet del nodo."));
+      }
+      const u = filas[filas.length - 1], edad = Date.now() - u.t;
+      const enLinea = edad <= cfg().enLineaS * 1000;
+      const A = E.analisis && E.analisis[s];
+      // Último valor válido de cada parámetro (igual que las tarjetas): una lectura puede llegar sin turbidez
+      const ultimo = (k) => { if (A && A.ultimoCon) { const f = A.ultimoCon(k); if (f && f[k] != null) return f[k]; }
+        for (let i = filas.length - 1; i >= 0; i--) if (filas[i][k] != null) return filas[i][k]; return null; };
+      const valores = VARS_GRANDES.map(([k, t, un, d]) => [k, t, un, d, ultimo(k)]).filter((x) => x[4] != null);
+      let est = u.est != null ? u.est : -1;
+      let motivo = "Sin estado";
+      if (est < 0 && A) for (const [k, , , , v] of valores) { try { const r = S.estadoVariable(k, v, A, cfg()); est = Math.max(est, r.e); if (r.e < 0 && k === "ce" && r.txt) motivo = r.txt; } catch (e) { /* sin referencia */ } }
+      return h("section", { class: `pg-sis e${est}` },
+        h("header", {}, h("h2", {}, nomS(s)),
+          h("span", { class: "pg-estado", html: est >= 0 ? `${U.icono(est)}<span>${S.ESTADOS[est].nombre}</span>` : `<span>${U.esc ? U.esc(motivo) : motivo}</span>` })),
+        h("div", { class: "pg-valores" }, ...valores.map(([k, t, un, d, v]) => h("div", { class: "pg-valor" }, h("span", { class: "pg-etq" }, t), h("b", { class: "num" }, U.fmt(v, d)), h("span", { class: "pg-un" }, un)))),
+        h("footer", { class: "num" }, enLinea ? `En línea · última lectura hace ${U.duracion(edad)}` : `Sin datos desde hace ${U.duracion(edad)}`));
+    }));
+    $("#pantalla-hora").textContent = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+  }
+  // Lecturas propias de la pantalla grande para el sistema que la página no está cargando
+  const pulsoPG = { 1: null, 2: null };
+  let pidiendoPG = false, ultimaPeticionPG = 0;
+  function sistemasPantalla() {
+    const c = cfg();
+    return [1, 2].filter((s) => S.demo.activo || String((c.canales[s] && c.canales[s].id) || "").trim() || filasPantalla(s).length);
+  }
+  function filasPantalla(s) {
+    const E = app().estado, a = E.pulso[s] && E.pulso[s].filas, b = pulsoPG[s] && pulsoPG[s].filas;
+    if (a && a.length && (!b || !b.length || a[a.length - 1].t >= b[b.length - 1].t)) return a;
+    return b || [];
+  }
+  async function refrescarPantalla() {
+    if (pidiendoPG || Date.now() - ultimaPeticionPG < 15000) return;
+    pidiendoPG = true; ultimaPeticionPG = Date.now();
+    try {
+      const E = app().estado;
+      for (const s of sistemasPantalla()) {
+        if (vistaSistemas(E).includes(s) && E.pulso[s] && E.pulso[s].filas && E.pulso[s].filas.length) continue; // ya lo actualiza la página
+        try { pulsoPG[s] = await S.ts.pulso(s); } catch (e) { /* se reintenta en 15 s */ }
+      }
+    } finally { pidiendoPG = false; pintarPantalla(); }
+  }
+  let pantallaPusoFS = false; // la pantalla completa la activó "Solo valores" (al salir se quita también)
+  function abrirPantalla() {
+    const p = $("#pantalla");
+    p.hidden = false;
+    document.body.classList.add("con-pantalla");
+    ultimaPeticionPG = 0;
+    pintarPantalla();
+    refrescarPantalla();
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      pantallaPusoFS = true;
+      document.documentElement.requestFullscreen().catch(() => { pantallaPusoFS = false; });
+    }
+    $("#pantalla-salir").focus();
+    pintarBotonPantalla();
+  }
+  function cerrarPantalla() {
+    const p = $("#pantalla");
+    if (p.hidden) return;
+    p.hidden = true;
+    document.body.classList.remove("con-pantalla");
+    if (pantallaPusoFS && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    pantallaPusoFS = false;
+    pintarBotonPantalla();
+  }
+  // El navegador se "come" la primera tecla Esc para salir de pantalla completa y no avisa a la página:
+  // por eso, al salir de pantalla completa con la vista abierta, se cierra también la vista (un solo Esc).
+  function alCambiarPantallaCompleta() {
+    if (!document.fullscreenElement && !$("#pantalla").hidden) { pantallaPusoFS = false; cerrarPantalla(); }
+    pintarBotonPantalla();
+  }
+  setInterval(() => { if (!$("#pantalla").hidden) { pintarPantalla(); refrescarPantalla(); } }, 1000);
+
+  // Pantalla completa de TODA la página (como F11). El botón vuelve a salir.
+  function alternarPantallaCompleta() {
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    const r = document.documentElement;
+    (r.requestFullscreen ? r.requestFullscreen() : Promise.reject()).catch(() => {});
+  }
+  function pintarBotonPantalla() {
+    const b = $("#btn-pantalla"), dentro = !!document.fullscreenElement && $("#pantalla").hidden;
+    if (!b) return;
+    const t = dentro ? "Salir de pantalla completa" : "Pantalla completa";
+    b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-pressed", String(dentro));
+  }
+
+  /* ======================= 7. Ayuda y acerca de ======================= */
+  // Historial de versiones (agregue una línea por cada cambio importante)
+  X.CAMBIOS = [
+    ["2.3.0", "dic 2026", "Control de calidad: detección de lecturas anómalas (valores imposibles y picos aislados por filtro de Hampel), excluidas de estadísticas e informe y registradas en Alertas. Nodo: aviso por Telegram de posible falla de sensor, resumen semanal cada lunes, recordatorio de recalibración y limpieza de electrodos, y comandos /limpio y /resumen. Comparación de periodos: mes anterior, mismo mes del año pasado y secas contra lluvias. Informe PDF: resumen por semana, comparación por temporada, control de calidad por parámetro y mantenimiento y cambios en los sensores (limpiezas y calibraciones que el nodo anota en ThingSpeak)."],
+    ["2.2.1", "dic 2026", "Vista “Solo valores”: muestra siempre los dos sistemas (aunque la página esté en uno solo), nuevo acomodo de los valores en cuadros y se cierra con una sola tecla Esc."],
+    ["2.2.0", "dic 2026", "Herramientas de laboratorio: calculadora química general (masa molar, preparación de soluciones, conversión de concentraciones, diluciones, balanceo y estequiometría, pH y amortiguadores, gases ideales, titulación, Beer-Lambert, unidades y conductividad), comparación estadística de dos periodos (Welch con corrección por autocorrelación y Mann-Whitney) con interpretación química, e historial de calibraciones y verificaciones con patrón (deriva y aviso de recalibración); pantalla completa de toda la página; corregida la vista “Solo valores”."],
+    ["2.1.0", "dic 2026", "Avisos al celular por Telegram, calibración desde la página, actualización del programa del nodo por USB, lecturas guardadas sin internet, notas de campo, valores de referencia (NOM/FAO), resumen diario, aviso de tendencia, notificaciones, pantalla grande, ayuda y modo app."],
+    ["2.0.3", "dic 2026", "Redes WiFi guardadas (hasta 6) con conexión automática; registro de autoría en cada lectura de ThingSpeak; actualización en vivo cada pocos segundos; botón de modo claro/oscuro."],
+    ["2.0.2", "dic 2026", "Configuración del internet del nodo desde Ajustes por cable USB; actualización del nodo por WiFi (OTA)."],
+    ["2.0.1", "dic 2026", "Informe técnico en PDF con estructura de informe de laboratorio (portada, índice, 10 secciones y anexos)."],
+    ["2.0.0", "2026", "Versión original: monitoreo en vivo e histórico, alertas y exportación a CSV y Excel."],
+  ];
+  function pintarAcerca() {
+    const cont = $("#ayuda-acerca");
+    if (!cont) return;
+    const A = U.autoria();
+    cont.replaceChildren(
+      h("p", {}, h("b", {}, `${S.TITULO}`), ` · versión ${S.VERSION}`),
+      h("p", {}, `${A.proyecto} (${A.anio}).`),
+      h("p", {}, h("b", {}, "Desarrollado por: "), [...A.autores, ...(S.COLABORADORES || [])].join(", "), "."),
+      h("h3", {}, "Historial de versiones"),
+      h("table", { class: "tabla" }, h("thead", {}, h("tr", {}, h("th", {}, "Versión"), h("th", {}, "Fecha"), h("th", {}, "Cambios"))),
+        h("tbody", {}, ...X.CAMBIOS.map(([v, f, t]) => h("tr", {}, h("td", { class: "num" }, v), h("td", {}, f), h("td", {}, t))))));
+  }
+  function abrirAyuda(pest = "guia") {
+    pintarAcerca();
+    mostrarPestAyuda(pest);
+    $("#dlg-ayuda").showModal();
+  }
+  function mostrarPestAyuda(p) {
+    document.querySelectorAll("[data-ayuda-pest]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ayudaPest === p)));
+    document.querySelectorAll("[data-ayuda-panel]").forEach((d) => { d.hidden = d.dataset.ayudaPanel !== p; });
+  }
+
+  /* ======================= 8. App instalable (PWA) ======================= */
+  let promptInstalar = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; const b = $("#btn-instalar"); if (b) b.hidden = false; });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
+  /* ======================= Enlace con la página ======================= */
+  X.alPintar = (E) => { pintarPanelNotas(E); pintarDiario(E); pintarPantalla(); };
+
+  function iniciar() {
+    const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+    on("#btn-nota", "click", abrirNotas);
+    on("#nota-agregar", "click", agregarNota);
+    on("#nota-exportar", "click", exportarNotas);
+    on("#nota-importar", "change", (e) => { if (e.target.files[0]) importarNotas(e.target.files[0]); e.target.value = ""; });
+    on("#btn-pantalla", "click", alternarPantallaCompleta);
+    on("#btn-proyector", "click", abrirPantalla);
+    document.addEventListener("fullscreenchange", alCambiarPantallaCompleta);
+    on("#pantalla-salir", "click", cerrarPantalla);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarPantalla(); });
+    on("#btn-ayuda", "click", () => abrirAyuda("guia"));
+    document.querySelectorAll("[data-ayuda-pest]").forEach((b) => b.addEventListener("click", () => mostrarPestAyuda(b.dataset.ayudaPest)));
+    on("#btn-instalar", "click", async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $("#btn-instalar").hidden = true; });
+    // Ajustes
+    const notif = $("#cfg-notif");
+    if (notif) {
+      notif.checked = X.notificarActivo();
+      notif.addEventListener("change", async () => { alerta(""); const ok = await activarNotificaciones(notif.checked); if (!ok) notif.checked = false; });
+    }
+    const refs = $("#cfg-refs");
+    if (refs) {
+      refs.checked = X.refsActivas();
+      refs.addEventListener("change", () => { U.guardar("sdrt2_refs", refs.checked); if (app() && app().repintar) { app().estado.claveGraf = ""; app().repintar(); } });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+})(window.SDRT);

@@ -1,0 +1,11 @@
+{
+  "appId": "com.sdrt.lagunailusiones",
+  "appName": "Calidad del Agua SDRT",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
