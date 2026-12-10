@@ -5,7 +5,10 @@ window.SDRT = window.SDRT || {};
 (function (S) {
   "use strict";
 
-  S.VERSION = "2.4.1";
+  S.VERSION = "2.5.0";
+  /* Servidor del asistente de IA (carpeta servidor-ia/ del repositorio, publicado en Render).
+     Guarda la clave de Gemini: nunca va dentro de la página ni de la app. */
+  S.ASISTENTE_URL = "https://sdrt-asistente-laguna.onrender.com/api/chat";
   S.PROYECTO = "Laguna de las Ilusiones";
   S.TITULO = "Sistema de monitoreo de calidad del agua";
 

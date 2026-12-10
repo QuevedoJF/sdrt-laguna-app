@@ -426,6 +426,7 @@
   /* ======================= 7. Ayuda y acerca de ======================= */
   // Historial de versiones (agregue una línea por cada cambio importante)
   X.CAMBIOS = [
+    ["2.5.0", "dic 2026", "IA de la Laguna de las Ilusiones: responde con una base de conocimiento investigada (artículos científicos, tesis, dictamen técnico, programa de manejo y noticias, con fuentes) y con las lecturas del nodo: actuales, del periodo en pantalla y resumen diario de 60 días."],
     ["2.4.1", "dic 2026", "Mejoras para el celular: aviso claro cuando el celular no tiene internet (sin confundirlo con el nodo desconectado) y actualización sola al volver; deslizar hacia abajo para actualizar; botón Atrás de Android que cierra ventanas y menús; Excel y PDF se guardan o se comparten desde la app; tema automático; menos consumo de datos; Ajustes simplificados e historial más compacto."],
     ["2.4.0", "dic 2026", "Vista para celular, app Android con notificaciones de alertas (al instante con la app abierta; cada 15 min con la app cerrada) y aviso de actualización, enlaces de descarga, asistente para conectar el nodo a internet (hotspot SDRT-Internet o código QR de la etiqueta) y configuración de Telegram y limpieza desde la página del nodo."],
     ["2.3.0", "dic 2026", "Control de calidad: detección de lecturas anómalas (valores imposibles y picos aislados por filtro de Hampel), excluidas de estadísticas e informe y registradas en Alertas. Nodo: aviso por Telegram de posible falla de sensor, resumen semanal cada lunes, recordatorio de recalibración y limpieza de electrodos, y comandos /limpio y /resumen. Comparación de periodos: mes anterior, mismo mes del año pasado y secas contra lluvias. Informe PDF: resumen por semana, comparación por temporada, control de calidad por parámetro y mantenimiento y cambios en los sensores (limpiezas y calibraciones que el nodo anota en ThingSpeak)."],
@@ -480,6 +481,10 @@
   /* ======================= 9. Novedades y aviso de actualización ======================= */
   // Lo que se muestra una sola vez al abrir una versión nueva (a quien ya usaba la página o la app).
   X.NOVEDADES = {
+    "2.5.0": [
+      ["Pregúntele a la IA de la laguna", "Botón \"Preguntar\": responde sobre la calidad del agua, la fauna, los eventos y los estudios publicados de la Laguna de las Ilusiones, citando sus fuentes."],
+      ["Compara con sus sensores", "La IA lee las mediciones del nodo (ahora, del periodo en pantalla y de los últimos 60 días) y las compara con lo que dicen los estudios."],
+    ],
     "2.4.1": [
       ["Sin internet, sin confusiones", "Si su celular se queda sin internet, la app lo dice claramente, muestra los últimos datos y se actualiza sola al volver la conexión."],
       ["Deslice hacia abajo para actualizar", "Como en otras apps: jale la pantalla hacia abajo desde arriba."],

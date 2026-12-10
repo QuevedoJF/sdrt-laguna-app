@@ -18,7 +18,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=13.2">
+<link rel="stylesheet" href="css/estilos.css?v=14.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -45,6 +45,7 @@
   <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-avion" viewBox="0 0 24 24"><path d="M21.5 3.5L2.8 10.8l6.3 2.3M21.5 3.5l-3.3 16.6-9.1-7M21.5 3.5L9.1 13.1v5.6l3.1-3.4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   <symbol id="i-excel" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></symbol>
@@ -139,6 +140,7 @@
           <div class="pop-cab"><span class="pop-tit">Herramientas de laboratorio</span></div>
           <button type="button" role="menuitem" data-herr="dlg-calc"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-matraz"/></svg></span><span><b>Calculadora química</b><small>Masa molar, soluciones, estequiometría, pH, gases y más</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-cmp"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg></span><span><b>Comparar dos periodos</b><small>Prueba estadística e interpretación química</small></span></button>
+          <button type="button" role="menuitem" data-ia><span class="m-ico m-ia"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Preguntar a la IA de la laguna</b><small>Estudios, eventos y lo que miden los sensores</small></span></button>
           <button type="button" role="menuitem" data-conectar><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-v-rssi"/></svg></span><span><b>Conectar el nodo a internet</b><small>Paso a paso con el hotspot del celular u otra red</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-telegram"><span class="m-ico m-tg"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg></span><span><b>Avisos por Telegram</b><small>Mensajes al celular al instante, aunque la página esté cerrada</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-calhist"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-palomita"/></svg></span><span><b>Calibraciones y verificaciones</b><small>Historial, deriva del sensor y cuándo recalibrar</small></span></button>
@@ -437,24 +439,25 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=13.2"></script>
-<script src="js/utilidades.js?v=13.2"></script>
-<script src="js/cache.js?v=13.2"></script>
-<script src="js/demo.js?v=13.2"></script>
-<script src="js/thingspeak.js?v=13.2"></script>
-<script src="js/analisis.js?v=13.2"></script>
-<script src="js/graficas.js?v=13.2"></script>
-<script src="js/tablas.js?v=13.2"></script>
-<script src="js/exportar.js?v=13.2"></script>
-<script src="js/informe.js?v=13.2"></script>
-<script src="firmware/info.js?v=13.2"></script>
-<script src="js/extras.js?v=13.2"></script>
-<script src="js/calculadora.js?v=13.2"></script>
-<script src="js/herramientas.js?v=13.2"></script>
-<script src="js/conectar.js?v=13.2"></script>
-<script src="js/movil.js?v=13.2"></script>
-<script src="js/app.js?v=13.2"></script>
-<script src="js/nodo-usb.js?v=13.2"></script>
+<script src="js/config.js?v=14.0"></script>
+<script src="js/utilidades.js?v=14.0"></script>
+<script src="js/cache.js?v=14.0"></script>
+<script src="js/demo.js?v=14.0"></script>
+<script src="js/thingspeak.js?v=14.0"></script>
+<script src="js/analisis.js?v=14.0"></script>
+<script src="js/graficas.js?v=14.0"></script>
+<script src="js/tablas.js?v=14.0"></script>
+<script src="js/exportar.js?v=14.0"></script>
+<script src="js/informe.js?v=14.0"></script>
+<script src="firmware/info.js?v=14.0"></script>
+<script src="js/extras.js?v=14.0"></script>
+<script src="js/calculadora.js?v=14.0"></script>
+<script src="js/herramientas.js?v=14.0"></script>
+<script src="js/conectar.js?v=14.0"></script>
+<script src="js/movil.js?v=14.0"></script>
+<script src="js/asistente.js?v=14.0"></script>
+<script src="js/app.js?v=14.0"></script>
+<script src="js/nodo-usb.js?v=14.0"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -608,6 +611,26 @@
       <button type="button" class="btn" id="cmp-pdf" hidden>Descargar PDF</button>
     </div>
     <div id="cmp-res" class="cmp-res" aria-live="polite"></div>
+  </form>
+</dialog>
+
+<!-- Asistente de IA de la laguna -->
+<button type="button" class="ia-fab" data-ia aria-label="Preguntar a la IA de la laguna" title="Preguntar a la IA de la laguna"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Preguntar</span></button>
+<dialog id="dlg-ia" class="dlg-medio dlg-ia" aria-labelledby="dlg-ia-t">
+  <form method="dialog" class="dlg ia-dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-ia-t">IA de la Laguna de las Ilusiones</h2>
+      <div class="fila-btns">
+        <button type="button" class="btn chico" id="ia-borrar" hidden>Nueva conversación</button>
+        <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+      </div>
+    </div>
+    <div class="ia-mensajes" id="ia-mensajes" aria-live="polite"></div>
+    <p class="ia-nota">Responde con estudios publicados sobre la laguna y con las lecturas del nodo (actuales, del periodo en pantalla y de los últimos 60 días). Es una IA: puede equivocarse; revise las fuentes que cita.</p>
+  </form>
+  <form class="ia-entrada" id="ia-form">
+    <textarea id="ia-texto" rows="1" maxlength="1500" placeholder="Escriba su pregunta…" aria-label="Pregunta para la IA"></textarea>
+    <button type="submit" class="btn prim" id="ia-enviar">Enviar</button>
   </form>
 </dialog>
 

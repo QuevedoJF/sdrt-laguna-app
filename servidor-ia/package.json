@@ -1,0 +1,9 @@
+{
+  "name": "sdrt-asistente-laguna",
+  "version": "1.0.0",
+  "description": "Servidor del asistente de IA de la Laguna de las Ilusiones (Gemini)",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js" }
+}
