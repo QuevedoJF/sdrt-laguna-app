@@ -1105,3 +1105,14 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
 .cn-estado { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--aviso-fondo); color: var(--aviso-texto); }
 .cn-estado .punto { margin-top: 5px; }
 .cn-estado.ok { background: var(--bien-fondo); color: var(--bien-texto); font-weight: 600; }
+
+/* Novedades y aviso de actualización */
+.nov-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nov-lista li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--rejilla); border-radius: 10px; background: var(--papel-2); font-size: 13.5px; }
+.nov-lista li b { color: var(--tinta); }
+.nov-lista li span { color: var(--tinta-2); }
+.banner-act { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--radio); background: var(--bien-fondo); border: 1px solid var(--bien-borde, #a7f3d0); color: var(--bien-texto); }
+.banner-act-txt { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; flex: 1 1 220px; }
+.banner-act-txt b { font-size: 14px; }
+.banner-act-btns { display: flex; gap: 8px; }
+.banner-act a.btn { text-decoration: none; }

@@ -5,7 +5,7 @@ window.SDRT = window.SDRT || {};
 (function (S) {
   "use strict";
 
-  S.VERSION = "2.3.0";
+  S.VERSION = "2.4.0";
   S.PROYECTO = "Laguna de las Ilusiones";
   S.TITULO = "Sistema de monitoreo de calidad del agua";
 

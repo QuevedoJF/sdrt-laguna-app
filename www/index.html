@@ -16,7 +16,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=12.9">
+<link rel="stylesheet" href="css/estilos.css?v=13.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -422,23 +422,23 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=12.9"></script>
-<script src="js/utilidades.js?v=12.9"></script>
-<script src="js/cache.js?v=12.9"></script>
-<script src="js/demo.js?v=12.9"></script>
-<script src="js/thingspeak.js?v=12.9"></script>
-<script src="js/analisis.js?v=12.9"></script>
-<script src="js/graficas.js?v=12.9"></script>
-<script src="js/tablas.js?v=12.9"></script>
-<script src="js/exportar.js?v=12.9"></script>
-<script src="js/informe.js?v=12.9"></script>
-<script src="firmware/info.js?v=12.9"></script>
-<script src="js/extras.js?v=12.9"></script>
-<script src="js/calculadora.js?v=12.9"></script>
-<script src="js/herramientas.js?v=12.9"></script>
-<script src="js/conectar.js?v=12.9"></script>
-<script src="js/app.js?v=12.9"></script>
-<script src="js/nodo-usb.js?v=12.9"></script>
+<script src="js/config.js?v=13.0"></script>
+<script src="js/utilidades.js?v=13.0"></script>
+<script src="js/cache.js?v=13.0"></script>
+<script src="js/demo.js?v=13.0"></script>
+<script src="js/thingspeak.js?v=13.0"></script>
+<script src="js/analisis.js?v=13.0"></script>
+<script src="js/graficas.js?v=13.0"></script>
+<script src="js/tablas.js?v=13.0"></script>
+<script src="js/exportar.js?v=13.0"></script>
+<script src="js/informe.js?v=13.0"></script>
+<script src="firmware/info.js?v=13.0"></script>
+<script src="js/extras.js?v=13.0"></script>
+<script src="js/calculadora.js?v=13.0"></script>
+<script src="js/herramientas.js?v=13.0"></script>
+<script src="js/conectar.js?v=13.0"></script>
+<script src="js/app.js?v=13.0"></script>
+<script src="js/nodo-usb.js?v=13.0"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -592,6 +592,18 @@
       <button type="button" class="btn" id="cmp-pdf" hidden>Descargar PDF</button>
     </div>
     <div id="cmp-res" class="cmp-res" aria-live="polite"></div>
+  </form>
+</dialog>
+
+<!-- Novedades de la versión (se muestra una vez) -->
+<dialog id="dlg-novedades" class="dlg-medio" aria-labelledby="dlg-novedades-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-novedades-t">Novedades de la versión <span id="nov-version"></span></h2>
+      <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <ul class="nov-lista" id="nov-lista"></ul>
+    <div class="acciones"><button type="submit" class="btn prim" value="ok">Entendido</button></div>
   </form>
 </dialog>
 

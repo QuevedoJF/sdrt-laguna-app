@@ -426,6 +426,7 @@
   /* ======================= 7. Ayuda y acerca de ======================= */
   // Historial de versiones (agregue una línea por cada cambio importante)
   X.CAMBIOS = [
+    ["2.4.0", "dic 2026", "Vista para celular, app Android con notificaciones de alertas (al instante con la app abierta; cada 15 min con la app cerrada) y aviso de actualización, enlaces de descarga, asistente para conectar el nodo a internet (hotspot SDRT-Internet o código QR de la etiqueta) y configuración de Telegram y limpieza desde la página del nodo."],
     ["2.3.0", "dic 2026", "Control de calidad: detección de lecturas anómalas (valores imposibles y picos aislados por filtro de Hampel), excluidas de estadísticas e informe y registradas en Alertas. Nodo: aviso por Telegram de posible falla de sensor, resumen semanal cada lunes, recordatorio de recalibración y limpieza de electrodos, y comandos /limpio y /resumen. Comparación de periodos: mes anterior, mismo mes del año pasado y secas contra lluvias. Informe PDF: resumen por semana, comparación por temporada, control de calidad por parámetro y mantenimiento y cambios en los sensores (limpiezas y calibraciones que el nodo anota en ThingSpeak)."],
     ["2.2.1", "dic 2026", "Vista “Solo valores”: muestra siempre los dos sistemas (aunque la página esté en uno solo), nuevo acomodo de los valores en cuadros y se cierra con una sola tecla Esc."],
     ["2.2.0", "dic 2026", "Herramientas de laboratorio: calculadora química general (masa molar, preparación de soluciones, conversión de concentraciones, diluciones, balanceo y estequiometría, pH y amortiguadores, gases ideales, titulación, Beer-Lambert, unidades y conductividad), comparación estadística de dos periodos (Welch con corrección por autocorrelación y Mann-Whitney) con interpretación química, e historial de calibraciones y verificaciones con patrón (deriva y aviso de recalibración); pantalla completa de toda la página; corregida la vista “Solo valores”."],
@@ -474,6 +475,74 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
+
+  /* ======================= 9. Novedades y aviso de actualización ======================= */
+  // Lo que se muestra una sola vez al abrir una versión nueva (a quien ya usaba la página o la app).
+  X.NOVEDADES = {
+    "2.4.0": [
+      ["Hecha para el celular", "Botones y datos acomodados para pantalla chica y ventanas con la X arriba."],
+      ["Notificaciones en la app", "Le avisa cuando un sistema pasa a Alerta o Crítico, vuelve a Normal o se desconecta. Con la app cerrada se revisa cada 15 minutos."],
+      ["Conectar el nodo a internet", "Asistente paso a paso: basta un hotspot llamado SDRT-Internet o escanear el código QR de la etiqueta del nodo."],
+      ["Avisos por Telegram", "Ahora también se configuran desde el celular, en la página del nodo. Están en Herramientas."],
+      ["Aviso de actualizaciones", "Cuando salga una versión nueva de la app, aquí mismo aparecerá un aviso para descargarla."],
+    ],
+  };
+  const CLAVE_VISTA = "sdrt2_version_vista";
+  // Se revisa al cargar este archivo, antes de que el resto de la página guarde sus ajustes:
+  // si no había nada guardado, es la primera vez que se abre y no hay "novedades" que contar.
+  const VISTA_ANTES = U.leer(CLAVE_VISTA, null);
+  let USO_PREVIO = VISTA_ANTES !== null;
+  try { if (!USO_PREVIO) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("sdrt2_") && k !== CLAVE_VISTA && k !== "sdrt2_demo" && k !== "sdrt2_demo_aviso_oculto") { USO_PREVIO = true; break; } } } catch (e) { /* nada */ }
+  function mostrarNovedades() {
+    const vista = VISTA_ANTES;
+    U.guardar(CLAVE_VISTA, S.VERSION);
+    if (vista === S.VERSION) return;
+    const usoPrevio = USO_PREVIO;
+    const lista = X.NOVEDADES[S.VERSION];
+    const d = $("#dlg-novedades");
+    if (!usoPrevio || !lista || !d) return;
+    $("#nov-version").textContent = S.VERSION;
+    $("#nov-lista").replaceChildren(...lista.map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x))));
+    setTimeout(() => { if (!document.querySelector("dialog[open]")) d.showModal(); }, 1200);
+  }
+
+  // Solo en la app Android: ¿ya hay un .apk más nuevo publicado?
+  // build.json lo escribe GitHub Actions al compilar; el Release guarda "build: <sha>" del .apk publicado.
+  const APK_URL = "https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk";
+  const RELEASE_API = "https://api.github.com/repos/QuevedoJF/sdrt-laguna-app/releases/tags/v2.3.0";
+  const CLAVE_POSPUESTO = "sdrt2_actualizacion_pospuesta";
+  async function revisarActualizacion() {
+    if (!NATIVA) return;
+    try {
+      const propio = await (await fetch("build.json", { cache: "no-store" })).json();
+      if (!propio || !propio.sha) return;
+      const r = await fetch(RELEASE_API, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+      if (!r.ok) return;
+      const rel = await r.json();
+      const m = /build:\s*([0-9a-f]{7,40})/i.exec(rel.body || "");
+      if (!m || m[1].startsWith(propio.sha.slice(0, 7)) || propio.sha.startsWith(m[1].slice(0, 7))) return;
+      const pospuesto = U.leer(CLAVE_POSPUESTO, null);
+      if (pospuesto && pospuesto.sha === m[1] && Date.now() - pospuesto.t < 24 * 3600e3) return;
+      mostrarBannerActualizacion(m[1]);
+    } catch (e) { /* sin internet: se revisa la próxima vez */ }
+  }
+  function mostrarBannerActualizacion(sha) {
+    if ($("#banner-act")) return;
+    const ban = h("div", { class: "banner-act", id: "banner-act", role: "status" },
+      h("div", { class: "banner-act-txt" }, h("b", {}, "Hay una versión nueva de la app"),
+        h("span", {}, "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.")),
+      h("div", { class: "banner-act-btns" },
+        h("a", { class: "btn chico prim", href: APK_URL, rel: "noopener" }, "Descargar"),
+        h("button", { type: "button", class: "btn chico", onclick: () => { U.guardar(CLAVE_POSPUESTO, { sha, t: Date.now() }); ban.remove(); } }, "Después")));
+    const main = $("#principal");
+    if (main) main.prepend(ban);
+  }
+  function iniciarVersiones() {
+    mostrarNovedades();
+    revisarActualizacion();
+    setInterval(revisarActualizacion, 6 * 3600e3);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarVersiones); else iniciarVersiones();
 
   /* ======================= Enlace con la página ======================= */
   X.alPintar = (E) => { pintarPanelNotas(E); pintarDiario(E); pintarPantalla(); };
