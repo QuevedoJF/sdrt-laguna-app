@@ -1018,11 +1018,18 @@ dialog.dlg-ancho { max-width: 1180px; width: calc(100vw - 32px); }
 /* Zona segura arriba (barra de estado en la app Android y en la PWA instalada) */
 body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
 
-/* Descarga de la app (pie) */
-.pie-app { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Descarga de la app (pie): enlaces discretos, mismo tono que el resto del pie */
+.pie-app { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; font-size: 12px; }
 .pie-app[hidden], .pie-app [hidden] { display: none !important; }
-.pie-app-tit { font-weight: 600; color: var(--tinta-2); margin-right: 2px; }
-.pie-app a.btn { text-decoration: none; }
+.pie-app-tit { color: var(--tinta-3); }
+.pie-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 0;
+  border: 0; background: none; font: inherit; font-weight: 500; color: var(--tinta-2);
+  text-decoration: none; cursor: pointer;
+}
+.pie-link svg.ic { width: 14px; height: 14px; color: var(--tinta-3); }
+.pie-link:hover { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+.pie-link:hover svg.ic { color: var(--tinta-2); }
 
 /* Los diálogos largos conservan la X a la vista al desplazarse */
 .dlg > .dlg-cab {
@@ -1071,8 +1078,8 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
   dialog, dialog.dlg-medio, dialog.dlg-ancho { width: calc(100% - 16px); max-width: none; max-height: calc(100dvh - 16px); }
   .dlg { padding: 16px; max-height: calc(100dvh - 16px); }
   .dlg > .dlg-cab { top: -16px; margin: -16px -16px 0; padding: 12px 16px 10px; }
-  .pie-app-tit { flex-basis: 100%; }
-  .pie-app .btn { flex: 1 1 auto; justify-content: center; }
+  .pie-app { gap: 4px 16px; }
+  .pie-link { padding: 6px 0; }
 }
 
 /* Telegram */

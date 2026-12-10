@@ -16,7 +16,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=12.5">
+<link rel="stylesheet" href="css/estilos.css?v=12.6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -204,13 +204,13 @@
 <footer class="pie">
   <div class="pie-in">
     <p class="rango-desc num" id="rango-desc" aria-live="polite"></p>
-    <div class="pie-app" id="pie-app">
-      <span class="pie-app-tit">Descargar la app</span>
-      <a class="btn chico" id="lnk-apk" href="https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Android (.apk)</a>
-      <a class="btn chico" id="lnk-web" href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener">Versión web (iPhone y computadora)</a>
-      <button type="button" class="btn chico prim" id="btn-instalar-pie" hidden>Instalar en este dispositivo</button>
-      <button type="button" class="btn chico" data-herr="dlg-telegram"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg>Avisos por Telegram</button>
-    </div>
+    <nav class="pie-app" id="pie-app" aria-label="Descargar la app">
+      <span class="pie-app-tit">App:</span>
+      <a class="pie-link" id="lnk-apk" href="https://github.com/QuevedoJF/sdrt-laguna-app/releases/latest/download/SDRT-Laguna-Ilusiones.apk" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Android</a>
+      <a class="pie-link" id="lnk-web" href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-pantalla"/></svg>Versión web</a>
+      <button type="button" class="pie-link" id="btn-instalar-pie" hidden><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Instalar aquí</button>
+      <button type="button" class="pie-link" data-herr="dlg-telegram"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg>Avisos por Telegram</button>
+    </nav>
     <div class="pie-meta">
       <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Clic para pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
         <span class="punto ok" id="vivo-punto"></span>
@@ -420,22 +420,22 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=12.5"></script>
-<script src="js/utilidades.js?v=12.5"></script>
-<script src="js/cache.js?v=12.5"></script>
-<script src="js/demo.js?v=12.5"></script>
-<script src="js/thingspeak.js?v=12.5"></script>
-<script src="js/analisis.js?v=12.5"></script>
-<script src="js/graficas.js?v=12.5"></script>
-<script src="js/tablas.js?v=12.5"></script>
-<script src="js/exportar.js?v=12.5"></script>
-<script src="js/informe.js?v=12.5"></script>
-<script src="firmware/info.js?v=12.5"></script>
-<script src="js/extras.js?v=12.5"></script>
-<script src="js/calculadora.js?v=12.5"></script>
-<script src="js/herramientas.js?v=12.5"></script>
-<script src="js/app.js?v=12.5"></script>
-<script src="js/nodo-usb.js?v=12.5"></script>
+<script src="js/config.js?v=12.6"></script>
+<script src="js/utilidades.js?v=12.6"></script>
+<script src="js/cache.js?v=12.6"></script>
+<script src="js/demo.js?v=12.6"></script>
+<script src="js/thingspeak.js?v=12.6"></script>
+<script src="js/analisis.js?v=12.6"></script>
+<script src="js/graficas.js?v=12.6"></script>
+<script src="js/tablas.js?v=12.6"></script>
+<script src="js/exportar.js?v=12.6"></script>
+<script src="js/informe.js?v=12.6"></script>
+<script src="firmware/info.js?v=12.6"></script>
+<script src="js/extras.js?v=12.6"></script>
+<script src="js/calculadora.js?v=12.6"></script>
+<script src="js/herramientas.js?v=12.6"></script>
+<script src="js/app.js?v=12.6"></script>
+<script src="js/nodo-usb.js?v=12.6"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
