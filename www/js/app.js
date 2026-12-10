@@ -146,7 +146,7 @@
         ["Punto al final", "El valor más reciente (también se muestra arriba a la derecha)."],
         ["Zonas grises", "Tramos sin datos (cortes)."],
         ["Franja inferior", "Color del estado del nodo en cada momento."],
-        ["Acercar", "Ctrl + rueda del ratón, o pellizcar en el celular. «Restablecer zoom» regresa a la vista completa."]] }),
+        ["Acercar", window.SDRT_MOVIL ? "Pellizque con dos dedos para acercar o alejar y arrastre para moverse. «Restablecer zoom» regresa a la vista completa." : "Ctrl + rueda del ratón para acercar o alejar. «Restablecer zoom» regresa a la vista completa."]] }),
     datos: () => ({ t: "Datos del periodo",
       p: "Los números detrás de las gráficas.",
       l: [["Estadísticas", "Resumen de cada medición: mínimo, máximo, promedio y mediana (valor de en medio)."],
@@ -391,7 +391,7 @@
     const segs = Math.max(15, cfg().intervaloS || 20);
     const pt = $("#vivo-punto"), txt = $("#vivo-txt");
     if (pt) pt.className = "punto " + (pausa ? "lento" : "ok");
-    if (txt) txt.textContent = pausa ? "Actualización en pausa (clic para reanudar)" : `En vivo · lecturas cada ${segs} s`;
+    if (txt) txt.textContent = pausa ? (window.SDRT_MOVIL ? "Actualización en pausa (toque para reanudar)" : "Actualización en pausa (clic para reanudar)") : `En vivo · lecturas cada ${segs} s`;
     for (const s of [1, 2]) {
       const dot = $("#dot-s" + s);
       if (dot) dot.className = "punto " + (pausa ? "pausa" : conexion(s).clase);

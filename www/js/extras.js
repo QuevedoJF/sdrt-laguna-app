@@ -586,12 +586,14 @@
       const b = $("#btn-config"); if (b) b.click();
       setTimeout(() => { const f = $(".usb-nodo"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); }, 250);
     });
+    const esMovil = !!window.SDRT_MOVIL || NATIVA;
+    const usb = !esMovil && ("serial" in navigator);
     const tgUsb = $("#tg-usb-ok"), tgSinUsb = $("#tg-usb-no");
-    if (tgUsb && tgSinUsb) { const usb = "serial" in navigator; tgUsb.hidden = !usb; tgSinUsb.hidden = usb; }
-    const usbCel = $("#usb-cel"); if (usbCel) usbCel.hidden = "serial" in navigator;
-    // Sin USB (celular, tableta, app): del recuadro del USB solo queda la explicación de cómo hacerlo por WiFi
+    if (tgUsb && tgSinUsb) { tgUsb.hidden = !usb; tgSinUsb.hidden = usb; }
+    const usbCel = $("#usb-cel"); if (usbCel) usbCel.hidden = usb;
+    // Sin USB (celular, tableta, app o navegador sin Web Serial): solo queda la explicación por WiFi
     const usbF = $("fieldset.usb-nodo");
-    if (usbF && !("serial" in navigator)) { usbF.classList.add("sin-usb"); const lg = usbF.querySelector("legend"); if (lg) lg.textContent = "Configurar el nodo (WiFi, Telegram y limpieza)"; }
+    if (usbF && !usb) { usbF.classList.add("sin-usb"); const lg = usbF.querySelector("legend"); if (lg) lg.textContent = "Configurar el nodo (WiFi, Telegram y limpieza)"; }
     const notif = $("#cfg-notif");
     if (notif) {
       notif.checked = X.notificarActivo();

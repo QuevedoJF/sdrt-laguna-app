@@ -1137,7 +1137,12 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 .cfg-avanzado[open] > summary { margin-bottom: 10px; }
 .cfg-avanzado-in { display: flex; flex-direction: column; gap: 12px; }
 fieldset.usb-nodo.sin-usb > :not(legend):not(#usb-cel) { display: none !important; }
-fieldset.usb-nodo.sin-usb #usb-cel { margin: 0; }
+fieldset.usb-nodo.sin-usb #usb-cel { display: block !important; margin: 0; }
+/* En celular, tablet y app Android: ocultar cualquier opción o texto exclusivo de computadora/USB */
+html.es-movil .solo-pc { display: none !important; }
+html:not(.es-movil) .solo-movil { display: none !important; }
+html.es-movil fieldset.usb-nodo > :not(legend):not(#usb-cel) { display: none !important; }
+html.es-movil fieldset.usb-nodo #usb-cel { display: block !important; margin: 0; }
 
 /* Deslizar hacia abajo para actualizar */
 .ptr { position: fixed; top: max(8px, env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -80px); z-index: 70;
@@ -1162,7 +1167,8 @@ fieldset.usb-nodo.sin-usb #usb-cel { margin: 0; }
 .ia-fab:hover { background-color: #174d38; }
 body:has(dialog[open]) .ia-fab, body.con-pantalla .ia-fab { display: none; }
 @media print { .ia-fab { display: none !important; } }
-main { padding-bottom: 84px !important; }
+/* Espacio inferior en el pie (no solo en main) para que el botón flotante "Preguntar" nunca tape el texto ni la pastilla "En vivo" */
+.pie { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
 dialog.dlg-ia { display: none; }
 dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, calc(100dvh - 28px)); }

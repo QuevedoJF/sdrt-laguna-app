@@ -261,7 +261,7 @@
     }
     const ultV = verifs[verifs.length - 1];
     let recalibrar = false, pronto = false, motivo = "";
-    if (!ultimaCal) { motivo = "No hay calibraciones registradas en esta computadora."; }
+    if (!ultimaCal) { motivo = "No hay calibraciones registradas en este dispositivo."; }
     else if (ultV && Math.abs(errorDe(ultV)) > tol) { recalibrar = true; motivo = `La última verificación se salió de la tolerancia (±${tol} ${TOL[v].u}).`; }
     else if (Date.now() - ultimaCal.t > DIAS_RECAL * 864e5) { recalibrar = true; motivo = `Han pasado más de ${DIAS_RECAL} días desde la última calibración.`; }
     else if (fechaLimite && fechaLimite - Date.now() < 7 * 864e5) { recalibrar = fechaLimite < Date.now(); pronto = !recalibrar; motivo = `Por la deriva observada, el error llegaría a la tolerancia alrededor del ${U.fecha(fechaLimite)}.`; }
@@ -285,11 +285,11 @@
       return h("div", { class: "ch-sensor " + (e.recalibrar ? "mal" : e.pronto ? "pronto" : "ok") },
         h("b", {}, `Sensor de ${v === "ce" ? "conductividad" : "pH"} · ${nomS(s)}`),
         h("span", {}, e.ultimaCal ? `Última calibración: ${U.fecha(e.ultimaCal.t)}. ` : ""), h("span", {}, `${e.recalibrar ? "Recalibrar: " : e.pronto ? "Recalibrar pronto: " : ""}${e.motivo}${deriva}`));
-    }) : [h("p", { class: "nota" }, "Aún no hay registros. Las calibraciones hechas desde Ajustes → El nodo por cable USB se registran solas; las verificaciones se pueden registrar aquí.")]));
+    }) : [h("p", { class: "nota" }, window.SDRT_MOVIL ? "Aún no hay registros. Puede registrar sus verificaciones con solución patrón aquí abajo." : "Aún no hay registros. Las calibraciones hechas desde Ajustes → El nodo por cable USB se registran solas; las verificaciones se pueden registrar aquí.")]));
     // Tabla
     cont.replaceChildren(...regs.map((r) => {
       const b = h("button", { class: "btn-ico", type: "button", title: "Borrar registro", "aria-label": "Borrar registro", html: U.ic("borrar") });
-      b.addEventListener("click", () => { if (b.dataset.c !== "1") { b.dataset.c = "1"; b.classList.add("confirmar"); b.title = "Clic otra vez para borrar"; return; } guardarRegistros(T.registros().filter((x) => x.id !== r.id)); });
+      b.addEventListener("click", () => { if (b.dataset.c !== "1") { b.dataset.c = "1"; b.classList.add("confirmar"); b.title = window.SDRT_MOVIL ? "Toque otra vez para borrar" : "Clic otra vez para borrar"; return; } guardarRegistros(T.registros().filter((x) => x.id !== r.id)); });
       const err = r.tipo === "verificacion" ? errorDe(r) : null;
       const fuera = err != null && Math.abs(err) > TOL[r.var].v;
       const det = r.tipo === "calibracion"

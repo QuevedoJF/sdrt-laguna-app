@@ -9,7 +9,16 @@
 <script>
   (function () {
     try {
-      // "claro" u "oscuro" si el usuario lo eligió; si no (o "auto"), el mismo tema que el celular o la computadora
+      // Detectar celular, tablet o app Android antes de pintar para ocultar opciones exclusivas de computadora/USB
+      var cap = window.Capacitor;
+      var nativa = !!(cap && (cap.isNativePlatform ? cap.isNativePlatform() : cap.platform && cap.platform !== "web"));
+      var ua = navigator.userAgent || "";
+      var ipad = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+      var tactil = window.matchMedia && matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
+      var movil = nativa || ipad || /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua) || !!(navigator.userAgentData && navigator.userAgentData.mobile) || tactil;
+      window.SDRT_MOVIL = movil;
+      if (movil) document.documentElement.classList.add("es-movil");
+      // "claro" u "oscuro" si el usuario lo eligió; si no (o "auto"), el mismo tema que el dispositivo
       var t = JSON.parse(localStorage.getItem("sdrt2_tema") || "null");
       if (t !== "claro" && t !== "oscuro") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
       document.documentElement.setAttribute("data-tema", t);
@@ -18,7 +27,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=14.0">
+<link rel="stylesheet" href="css/estilos.css?v=14.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -217,7 +226,7 @@
       <button type="button" class="pie-link" data-herr="dlg-telegram"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg>Avisos por Telegram</button>
     </nav>
     <div class="pie-meta">
-      <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Clic para pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
+      <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
         <span class="punto ok" id="vivo-punto"></span>
         <span id="vivo-txt">En vivo · lecturas cada 16 s</span>
       </button>
@@ -282,16 +291,16 @@
     <fieldset>
       <legend>Pantalla</legend>
       <div class="tema-opc" role="radiogroup" aria-label="Tema de la pantalla">
-        <label class="check"><input type="radio" name="cfg-tema" value="auto"> Automático (igual que el celular o la computadora)</label>
+        <label class="check"><input type="radio" name="cfg-tema" value="auto"> Automático (<span class="solo-movil">igual que el dispositivo</span><span class="solo-pc">igual que la computadora</span>)</label>
         <label class="check"><input type="radio" name="cfg-tema" value="claro"> Claro</label>
         <label class="check"><input type="radio" name="cfg-tema" value="oscuro"> Oscuro</label>
       </div>
     </fieldset>
     <fieldset class="usb-nodo">
-      <legend>El nodo por cable USB: internet, avisos, calibración y actualización</legend>
-      <p class="nota">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
-      <p class="reglas-fijas" id="usb-cel" hidden><b>¿Está en el celular?</b> Aquí no hay USB, pero puede hacer lo mismo por WiFi: escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>). Se abre la página del nodo, donde puede elegir el WiFi, activar Telegram y registrar la limpieza.</p>
-      <div class="acciones"><button class="btn chico" type="button" id="usb-conectar">Conectar nodo por USB</button></div>
+      <legend><span class="solo-pc">El nodo por cable USB: internet, avisos, calibración y actualización</span><span class="solo-movil">Configurar el nodo (WiFi, Telegram y limpieza)</span></legend>
+      <p class="nota solo-pc">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
+      <p class="reglas-fijas" id="usb-cel" hidden>Para elegir la red WiFi, activar Telegram o registrar la limpieza desde aquí, escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>). Se abre la página del nodo.</p>
+      <div class="acciones solo-pc"><button class="btn chico" type="button" id="usb-conectar">Conectar nodo por USB</button></div>
       <div id="usb-panel" hidden>
         <div class="usb-estado"><b id="usb-nodo"></b><span id="usb-wifi" class="resultado"></span><span id="usb-pend" class="nota"></span></div>
         <div class="usb-guardadas">
@@ -448,15 +457,15 @@
 <script src="js/graficas.js?v=14.0"></script>
 <script src="js/tablas.js?v=14.0"></script>
 <script src="js/exportar.js?v=14.0"></script>
-<script src="js/informe.js?v=14.0"></script>
+<script src="js/informe.js?v=14.1"></script>
 <script src="firmware/info.js?v=14.0"></script>
-<script src="js/extras.js?v=14.0"></script>
+<script src="js/extras.js?v=14.1"></script>
 <script src="js/calculadora.js?v=14.0"></script>
-<script src="js/herramientas.js?v=14.0"></script>
+<script src="js/herramientas.js?v=14.1"></script>
 <script src="js/conectar.js?v=14.0"></script>
 <script src="js/movil.js?v=14.0"></script>
 <script src="js/asistente.js?v=14.0"></script>
-<script src="js/app.js?v=14.0"></script>
+<script src="js/app.js?v=14.2"></script>
 <script src="js/nodo-usb.js?v=14.0"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
@@ -465,7 +474,7 @@
     <h2 id="dlg-notas-t">Notas de campo</h2>
     <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
   </div>
-    <p class="nota">Anote lo que pasó y cuándo: lluvia, calibración, limpieza o cambio de la sonda, visitas… Las notas aparecen en las gráficas (marca <b>N</b>) y en el informe PDF. Se guardan en este navegador; use <b>Exportar notas</b> para respaldarlas o pasarlas a otra computadora.</p>
+    <p class="nota">Anote lo que pasó y cuándo: lluvia, calibración, limpieza o cambio de la sonda, visitas… Las notas aparecen en las gráficas (marca <b>N</b>) y en el informe PDF. Se guardan en este dispositivo; use <b>Exportar notas</b> para respaldarlas o pasarlas a otro dispositivo.</p>
     <div class="fila-campos">
       <label class="campo">Fecha y hora<input type="datetime-local" id="nota-fecha"></label>
       <label class="campo">Sistema<select id="nota-sis"><option value="0">Ambos sistemas</option><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
@@ -495,39 +504,73 @@
       <button type="button" role="tab" data-ayuda-pest="acerca" aria-selected="false">Acerca del sistema</button>
     </div>
     <div data-ayuda-panel="guia" class="ayuda-texto">
-      <h3>Ver las mediciones</h3>
-      <ol>
-        <li>Arriba elija <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
-        <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
-        <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
-        <li>Con el botón del calendario cambie el periodo: de 15 minutos hasta 1 año.</li>
-      </ol>
-      <h3>Revisar lo que pasó</h3>
-      <ol>
-        <li><b>Alertas</b> (columna derecha): cada cambio de estado, interrupción o reinicio del nodo.</li>
-        <li><b>Gráficas</b>: pase el dedo o el ratón para ver el valor exacto; con Ctrl + rueda se hace zoom. La franja de colores bajo cada gráfica muestra el estado del nodo.</li>
-        <li><b>Datos del periodo</b>: estadística descriptiva, historial de lecturas y <b>resumen diario</b>.</li>
-        <li><b>Notas de campo</b> (botón del lápiz): anote lluvia, calibraciones o limpiezas para entender los datos después.</li>
-      </ol>
-      <h3>Hacer el informe</h3>
-      <ol>
-        <li>Elija el periodo, presione <b>Exportar</b> y luego <b>Informe PDF</b>. Puede escribir observaciones antes de generarlo.</li>
-        <li>El PDF tiene formato de informe de laboratorio: portada, índice, resultados por parámetro, estadística, conclusiones y anexos.</li>
-        <li>Para trabajar los datos en una hoja de cálculo use <b>Excel</b> o <b>CSV</b>.</li>
-      </ol>
-      <h3>Conectar el nodo a internet</h3>
-      <ol>
-        <li>Lo más fácil: cree en su celular un hotspot llamado <b>SDRT-Internet</b> con contraseña <b>lagunasdrt</b> (banda 2.4 GHz). El nodo se conecta solo.</li>
-        <li>Para otra red, escanee el código QR de la etiqueta del nodo y elija la red en la página que se abre. Los pasos completos están en Herramientas → <b>Conectar el nodo a internet</b>.</li>
-      </ol>
-      <h3>Configurar el nodo</h3>
-      <ol>
-        <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi). En la página del nodo se elige el WiFi, se activan los avisos de Telegram y se registra la limpieza.</li>
-        <li><b>Desde la computadora:</b> conecte el circuito con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b>. Por USB también se actualiza el programa del nodo.</li>
-        <li>Ahí se elige la red WiFi o el hotspot (se guardan hasta 6), se activan los <b>avisos al celular</b>, se <b>calibran</b> los sensores con soluciones patrón y se <b>actualiza</b> el programa del nodo.</li>
-      </ol>
-      <h3>Proyectar en clase</h3>
-      <p>Presione el botón de <b>pantalla completa</b> (cuatro esquinas): toda la página ocupa la pantalla. Ahí aparece el botón <b>Solo valores</b>, que muestra únicamente los valores y el semáforo en letra muy grande. Para salir presione el mismo botón o <b>Esc</b>.</p>
+      <!-- Guía para celular, tablet y app Android -->
+      <div class="solo-movil">
+        <h3>Ver las mediciones</h3>
+        <ol>
+          <li>Arriba toque <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
+          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
+          <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
+          <li>Toque el botón del calendario para cambiar el periodo (de 15 minutos hasta 1 año). Para actualizar al instante, <b>deslice hacia abajo</b> desde la parte superior.</li>
+        </ol>
+        <h3>Revisar lo que pasó</h3>
+        <ol>
+          <li><b>Alertas</b> (debajo de las tarjetas): cada cambio de estado, interrupción o reinicio del nodo.</li>
+          <li><b>Gráficas</b>: toque la gráfica para ver el valor exacto; <b>pellizque con dos dedos</b> para hacer zoom y arrastre para moverse. La franja de colores bajo cada gráfica muestra el estado del nodo.</li>
+          <li><b>Datos del periodo</b>: estadística descriptiva, historial de lecturas (deslice hacia los lados para ver más columnas) y <b>resumen diario</b>.</li>
+          <li><b>Notas de campo</b> (botón del lápiz): anote lluvia, calibraciones o limpiezas para entender los datos después.</li>
+          <li><b>Asistente IA</b> (botón <b>Preguntar</b> abajo a la derecha): consulte dudas sobre la laguna y sobre lo que están midiendo los sensores.</li>
+        </ol>
+        <h3>Hacer el informe y compartir</h3>
+        <ol>
+          <li>Elija el periodo, toque <b>Exportar</b> y luego <b>Informe PDF</b>, <b>Excel</b> o <b>CSV</b>.</li>
+          <li>El PDF tiene formato de informe de laboratorio (portada, resultados, estadística, conclusiones y anexos). Puede guardarlo o enviarlo directo por WhatsApp, correo o Drive desde el menú <b>Compartir</b>.</li>
+        </ol>
+        <h3>Conectar y configurar el nodo</h3>
+        <ol>
+          <li><b>Internet rápido:</b> cree en su celular un hotspot llamado <b>SDRT-Internet</b> con contraseña <b>lagunasdrt</b> (banda 2.4 GHz). El nodo se conecta solo.</li>
+          <li><b>Otra red WiFi, Telegram o limpieza:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi) para abrir la página del nodo. Los pasos completos están en Herramientas → <b>Conectar el nodo a internet</b>.</li>
+        </ol>
+        <h3>Tema y avisos</h3>
+        <p>En <b>Ajustes</b> (engrane) puede cambiar entre tema <b>Automático</b>, <b>Claro</b> u <b>Oscuro</b>, y activar las notificaciones en este dispositivo.</p>
+      </div>
+
+      <!-- Guía para computadora / laptop -->
+      <div class="solo-pc">
+        <h3>Ver las mediciones</h3>
+        <ol>
+          <li>Arriba elija <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
+          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
+          <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
+          <li>Con el botón del calendario cambie el periodo: de 15 minutos hasta 1 año.</li>
+        </ol>
+        <h3>Revisar lo que pasó</h3>
+        <ol>
+          <li><b>Alertas</b> (columna derecha): cada cambio de estado, interrupción o reinicio del nodo.</li>
+          <li><b>Gráficas</b>: pase el ratón para ver el valor exacto; con <b>Ctrl + rueda</b> se hace zoom. La franja de colores bajo cada gráfica muestra el estado del nodo.</li>
+          <li><b>Datos del periodo</b>: estadística descriptiva, historial de lecturas y <b>resumen diario</b>.</li>
+          <li><b>Notas de campo</b> (botón del lápiz): anote lluvia, calibraciones o limpiezas para entender los datos después.</li>
+        </ol>
+        <h3>Hacer el informe</h3>
+        <ol>
+          <li>Elija el periodo, presione <b>Exportar</b> y luego <b>Informe PDF</b>. Puede escribir observaciones antes de generarlo.</li>
+          <li>El PDF tiene formato de informe de laboratorio: portada, índice, resultados por parámetro, estadística, conclusiones y anexos.</li>
+          <li>Para trabajar los datos en una hoja de cálculo use <b>Excel</b> o <b>CSV</b>.</li>
+        </ol>
+        <h3>Conectar el nodo a internet</h3>
+        <ol>
+          <li>Lo más fácil: cree en su celular un hotspot llamado <b>SDRT-Internet</b> con contraseña <b>lagunasdrt</b> (banda 2.4 GHz). El nodo se conecta solo.</li>
+          <li>Para otra red, escanee el código QR de la etiqueta del nodo y elija la red en la página que se abre. Los pasos completos están en Herramientas → <b>Conectar el nodo a internet</b>.</li>
+        </ol>
+        <h3>Configurar el nodo</h3>
+        <ol>
+          <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi). En la página del nodo se elige el WiFi, se activan los avisos de Telegram y se registra la limpieza.</li>
+          <li><b>Desde la computadora:</b> conecte el circuito con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b>. Por USB también se actualiza el programa del nodo.</li>
+          <li>Ahí se elige la red WiFi o el hotspot (se guardan hasta 6), se activan los <b>avisos al celular</b>, se <b>calibran</b> los sensores con soluciones patrón y se <b>actualiza</b> el programa del nodo.</li>
+        </ol>
+        <h3>Proyectar en clase</h3>
+        <p>Presione el botón de <b>pantalla completa</b> (cuatro esquinas): toda la página ocupa la pantalla. Ahí aparece el botón <b>Solo valores</b>, que muestra únicamente los valores y el semáforo en letra muy grande. Para salir presione el mismo botón o <b>Esc</b>.</p>
+      </div>
     </div>
     <div data-ayuda-panel="faq" class="ayuda-texto" hidden>
       <h3>El nodo dice “Interrupción” o “Sin conexión”</h3>
@@ -541,15 +584,15 @@
       <h3>¿Qué es la “referencia” de la conductividad?</h3>
       <p>El nodo toma sus primeras lecturas como valor normal y avisa cuando la CE se aleja más de 10 % (Alerta) o 25 % (Crítico). Para fijar una referencia nueva, desconecte y vuelva a conectar el circuito con la sonda en el agua que se va a medir.</p>
       <h3>No me llegan los avisos de Telegram</h3>
-      <p>En Ajustes → El nodo por cable USB → Avisos al celular, revise que estén activos y presione <b>Enviar prueba</b>. El nodo necesita internet para mandarlos.</p>
+      <p><span class="solo-movil">Conéctese a la red WiFi del nodo (código QR de la etiqueta), entre a <b>Avisos por Telegram</b>, revise que estén activos y toque <b>Enviar prueba</b>.</span><span class="solo-pc">En Ajustes → El nodo por cable USB → Avisos al celular, revise que estén activos y presione <b>Enviar prueba</b>.</span> El nodo necesita internet para mandarlos.</p>
       <h3>¿Qué son las “lecturas anómalas”?</h3>
       <p>Son lecturas que no representan al agua: valores imposibles (CE menor a 5 µS/cm, pH fuera de 1 a 13, turbidez casi en 0 V), que indican un sensor fuera del agua, seco o desconectado, y picos aislados que se apartan mucho de las lecturas vecinas y no se sostienen. Se siguen viendo en las gráficas y en las descargas, pero no se usan en las estadísticas ni en el informe. Si aparecen muchas seguidas, en Alertas sale “Lecturas anómalas” y el nodo avisa por Telegram: revise la limpieza y la conexión del sensor.</p>
       <h3>¿Cómo registro la limpieza de los electrodos?</h3>
       <p>Al terminar, escriba <code>/limpio</code> en el chat del bot de Telegram. El nodo vuelve a contar 14 días para el siguiente recordatorio.</p>
       <h3>¿Dónde se guardan las notas?</h3>
-      <p>En este navegador. Si cambia de computadora, expórtelas y luego impórtelas en la otra.</p>
+      <p>En este dispositivo. Si cambia de equipo, expórtelas y luego impórtelas en el otro.</p>
       <h3>¿Se puede instalar como aplicación?</h3>
-      <p>Sí. <b>Android:</b> descargue el archivo <a href="https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk" download="SDRT-Laguna-Ilusiones.apk" target="_blank" rel="noopener">SDRT-Laguna-Ilusiones.apk</a> y ábralo; si el teléfono lo pide, permita "Instalar apps desconocidas" (es normal fuera de Play Store). <b>iPhone:</b> abra la <a href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener">versión web</a> en Safari → Compartir → Agregar a inicio. <b>Computadora (Chrome o Edge):</b> abra la versión web y use el ícono de instalar de la barra de direcciones. <button type="button" class="btn chico" id="btn-instalar" hidden>Instalar como app</button></p>
+      <p>Sí. <b>Android:</b> descargue el archivo <a href="https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk" download="SDRT-Laguna-Ilusiones.apk" target="_blank" rel="noopener">SDRT-Laguna-Ilusiones.apk</a> y ábralo; si el teléfono lo pide, permita "Instalar apps desconocidas" (es normal fuera de Play Store). <b>iPhone:</b> abra la <a href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener">versión web</a> en Safari → Compartir → Agregar a inicio.<span class="solo-pc"> <b>Computadora (Chrome o Edge):</b> abra la versión web y use el ícono de instalar de la barra de direcciones.</span> <button type="button" class="btn chico" id="btn-instalar" hidden>Instalar como app</button></p>
     </div>
     <div data-ayuda-panel="acerca" class="ayuda-texto" id="ayuda-acerca" hidden></div>
   </form>
@@ -696,11 +739,11 @@
     <ol class="pasos">
       <li>Instale Telegram en el celular y abra <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a>. Envíele <code>/newbot</code> y siga los pasos: al final le da un <b>token</b> (algo como <code>123456:ABC-…</code>).</li>
       <li>Abra el chat de su bot nuevo y envíele cualquier mensaje (por ejemplo "hola").</li>
-      <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo; en la página del nodo que se abre, toque <b>Avisos por Telegram</b>. <b>Desde una computadora:</b> conecte el nodo por USB y entre a <b>Ajustes → El nodo por cable USB → Avisos al celular</b>.</li>
+      <li><b class="solo-pc">Desde el celular: </b>Escanee el código QR de la etiqueta del nodo; en la página del nodo que se abre, toque <b>Avisos por Telegram</b>.<span class="solo-pc"> <b>Desde una computadora:</b> conecte el nodo por USB y entre a <b>Ajustes → El nodo por cable USB → Avisos al celular</b>.</span></li>
       <li>Pegue el token, presione <b>Buscar mi chat</b>, luego <b>Guardar</b> y <b>Enviar prueba</b>. (El nodo debe estar conectado a internet.)</li>
     </ol>
     <p class="nota">En el chat del bot puede escribir <code>/limpio</code> para registrar la limpieza de los electrodos y <code>/resumen</code> para pedir el resumen de la semana.</p>
-    <div class="acciones" id="tg-usb-ok" hidden>
+    <div class="acciones solo-pc" id="tg-usb-ok" hidden>
       <button type="button" class="btn prim" id="tg-ir-usb">Configurar ahora (nodo por USB)</button>
       <a class="btn" href="https://t.me/BotFather" target="_blank" rel="noopener">Abrir @BotFather</a>
     </div>
@@ -725,7 +768,7 @@
       <p class="nota">Franja verde: tolerancia. Líneas moradas: calibraciones.</p>
     </div>
     <h3 class="sub-dlg">Registrar una verificación</h3>
-    <p class="nota">Meta la sonda en el patrón, espere a que la lectura se estabilice y anote lo que marca la página (o use <b>Verificar con patrón</b> en Ajustes → El nodo por cable USB → Calibrar sensores, que lo registra solo).</p>
+    <p class="nota">Meta la sonda en el patrón, espere a que la lectura se estabilice y anote lo que marca la página<span class="solo-pc"> (o use <b>Verificar con patrón</b> en Ajustes → El nodo por cable USB → Calibrar sensores, que lo registra solo)</span>.</p>
     <div class="fila-campos">
       <label class="campo">Equipo<select id="ch-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
       <label class="campo">Sensor<select id="ch-var"><option value="ce">Conductividad (µS/cm)</option><option value="ph">pH</option></select></label>
