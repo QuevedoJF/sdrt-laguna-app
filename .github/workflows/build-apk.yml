@@ -29,6 +29,7 @@ jobs:
       - name: Instalar dependencias y sincronizar Capacitor
         run: |
           npm ci
+          printf '{"sha":"%s"}\n' "${{ github.sha }}" > www/build.json
           npx cap sync android
 
       - name: Aceptar licencias de Android SDK
@@ -54,10 +55,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v2.3.0"
+          NOTES="APK instalable para Android del sistema de monitoreo de calidad del agua Laguna de las Ilusiones (Nodo SDRT).
+
+          build: ${{ github.sha }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SDRT-Laguna-Ilusiones.apk --clobber
+            gh release edit "$TAG" --notes "$NOTES"
           else
             gh release create "$TAG" SDRT-Laguna-Ilusiones.apk \
               --title "Calidad del Agua SDRT ($TAG)" \
-              --notes "APK instalable para Android del sistema de monitoreo de calidad del agua Laguna de las Ilusiones (Nodo SDRT)."
+              --notes "$NOTES"
           fi
