@@ -437,7 +437,10 @@
         item("Huecos", String(hue.length)),
         item("Reinicios", String(reinicios)),
         item("Seq", u.seq != null ? u.seq.toLocaleString("es-MX") : "—"))
-        : h("p", { class: "nodo-espera" }, con.detalle || "Esperando conexión del ESP32…"));
+        : h("p", { class: "nodo-espera" }, con.detalle || "Esperando conexión del ESP32…"),
+      (con.e === 2 || (con.e === -1 && p)) && S.conectar && !S.demo.activo
+        ? h("button", { type: "button", class: "btn chico prim nodo-conectar", onclick: () => S.conectar.abrir(s) }, "Conectar el nodo a internet")
+        : null);
   }
 
   /* ---------------- KPIs ("La carta del indicador") ---------------- */

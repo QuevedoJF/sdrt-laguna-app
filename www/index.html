@@ -16,7 +16,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=12.6">
+<link rel="stylesheet" href="css/estilos.css?v=12.7">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -137,6 +137,7 @@
           <div class="pop-cab"><span class="pop-tit">Herramientas de laboratorio</span></div>
           <button type="button" role="menuitem" data-herr="dlg-calc"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-matraz"/></svg></span><span><b>Calculadora química</b><small>Masa molar, soluciones, estequiometría, pH, gases y más</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-cmp"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg></span><span><b>Comparar dos periodos</b><small>Prueba estadística e interpretación química</small></span></button>
+          <button type="button" role="menuitem" data-conectar><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-v-rssi"/></svg></span><span><b>Conectar el nodo a internet</b><small>Paso a paso con el hotspot del celular u otra red</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-telegram"><span class="m-ico m-tg"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg></span><span><b>Avisos por Telegram</b><small>Mensajes al celular al instante, aunque la página esté cerrada</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-calhist"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-palomita"/></svg></span><span><b>Calibraciones y verificaciones</b><small>Historial, deriva del sensor y cuándo recalibrar</small></span></button>
         </div>
@@ -420,22 +421,23 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=12.6"></script>
-<script src="js/utilidades.js?v=12.6"></script>
-<script src="js/cache.js?v=12.6"></script>
-<script src="js/demo.js?v=12.6"></script>
-<script src="js/thingspeak.js?v=12.6"></script>
-<script src="js/analisis.js?v=12.6"></script>
-<script src="js/graficas.js?v=12.6"></script>
-<script src="js/tablas.js?v=12.6"></script>
-<script src="js/exportar.js?v=12.6"></script>
-<script src="js/informe.js?v=12.6"></script>
-<script src="firmware/info.js?v=12.6"></script>
-<script src="js/extras.js?v=12.6"></script>
-<script src="js/calculadora.js?v=12.6"></script>
-<script src="js/herramientas.js?v=12.6"></script>
-<script src="js/app.js?v=12.6"></script>
-<script src="js/nodo-usb.js?v=12.6"></script>
+<script src="js/config.js?v=12.7"></script>
+<script src="js/utilidades.js?v=12.7"></script>
+<script src="js/cache.js?v=12.7"></script>
+<script src="js/demo.js?v=12.7"></script>
+<script src="js/thingspeak.js?v=12.7"></script>
+<script src="js/analisis.js?v=12.7"></script>
+<script src="js/graficas.js?v=12.7"></script>
+<script src="js/tablas.js?v=12.7"></script>
+<script src="js/exportar.js?v=12.7"></script>
+<script src="js/informe.js?v=12.7"></script>
+<script src="firmware/info.js?v=12.7"></script>
+<script src="js/extras.js?v=12.7"></script>
+<script src="js/calculadora.js?v=12.7"></script>
+<script src="js/herramientas.js?v=12.7"></script>
+<script src="js/conectar.js?v=12.7"></script>
+<script src="js/app.js?v=12.7"></script>
+<script src="js/nodo-usb.js?v=12.7"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -492,6 +494,11 @@
         <li>Elija el periodo, presione <b>Exportar</b> y luego <b>Informe PDF</b>. Puede escribir observaciones antes de generarlo.</li>
         <li>El PDF tiene formato de informe de laboratorio: portada, índice, resultados por parámetro, estadística, conclusiones y anexos.</li>
         <li>Para trabajar los datos en una hoja de cálculo use <b>Excel</b> o <b>CSV</b>.</li>
+      </ol>
+      <h3>Conectar el nodo a internet</h3>
+      <ol>
+        <li>Lo más fácil: cree en su celular un hotspot llamado <b>SDRT-Internet</b> con contraseña <b>lagunasdrt</b> (banda 2.4 GHz). El nodo se conecta solo.</li>
+        <li>Para otra red, escanee el código QR de la etiqueta del nodo y elija la red en la página que se abre. Los pasos completos están en Herramientas → <b>Conectar el nodo a internet</b>.</li>
       </ol>
       <h3>Configurar el nodo</h3>
       <ol>
@@ -583,6 +590,45 @@
       <button type="button" class="btn" id="cmp-pdf" hidden>Descargar PDF</button>
     </div>
     <div id="cmp-res" class="cmp-res" aria-live="polite"></div>
+  </form>
+</dialog>
+
+<!-- Conectar el nodo a internet (asistente) -->
+<dialog id="dlg-conectar" class="dlg-medio" aria-labelledby="dlg-conectar-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-conectar-t">Conectar el nodo a internet</h2>
+      <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <div class="seg-chico" id="cn-sis" role="tablist" aria-label="Elegir nodo">
+      <button type="button" role="tab" data-sis="1" aria-selected="true">Sistema 1</button>
+      <button type="button" role="tab" data-sis="2" aria-selected="false">Sistema 2</button>
+    </div>
+    <div class="cn-estado esp" id="cn-estado" role="status" aria-live="polite"></div>
+    <p class="nota cn-intro">El nodo <b id="cn-sis-nombre">Sistema 1</b> manda sus lecturas por internet. Necesita una red WiFi de <b>2.4 GHz</b>; lo más fácil es el hotspot (punto de acceso) de un celular con datos.</p>
+
+    <section class="cn-opcion">
+      <h3><span class="cn-num">A</span> Forma rápida: hotspot de su celular <small>recomendada</small></h3>
+      <ol class="pasos">
+        <li>En el celular abra <b>Ajustes → Punto de acceso / Hotspot</b> y póngale exactamente este nombre y contraseña:
+          <div class="cn-datos" id="cn-hotspot"></div>
+          <span class="nota">Si aparece la opción, elija la banda <b>2.4 GHz</b>. En iPhone active <b>Maximizar compatibilidad</b>; el nombre del hotspot es el del iPhone (Ajustes → General → Información → Nombre).</span>
+        </li>
+        <li>Encienda el hotspot y el nodo, a menos de 10 m uno del otro.</li>
+        <li>Espere 1 minuto: el nodo lo reconoce y se conecta solo. Abajo verá cuando lleguen sus lecturas.</li>
+      </ol>
+    </section>
+
+    <section class="cn-opcion">
+      <h3><span class="cn-num">B</span> Con otra red WiFi (escuela, casa…)</h3>
+      <ol class="pasos">
+        <li>Escanee con la cámara el <b>código QR de la etiqueta del nodo</b>: el celular se une a la red <b id="cn-red-nodo">SDRT-1-Conductividad</b>. Si no tiene la etiqueta, pida la contraseña de esa red al responsable del equipo.</li>
+        <li>Se abre sola la página del nodo. Si no se abre, toque <a href="http://192.168.4.1/" target="_blank" rel="noopener"><b>192.168.4.1</b></a>.</li>
+        <li>Elija la red, escriba su contraseña y presione <b>Guardar y conectar</b>.</li>
+        <li>Regrese el celular a sus datos o a su WiFi y vuelva aquí.</li>
+      </ol>
+    </section>
+
   </form>
 </dialog>
 
