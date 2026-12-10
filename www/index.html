@@ -16,7 +16,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=12.8">
+<link rel="stylesheet" href="css/estilos.css?v=12.9">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -303,7 +303,7 @@
     <fieldset class="usb-nodo">
       <legend>El nodo por cable USB: internet, avisos, calibración y actualización</legend>
       <p class="nota">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
-      <p class="reglas-fijas" id="usb-cel" hidden><b>¿Está en el celular?</b> Aquí no hay USB, pero puede hacer lo mismo por WiFi: escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>). Se abre la página del nodo, donde puede elegir el WiFi, activar Telegram, calibrar los sensores y registrar la limpieza.</p>
+      <p class="reglas-fijas" id="usb-cel" hidden><b>¿Está en el celular?</b> Aquí no hay USB, pero puede hacer lo mismo por WiFi: escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>). Se abre la página del nodo, donde puede elegir el WiFi, activar Telegram y registrar la limpieza.</p>
       <div class="acciones"><button class="btn chico" type="button" id="usb-conectar">Conectar nodo por USB</button></div>
       <div id="usb-panel" hidden>
         <div class="usb-estado"><b id="usb-nodo"></b><span id="usb-wifi" class="resultado"></span><span id="usb-pend" class="nota"></span></div>
@@ -422,23 +422,23 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=12.8"></script>
-<script src="js/utilidades.js?v=12.8"></script>
-<script src="js/cache.js?v=12.8"></script>
-<script src="js/demo.js?v=12.8"></script>
-<script src="js/thingspeak.js?v=12.8"></script>
-<script src="js/analisis.js?v=12.8"></script>
-<script src="js/graficas.js?v=12.8"></script>
-<script src="js/tablas.js?v=12.8"></script>
-<script src="js/exportar.js?v=12.8"></script>
-<script src="js/informe.js?v=12.8"></script>
-<script src="firmware/info.js?v=12.8"></script>
-<script src="js/extras.js?v=12.8"></script>
-<script src="js/calculadora.js?v=12.8"></script>
-<script src="js/herramientas.js?v=12.8"></script>
-<script src="js/conectar.js?v=12.8"></script>
-<script src="js/app.js?v=12.8"></script>
-<script src="js/nodo-usb.js?v=12.8"></script>
+<script src="js/config.js?v=12.9"></script>
+<script src="js/utilidades.js?v=12.9"></script>
+<script src="js/cache.js?v=12.9"></script>
+<script src="js/demo.js?v=12.9"></script>
+<script src="js/thingspeak.js?v=12.9"></script>
+<script src="js/analisis.js?v=12.9"></script>
+<script src="js/graficas.js?v=12.9"></script>
+<script src="js/tablas.js?v=12.9"></script>
+<script src="js/exportar.js?v=12.9"></script>
+<script src="js/informe.js?v=12.9"></script>
+<script src="firmware/info.js?v=12.9"></script>
+<script src="js/extras.js?v=12.9"></script>
+<script src="js/calculadora.js?v=12.9"></script>
+<script src="js/herramientas.js?v=12.9"></script>
+<script src="js/conectar.js?v=12.9"></script>
+<script src="js/app.js?v=12.9"></script>
+<script src="js/nodo-usb.js?v=12.9"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -503,7 +503,7 @@
       </ol>
       <h3>Configurar el nodo</h3>
       <ol>
-        <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi). En la página del nodo se elige el WiFi, se activan los avisos de Telegram, se calibran los sensores y se registra la limpieza.</li>
+        <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi). En la página del nodo se elige el WiFi, se activan los avisos de Telegram y se registra la limpieza.</li>
         <li><b>Desde la computadora:</b> conecte el circuito con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b>. Por USB también se actualiza el programa del nodo.</li>
         <li>Ahí se elige la red WiFi o el hotspot (se guardan hasta 6), se activan los <b>avisos al celular</b>, se <b>calibran</b> los sensores con soluciones patrón y se <b>actualiza</b> el programa del nodo.</li>
       </ol>
