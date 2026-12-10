@@ -14,8 +14,11 @@
     datos: null, montado: null,
   };
 
+  // En el celular: fecha corta ("09/12 23:26:20") y sin la columna "Entrada" (número interno de ThingSpeak)
+  const esCel = () => window.matchMedia && matchMedia("(max-width: 640px)").matches;
+  const fechaCorta = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
   const COLS = [
-    { k: "t", t: "Fecha y hora", fmt: (f) => U.iso(f.t), izq: true },
+    { k: "t", t: "Fecha y hora", fmt: (f) => (esCel() ? fechaCorta(f.t) : U.iso(f.t)), izq: true },
     { k: "sis", t: "Sistema", fmt: (f) => `Sistema ${f.sis}`, html: (f) => `<span class="marca-s s${f.sis}" role="img" aria-label="Sistema ${f.sis}" title="Sistema ${f.sis}"></span>`, izq: true, soloComp: true },
     { k: "id", t: "Entrada", fmt: (f) => (f.id == null ? "—" : f.id) },
     { k: "ce", t: "CE (µS/cm)", fmt: (f) => U.fmt(f.ce, 1) },
@@ -82,6 +85,7 @@
     const d = hist.datos;
     const hay = (k) => d.sistemas.some((s) => (d.filas[s] || []).some((r) => r[k] != null));
     return COLS.filter((c) => {
+      if (c.k === "id" && esCel()) return false;
       if (c.soloComp) return d.comparar;
       if (c.k === "t" || c.k === "est") return true;
       return hay(c.k);

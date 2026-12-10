@@ -225,7 +225,7 @@
     doc.setFont("times", "normal"); doc.setFontSize(10.5);
     for (const r of c.res) linea(interpretar(r, c.ea, c.eb));
     doc.setFontSize(7); doc.setTextColor(150); doc.text(A.pie, M, 272);
-    doc.save(U.nombreArchivo(`SDRT_comparacion_sistema${c.s}`) + ".pdf");
+    U.descargar(U.nombreArchivo(`SDRT_comparacion_sistema${c.s}`) + ".pdf", doc.output("blob"), "application/pdf");
   }
 
   /* ======================= 3. Calibraciones y verificaciones ======================= */

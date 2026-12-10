@@ -168,7 +168,9 @@
     wsT["!cols"] = [{ wch: 10 }, { wch: 20 }, { wch: 16 }, { wch: 40 }];
     XL.utils.book_append_sheet(wb, wsT, "Temperatura");
 
-    XL.writeFile(wb, U.nombreArchivo(`SDRT_reporte${ctx.demo ? "_EJEMPLO" : ""}`) + ".xlsx", { compression: true });
+    const XLSX_TIPO = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    U.descargar(U.nombreArchivo(`SDRT_reporte${ctx.demo ? "_EJEMPLO" : ""}`) + ".xlsx",
+      new Blob([XL.write(wb, { bookType: "xlsx", type: "array", compression: true })], { type: XLSX_TIPO }), XLSX_TIPO);
   };
 
   /* ======================= PDF ======================= */

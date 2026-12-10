@@ -426,6 +426,7 @@
   /* ======================= 7. Ayuda y acerca de ======================= */
   // Historial de versiones (agregue una línea por cada cambio importante)
   X.CAMBIOS = [
+    ["2.4.1", "dic 2026", "Mejoras para el celular: aviso claro cuando el celular no tiene internet (sin confundirlo con el nodo desconectado) y actualización sola al volver; deslizar hacia abajo para actualizar; botón Atrás de Android que cierra ventanas y menús; Excel y PDF se guardan o se comparten desde la app; tema automático; menos consumo de datos; Ajustes simplificados e historial más compacto."],
     ["2.4.0", "dic 2026", "Vista para celular, app Android con notificaciones de alertas (al instante con la app abierta; cada 15 min con la app cerrada) y aviso de actualización, enlaces de descarga, asistente para conectar el nodo a internet (hotspot SDRT-Internet o código QR de la etiqueta) y configuración de Telegram y limpieza desde la página del nodo."],
     ["2.3.0", "dic 2026", "Control de calidad: detección de lecturas anómalas (valores imposibles y picos aislados por filtro de Hampel), excluidas de estadísticas e informe y registradas en Alertas. Nodo: aviso por Telegram de posible falla de sensor, resumen semanal cada lunes, recordatorio de recalibración y limpieza de electrodos, y comandos /limpio y /resumen. Comparación de periodos: mes anterior, mismo mes del año pasado y secas contra lluvias. Informe PDF: resumen por semana, comparación por temporada, control de calidad por parámetro y mantenimiento y cambios en los sensores (limpiezas y calibraciones que el nodo anota en ThingSpeak)."],
     ["2.2.1", "dic 2026", "Vista “Solo valores”: muestra siempre los dos sistemas (aunque la página esté en uno solo), nuevo acomodo de los valores en cuadros y se cierra con una sola tecla Esc."],
@@ -479,6 +480,14 @@
   /* ======================= 9. Novedades y aviso de actualización ======================= */
   // Lo que se muestra una sola vez al abrir una versión nueva (a quien ya usaba la página o la app).
   X.NOVEDADES = {
+    "2.4.1": [
+      ["Sin internet, sin confusiones", "Si su celular se queda sin internet, la app lo dice claramente, muestra los últimos datos y se actualiza sola al volver la conexión."],
+      ["Deslice hacia abajo para actualizar", "Como en otras apps: jale la pantalla hacia abajo desde arriba."],
+      ["Botón Atrás", "Cierra la ventana o el menú abierto en lugar de salirse de la app."],
+      ["Guardar y compartir reportes", "El Excel y el PDF se pueden guardar en el celular o mandar por WhatsApp, correo o Drive."],
+      ["Menos datos y batería", "La app consulta menos seguido en el celular y nada cuando está en segundo plano."],
+      ["Ajustes más simples", "Tema claro u oscuro automático; lo técnico quedó en Opciones avanzadas."],
+    ],
     "2.4.0": [
       ["Hecha para el celular", "Botones y datos acomodados para pantalla chica y ventanas con la X arriba."],
       ["Notificaciones en la app", "Le avisa cuando un sistema pasa a Alerta o Crítico, vuelve a Normal o se desconecta. Con la app cerrada se revisa cada 15 minutos."],
@@ -537,6 +546,7 @@
     const main = $("#principal");
     if (main) main.prepend(ban);
   }
+  X.revisarActualizacion = revisarActualizacion;
   function iniciarVersiones() {
     mostrarNovedades();
     revisarActualizacion();
@@ -574,6 +584,9 @@
     const tgUsb = $("#tg-usb-ok"), tgSinUsb = $("#tg-usb-no");
     if (tgUsb && tgSinUsb) { const usb = "serial" in navigator; tgUsb.hidden = !usb; tgSinUsb.hidden = usb; }
     const usbCel = $("#usb-cel"); if (usbCel) usbCel.hidden = "serial" in navigator;
+    // Sin USB (celular, tableta, app): del recuadro del USB solo queda la explicación de cómo hacerlo por WiFi
+    const usbF = $("fieldset.usb-nodo");
+    if (usbF && !("serial" in navigator)) { usbF.classList.add("sin-usb"); const lg = usbF.querySelector("legend"); if (lg) lg.textContent = "Configurar el nodo (WiFi, Telegram y limpieza)"; }
     const notif = $("#cfg-notif");
     if (notif) {
       notif.checked = X.notificarActivo();

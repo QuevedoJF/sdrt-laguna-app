@@ -1,10 +1,10 @@
 /* Service worker de la página (solo cuando se publica en internet o en localhost).
    Guarda la página para que abra rápido y funcione sin conexión; los datos de
    ThingSpeak siempre se piden en línea. Cambie VERSION al publicar cambios. */
-const VERSION = "sdrt-2.4.0";
+const VERSION = "sdrt-2.4.1";
 const BASE = ["./", "index.html", "css/estilos.css", "manifest.webmanifest", "icons/icono-192.png", "icons/icono-512.png",
   "js/config.js", "js/utilidades.js", "js/cache.js", "js/demo.js", "js/thingspeak.js", "js/analisis.js", "js/graficas.js",
-  "js/tablas.js", "js/exportar.js", "js/informe.js", "js/extras.js", "js/calculadora.js", "js/herramientas.js", "js/conectar.js", "js/nodo-usb.js", "js/app.js", "firmware/info.js",
+  "js/tablas.js", "js/exportar.js", "js/informe.js", "js/extras.js", "js/calculadora.js", "js/herramientas.js", "js/conectar.js", "js/movil.js", "js/nodo-usb.js", "js/app.js", "firmware/info.js",
   "vendor/chart.umd.js", "vendor/chartjs-adapter-date-fns.bundle.min.js", "vendor/hammer.min.js", "vendor/chartjs-plugin-zoom.min.js"];
 
 self.addEventListener("install", (e) => {

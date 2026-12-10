@@ -140,6 +140,8 @@
 
   U.descargar = function (nombre, contenido, tipo) {
     const blob = contenido instanceof Blob ? contenido : new Blob([contenido], { type: tipo });
+    // En la app Android no hay descargas del navegador: js/movil.js guarda el archivo y abre "Compartir"
+    if (U.guardarNativo) return U.guardarNativo(nombre, blob, tipo);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = nombre;
     document.body.append(a); a.click(); a.remove();

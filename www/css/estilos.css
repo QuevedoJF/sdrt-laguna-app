@@ -1046,7 +1046,9 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
 
 @media (max-width: 640px) {
   /* Barra de botones: todo visible (antes se salía por la izquierda) */
-  .vista-acc { display: grid; grid-template-columns: auto repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .vista-acc { display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); gap: 6px; }
+  /* El tema se elige en Ajustes (o sigue al celular): un botón menos en la barra */
+  #btn-tema { display: none !important; }
   .vista-acc > .pop-wrap:first-child { margin-right: 0; }
   .vista-acc > .pop-wrap > .nav-pill, .vista-acc > .nav-ico { width: 100%; min-width: 0; justify-content: center; }
   .vista-acc > .pop-wrap:first-child > .nav-pill { padding: 0 10px; }
@@ -1116,3 +1118,34 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
 .banner-act-txt b { font-size: 14px; }
 .banner-act-btns { display: flex; gap: 8px; }
 .banner-act a.btn { text-decoration: none; }
+
+/* ================= Celular v13 ================= */
+/* Menús que salen desde abajo: fondo oscuro detrás (tocarlo cierra el menú) */
+@media (max-width: 640px) {
+  body:has(.pop-panel:not(.oculto))::before { content: ""; position: fixed; inset: 0; background: rgba(7, 12, 23, .45); z-index: 60; }
+  .pop-panel { z-index: 61; }
+  /* Sin zoom automático del navegador al escribir (iPhone hace zoom con letra menor a 16 px) */
+  input, select, textarea { font-size: 16px !important; }
+}
+/* Toques sin el destello gris de Android */
+button, a, summary, label { -webkit-tap-highlight-color: transparent; }
+
+/* Ajustes */
+.tema-opc { display: flex; flex-direction: column; gap: 6px; }
+.cfg-avanzado { border: 1px solid var(--filete); border-radius: 12px; padding: 10px 14px; }
+.cfg-avanzado > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--tinta-2); }
+.cfg-avanzado[open] > summary { margin-bottom: 10px; }
+.cfg-avanzado-in { display: flex; flex-direction: column; gap: 12px; }
+fieldset.usb-nodo.sin-usb > :not(legend):not(#usb-cel) { display: none !important; }
+fieldset.usb-nodo.sin-usb #usb-cel { margin: 0; }
+
+/* Deslizar hacia abajo para actualizar */
+.ptr { position: fixed; top: max(8px, env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -80px); z-index: 70;
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--papel); border: 1px solid var(--filete);
+  box-shadow: 0 6px 20px rgba(7, 29, 22, .18); font-size: 13px; font-weight: 600; color: var(--tinta-2); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.ptr.ver { opacity: 1; }
+.ptr:not(.ver) { transition: transform .25s, opacity .2s; }
+.ptr-ico { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--filete); border-top-color: var(--azul-vivo, #2e7d5b); }
+.ptr.listo .ptr-ico { border-color: #2e7d5b; }
+.ptr.cargando .ptr-ico { animation: ptr-gira .8s linear infinite; }
+@keyframes ptr-gira { to { transform: rotate(360deg); } }

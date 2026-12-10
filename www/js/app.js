@@ -62,8 +62,14 @@
             onclick: () => { U.guardar("sdrt2_demo_aviso_oculto", true); pintarAvisos(); } })]));
     }
     if (S.sinGraficas) lista.push(aviso("err", "No se pudo cargar la librería de gráficas.", " Revise la carpeta vendor/ o su conexión."));
+    // Sin internet en este equipo: un solo aviso claro (no un error por sistema)
+    const sinRed = !navigator.onLine;
+    if (sinRed) {
+      const ult = E.ultimaCarga ? ` Se muestran los últimos datos que se descargaron (${U.hora(E.ultimaCarga)}).` : "";
+      lista.push(aviso("adv", "Este equipo no tiene internet.", `${ult} Todo se actualiza solo cuando vuelva la conexión.`));
+    }
     for (const s of sistemasVista()) {
-      const err = E.errores[s];
+      const err = sinRed ? null : E.errores[s];
       if (err) {
         lista.push(aviso("err", `Sistema ${s}: ${err.message}`,
           err.tipo === "red" ? " Se reintentará automáticamente." : "",
@@ -370,6 +376,8 @@
   function conexion(s) {
     const p = E.pulso[s], c = cfg();
     if (!p) return { e: -1, txt: "Conectando…", clase: "" };
+    // Sin internet en ESTE equipo: no se sabe cómo está el nodo (no confundir con nodo desconectado)
+    if (p.error && p.error.tipo === "red" && !navigator.onLine) return { e: -1, txt: "Sin internet en este equipo", clase: "", detalle: "Cuando vuelva la conexión se verá el estado del nodo.", sinRed: true, ultima: p.filas && p.filas.length ? p.filas[p.filas.length - 1] : null };
     if (p.error) return { e: 2, txt: p.error.tipo === "red" ? "Sin conexión" : "Error", clase: "caido", detalle: p.error.message };
     const u = p.filas[p.filas.length - 1];
     if (!u) return { e: -1, txt: "Esperando lecturas", clase: "", detalle: "El canal aún no recibe datos del ESP32." };
@@ -426,7 +434,7 @@
             h("span", { class: "nodo-ch num" }, `Canal ${canal.id}${S.demo.activo ? " · ejemplo" : ""}`))),
         h("div", { class: "nodo-pills" },
           h("span", { class: "conexion " + (con.e >= 0 ? "e" + con.e : "") }, h("span", { class: "punto " + con.clase }), con.txt),
-          estNodo != null ? h("span", { class: "chip chico e" + estNodo, html: `${U.icono(estNodo)}<span>Nodo: ${S.ESTADOS[estNodo].nombre}</span>` }) : null,
+          estNodo != null && !con.sinRed ? h("span", { class: "chip chico e" + estNodo, html: `${U.icono(estNodo)}<span>Nodo: ${S.ESTADOS[estNodo].nombre}</span>` }) : null,
           ayudaBtn("nodo", "el estado del nodo"))),
       u ? h("div", { class: "nodo-metrics num" },
         item("Último envío", U.hora(u.t, true)),
@@ -438,7 +446,7 @@
         item("Reinicios", String(reinicios)),
         item("Seq", u.seq != null ? u.seq.toLocaleString("es-MX") : "—"))
         : h("p", { class: "nodo-espera" }, con.detalle || "Esperando conexión del ESP32…"),
-      (con.e === 2 || (con.e === -1 && p)) && S.conectar && !S.demo.activo
+      (con.e === 2 || (con.e === -1 && p)) && !con.sinRed && navigator.onLine && S.conectar && !S.demo.activo
         ? h("button", { type: "button", class: "btn chico prim nodo-conectar", onclick: () => S.conectar.abrir(s) }, "Conectar el nodo a internet")
         : null);
   }
@@ -865,8 +873,17 @@
      en cuanto llega, se actualiza toda la pantalla sin esperar al ciclo completo. */
   const ultimoVisto = {};
   let revisando = false;
+  // En computadora se pregunta cada 2 s; en celular cada 6 s (menos datos y batería) y cada 15 s con "ahorro de datos".
+  let ultimaRevision = 0;
+  const pausaRevision = () => {
+    const c = navigator.connection;
+    if (c && c.saveData) return 15000;
+    return (window.matchMedia && matchMedia("(pointer: coarse)").matches) || (S.extras && S.extras.esAppNativa) ? 6000 : 2000;
+  };
   async function revisarNuevos() {
-    if (!E.enVivo || document.hidden || revisando || E.cargando || S.demo.activo) return;
+    if (!E.enVivo || document.hidden || revisando || E.cargando || S.demo.activo || !navigator.onLine) return;
+    if (Date.now() - ultimaRevision < pausaRevision() - 100) return;
+    ultimaRevision = Date.now();
     revisando = true;
     try {
       const ids = await Promise.all(sistemasVista().map(async (s) => [s, await S.ts.ultimoId(s).catch(() => null)]));
@@ -896,8 +913,13 @@
     b.title = txt; b.setAttribute("aria-label", txt);
     b.querySelector("use").setAttribute("href", osc ? "#i-sol" : "#i-luna");
   }
+  // t: "claro", "oscuro" o "auto" (sigue el tema del celular o la computadora)
+  const temaSistema = () => (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro");
   function ponerTema(t) {
-    document.documentElement.setAttribute("data-tema", t); U.guardar("sdrt2_tema", t);
+    U.guardar("sdrt2_tema", t);
+    if (t === "auto") t = temaSistema();
+    if (document.documentElement.getAttribute("data-tema") === t) { botonTema(); return; }
+    document.documentElement.setAttribute("data-tema", t);
     botonTema();
     S.graficas.destruirTodas(); E.claveGraf = "";
     if (hayLecturas()) pintarGraficas();
@@ -1004,8 +1026,8 @@
     });
 
     document.addEventListener("visibilitychange", () => { if (!document.hidden && E.enVivo) tic(); });
-    window.addEventListener("online", () => { toast("Conexión recuperada"); cargar({ silencioso: true }); });
-    window.addEventListener("offline", () => toast("Sin conexión a internet", 5000));
+    window.addEventListener("online", () => { toast("Conexión recuperada: actualizando…"); pintarAvisos(); cargar({ silencioso: true }); tic(); });
+    window.addEventListener("offline", () => { pintarAvisos(); pintarPanelVivo(); });
     window.addEventListener("resize", U.debounce(() => { if (hayLecturas()) { E.claveGraf = ""; pintarGraficas(); } }, 300));
   }
 
@@ -1048,5 +1070,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 
-  S.app = { estado: E, cargar, exportar, defs: defsGraficas, ctx: ctxExportar, repintar: () => { if (E.r) { pintarAvisos(); pintarTodo(); } } };
+  S.app = { estado: E, cargar, tic, ponerTema: (t) => ponerTema(t), exportar, defs: defsGraficas, ctx: ctxExportar, repintar: () => { if (E.r) { pintarAvisos(); pintarTodo(); } } };
 })(window.SDRT);

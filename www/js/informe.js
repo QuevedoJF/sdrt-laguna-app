@@ -1167,6 +1167,6 @@
       doc.text(`${i} / ${n}`, W - M, HP - 9.5, { align: "right" });
     }
     if (devolver) return doc;
-    doc.save(U.nombreArchivo(`Informe_${S.PROYECTO.replace(/\s+/g, "_")}${ctx.demo ? "_EJEMPLO" : ""}`) + ".pdf");
+    U.descargar(U.nombreArchivo(`Informe_${S.PROYECTO.replace(/\s+/g, "_")}${ctx.demo ? "_EJEMPLO" : ""}`) + ".pdf", doc.output("blob"), "application/pdf");
   };
 })(window.SDRT);

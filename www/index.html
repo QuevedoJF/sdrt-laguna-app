@@ -9,14 +9,16 @@
 <script>
   (function () {
     try {
+      // "claro" u "oscuro" si el usuario lo eligió; si no (o "auto"), el mismo tema que el celular o la computadora
       var t = JSON.parse(localStorage.getItem("sdrt2_tema") || "null");
-      document.documentElement.setAttribute("data-tema", t === "oscuro" ? "oscuro" : "claro");
+      if (t !== "claro" && t !== "oscuro") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+      document.documentElement.setAttribute("data-tema", t);
     } catch (e) {
       document.documentElement.setAttribute("data-tema", "claro");
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=13.0">
+<link rel="stylesheet" href="css/estilos.css?v=13.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -265,41 +267,24 @@
 <dialog id="dlg-config" class="dlg-medio" aria-labelledby="dlg-config-t">
   <form method="dialog" class="dlg" id="form-config" autocomplete="off">
     <div class="dlg-cab">
-      <h2 id="dlg-config-t">Ajustes de canales</h2>
+      <h2 id="dlg-config-t">Ajustes</h2>
       <button type="submit" class="btn-ico" value="cancelar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </div>
-    <div class="config-canales">
-      <fieldset>
-        <legend>Sistema 1 · Conductividad</legend>
-        <label class="campo">Nombre<input name="c1_nombre"></label>
-        <div class="fila-campos">
-          <label class="campo">Channel ID<input name="c1_id" inputmode="numeric" pattern="\d+"></label>
-          <label class="campo">Read API Key<input name="c1_clave" spellcheck="false"></label>
-        </div>
-        <div class="acciones"><button class="btn chico" type="button" data-probar="1">Probar conexión</button><span class="resultado" id="probar-1" role="status"></span></div>
-      </fieldset>
-      <fieldset>
-        <legend>Sistema 2 · Multisensor</legend>
-        <label class="campo">Nombre<input name="c2_nombre"></label>
-        <div class="fila-campos">
-          <label class="campo">Channel ID<input name="c2_id" inputmode="numeric" pattern="\d+"></label>
-          <label class="campo">Read API Key<input name="c2_clave" spellcheck="false"></label>
-        </div>
-        <div class="acciones"><button class="btn chico" type="button" data-probar="2">Probar conexión</button><span class="resultado" id="probar-2" role="status"></span></div>
-      </fieldset>
-    </div>
+    <fieldset>
+      <legend>Avisos y gráficas</legend>
+      <label class="check"><input type="checkbox" id="cfg-notif"> <span id="cfg-notif-txt">Avisarme en este navegador cuando un sistema pase a Alerta, a Crítico o se desconecte (con la página abierta, aunque sea en otra pestaña)</span></label>
+      <label class="check"><input type="checkbox" id="cfg-refs"> Mostrar en las gráficas los valores de referencia (pH: NOM-127 y NOM-001; conductividad: FAO para riego)</label>
+      <span class="resultado" id="notif-msg" role="status"></span>
+    </fieldset>
 
-    <div class="reglas-fijas">
-      <b>Parámetros automáticos al recibir datos del ESP32</b>
-      <ul>
-        <li><b>Conductividad (CE):</b> amarillo ±10 %, rojo ±25 %, referencia automática (mediana 10 lecturas; respaldo 250 µS/cm), mín. válida 5 µS/cm.</li>
-        <li><b>pH:</b> verde 6.5–8.5, amarillo 6.0–9.0, rojo fuera de rango.</li>
-        <li><b>Nivel:</b> amarillo ±3 cm, rojo ±6 cm, referencia automática (respaldo 50 cm).</li>
-        <li><b>Turbidez:</b> sin alerta (no calibrada; umbrales 15/40 %).</li>
-        <li><b>Transmisión y CE₂₅:</b> envío 16 s, interrupción/en línea 60 s, WiFi débil &lt; −80 dBm, α = 2 %/°C (vigencia 12 h).</li>
-      </ul>
-    </div>
-
+    <fieldset>
+      <legend>Pantalla</legend>
+      <div class="tema-opc" role="radiogroup" aria-label="Tema de la pantalla">
+        <label class="check"><input type="radio" name="cfg-tema" value="auto"> Automático (igual que el celular o la computadora)</label>
+        <label class="check"><input type="radio" name="cfg-tema" value="claro"> Claro</label>
+        <label class="check"><input type="radio" name="cfg-tema" value="oscuro"> Oscuro</label>
+      </div>
+    </fieldset>
     <fieldset class="usb-nodo">
       <legend>El nodo por cable USB: internet, avisos, calibración y actualización</legend>
       <p class="nota">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
@@ -383,12 +368,40 @@
       <span class="resultado" id="usb-msg" role="status"></span>
     </fieldset>
 
-    <fieldset>
-      <legend>Avisos y gráficas</legend>
-      <label class="check"><input type="checkbox" id="cfg-notif"> <span id="cfg-notif-txt">Avisarme en este navegador cuando un sistema pase a Alerta, a Crítico o se desconecte (con la página abierta, aunque sea en otra pestaña)</span></label>
-      <label class="check"><input type="checkbox" id="cfg-refs"> Mostrar en las gráficas los valores de referencia (pH: NOM-127 y NOM-001; conductividad: FAO para riego)</label>
-      <span class="resultado" id="notif-msg" role="status"></span>
-    </fieldset>
+    <details class="cfg-avanzado">
+      <summary>Opciones avanzadas: canales de ThingSpeak, parámetros y datos de prueba</summary>
+      <div class="cfg-avanzado-in">
+    <div class="config-canales">
+      <fieldset>
+        <legend>Sistema 1 · Conductividad</legend>
+        <label class="campo">Nombre<input name="c1_nombre"></label>
+        <div class="fila-campos">
+          <label class="campo">Channel ID<input name="c1_id" inputmode="numeric" pattern="\d+"></label>
+          <label class="campo">Read API Key<input name="c1_clave" spellcheck="false"></label>
+        </div>
+        <div class="acciones"><button class="btn chico" type="button" data-probar="1">Probar conexión</button><span class="resultado" id="probar-1" role="status"></span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Sistema 2 · Multisensor</legend>
+        <label class="campo">Nombre<input name="c2_nombre"></label>
+        <div class="fila-campos">
+          <label class="campo">Channel ID<input name="c2_id" inputmode="numeric" pattern="\d+"></label>
+          <label class="campo">Read API Key<input name="c2_clave" spellcheck="false"></label>
+        </div>
+        <div class="acciones"><button class="btn chico" type="button" data-probar="2">Probar conexión</button><span class="resultado" id="probar-2" role="status"></span></div>
+      </fieldset>
+    </div>
+
+    <div class="reglas-fijas">
+      <b>Parámetros automáticos al recibir datos del ESP32</b>
+      <ul>
+        <li><b>Conductividad (CE):</b> amarillo ±10 %, rojo ±25 %, referencia automática (mediana 10 lecturas; respaldo 250 µS/cm), mín. válida 5 µS/cm.</li>
+        <li><b>pH:</b> verde 6.5–8.5, amarillo 6.0–9.0, rojo fuera de rango.</li>
+        <li><b>Nivel:</b> amarillo ±3 cm, rojo ±6 cm, referencia automática (respaldo 50 cm).</li>
+        <li><b>Turbidez:</b> sin alerta (no calibrada; umbrales 15/40 %).</li>
+        <li><b>Transmisión y CE₂₅:</b> envío 16 s, interrupción/en línea 60 s, WiFi débil &lt; −80 dBm, α = 2 %/°C (vigencia 12 h).</li>
+      </ul>
+    </div>
 
     <fieldset>
       <legend>Datos de prueba</legend>
@@ -399,10 +412,12 @@
       </div>
     </fieldset>
 
+        <div class="acciones"><button class="btn chico" type="button" id="cfg-restaurar">Restaurar canales de fábrica</button></div>
+      </div>
+    </details>
     <p class="error-form" id="config-error" role="alert"></p>
     <div class="acciones pie-dlg">
       <button type="submit" class="btn prim" value="guardar" id="cfg-guardar">Guardar</button>
-      <button class="btn" type="button" id="cfg-restaurar">Restaurar canales</button>
       <button type="submit" class="btn" value="cancelar" formnovalidate>Cancelar</button>
     </div>
   </form>
@@ -422,23 +437,24 @@
 <script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
 
-<script src="js/config.js?v=13.0"></script>
-<script src="js/utilidades.js?v=13.0"></script>
-<script src="js/cache.js?v=13.0"></script>
-<script src="js/demo.js?v=13.0"></script>
-<script src="js/thingspeak.js?v=13.0"></script>
-<script src="js/analisis.js?v=13.0"></script>
-<script src="js/graficas.js?v=13.0"></script>
-<script src="js/tablas.js?v=13.0"></script>
-<script src="js/exportar.js?v=13.0"></script>
-<script src="js/informe.js?v=13.0"></script>
-<script src="firmware/info.js?v=13.0"></script>
-<script src="js/extras.js?v=13.0"></script>
-<script src="js/calculadora.js?v=13.0"></script>
-<script src="js/herramientas.js?v=13.0"></script>
-<script src="js/conectar.js?v=13.0"></script>
-<script src="js/app.js?v=13.0"></script>
-<script src="js/nodo-usb.js?v=13.0"></script>
+<script src="js/config.js?v=13.2"></script>
+<script src="js/utilidades.js?v=13.2"></script>
+<script src="js/cache.js?v=13.2"></script>
+<script src="js/demo.js?v=13.2"></script>
+<script src="js/thingspeak.js?v=13.2"></script>
+<script src="js/analisis.js?v=13.2"></script>
+<script src="js/graficas.js?v=13.2"></script>
+<script src="js/tablas.js?v=13.2"></script>
+<script src="js/exportar.js?v=13.2"></script>
+<script src="js/informe.js?v=13.2"></script>
+<script src="firmware/info.js?v=13.2"></script>
+<script src="js/extras.js?v=13.2"></script>
+<script src="js/calculadora.js?v=13.2"></script>
+<script src="js/herramientas.js?v=13.2"></script>
+<script src="js/conectar.js?v=13.2"></script>
+<script src="js/movil.js?v=13.2"></script>
+<script src="js/app.js?v=13.2"></script>
+<script src="js/nodo-usb.js?v=13.2"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
