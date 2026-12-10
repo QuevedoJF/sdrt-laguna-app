@@ -37,14 +37,29 @@ jobs:
       - name: Aceptar licencias de Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Compilar APK
+      - name: Preparar firma fija del APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_B64" ]; then
+            echo "Falta el secreto ANDROID_KEYSTORE_B64" >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/sdrt-release.keystore
+
+      - name: Compilar APK firmado
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/sdrt-release.keystore
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug
+          ./gradlew :app:assembleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME="2.5.${{ github.run_number }}"
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk SDRT-Laguna-Ilusiones.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk SDRT-Laguna-Ilusiones.apk
 
       - name: Subir artefacto APK
         uses: actions/upload-artifact@v4

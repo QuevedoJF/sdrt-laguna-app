@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.sdrt.lagunailusiones"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (project.findProperty('VERSION_CODE') ? project.findProperty('VERSION_CODE').toInteger() : 1)
+        versionName (project.findProperty('VERSION_NAME') ?: "2.5")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +22,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (System.getenv("ANDROID_KEYSTORE_FILE") && file(System.getenv("ANDROID_KEYSTORE_FILE")).exists()) {
+            sdrt {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASS")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASS")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (signingConfigs.findByName('sdrt') != null) {
+                signingConfig signingConfigs.sdrt
+            }
+        }
         release {
-            minifyEnabled true
+            if (signingConfigs.findByName('sdrt') != null) {
+                signingConfig signingConfigs.sdrt
+            }
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

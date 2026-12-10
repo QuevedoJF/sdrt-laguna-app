@@ -542,11 +542,43 @@
   }
   function mostrarBannerActualizacion(sha) {
     if ($("#banner-act")) return;
+    const cap = window.Capacitor;
+    const tieneAct = !!(NATIVA && cap && cap.isPluginAvailable && cap.isPluginAvailable("Actualizador"));
+    const Act = tieneAct ? ((cap.Plugins && cap.Plugins.Actualizador) || (cap.registerPlugin && cap.registerPlugin("Actualizador"))) : null;
+    const sub = h("span", {}, Act
+      ? "Toque Actualizar ahora: se descarga aquí mismo y se abre el instalador. Sus datos y ajustes se conservan."
+      : "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.");
+    let accion;
+    if (Act) {
+      const btn = h("button", { type: "button", class: "btn chico prim" }, "Actualizar ahora");
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        btn.textContent = "Descargando…";
+        let oyente = null;
+        try {
+          if (Act.addListener) {
+            oyente = await Act.addListener("progreso", (ev) => {
+              if (ev && typeof ev.porcentaje === "number") btn.textContent = `Descargando ${ev.porcentaje}%…`;
+            });
+          }
+          await Act.instalarApk({ url: `${APK_URL}?v=${encodeURIComponent(sha)}` });
+          btn.textContent = "Abriendo instalador…";
+          setTimeout(() => { btn.disabled = false; btn.textContent = "Actualizar ahora"; }, 4000);
+        } catch (e) {
+          sub.textContent = `No se pudo actualizar directo (${(e && e.message) || "error de red"}). Puede descargarla manualmente.`;
+          btn.replaceWith(h("a", { class: "btn chico prim", href: APK_URL, download: "SDRT-Laguna-Ilusiones.apk", target: "_blank", rel: "noopener" }, "Descargar"));
+        } finally {
+          if (oyente && oyente.remove) oyente.remove();
+        }
+      });
+      accion = btn;
+    } else {
+      accion = h("a", { class: "btn chico prim", href: APK_URL, download: "SDRT-Laguna-Ilusiones.apk", target: "_blank", rel: "noopener" }, "Descargar");
+    }
     const ban = h("div", { class: "banner-act", id: "banner-act", role: "status" },
-      h("div", { class: "banner-act-txt" }, h("b", {}, "Hay una versión nueva de la app"),
-        h("span", {}, "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.")),
+      h("div", { class: "banner-act-txt" }, h("b", {}, "Hay una versión nueva de la app"), sub),
       h("div", { class: "banner-act-btns" },
-        h("a", { class: "btn chico prim", href: APK_URL, download: "SDRT-Laguna-Ilusiones.apk", target: "_blank", rel: "noopener" }, "Descargar"),
+        accion,
         h("button", { type: "button", class: "btn chico", onclick: () => { U.guardar(CLAVE_POSPUESTO, { sha, t: Date.now() }); ban.remove(); } }, "Después")));
     const main = $("#principal");
     if (main) main.prepend(ban);
