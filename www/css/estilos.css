@@ -1053,10 +1053,10 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
   .vista-acc > .pop-wrap > .nav-pill, .vista-acc > .nav-ico { width: 100%; min-width: 0; justify-content: center; }
   .vista-acc > .pop-wrap:first-child > .nav-pill { padding: 0 10px; }
 
-  /* Datos del nodo: 2 columnas, sin cortar textos */
-  .nodo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+  /* Datos del nodo: 2 columnas, sin cortar textos ni partir horas */
+  .nodo-metrics, .vivo-panel.comp .nodo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
   .nodo-m, .nodo-m:nth-child(n) { border: 0; box-shadow: 1px 0 0 var(--rejilla), 0 1px 0 var(--rejilla); }
-  .nodo-m span, .nodo-m b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .nodo-m span, .nodo-m b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   .nodo-m b { font-size: 15px; }
   .nodo-tit h1, .nodo-tit h2 { white-space: normal; }
   .vivo-panel:not(.comp) .nodo-tit h1 { font-size: 19px; }
