@@ -363,6 +363,9 @@ function crearServidor(opciones = {}) {
           signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
         });
         const texto = await r.text();
+        if (r.ok && tipo === "last" && texto.trim() === "-1") {
+          return enviar(res, 200, {}, cors);
+        }
         if (!r.ok || texto.trim() === "-1") {
           registrar("error", "thingspeak_upstream_error", { sis, status: r.status });
           return enviar(res, 502, { error: "No se pudieron obtener las mediciones en este momento." }, cors);
