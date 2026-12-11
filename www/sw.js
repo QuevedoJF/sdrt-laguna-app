@@ -1,7 +1,7 @@
 /* Service worker de la página (solo cuando se publica en internet o en localhost).
    Guarda la página para que abra rápido y funcione sin conexión; los datos de
    ThingSpeak siempre se piden en línea. Cambie VERSION al publicar cambios. */
-const VERSION = "sdrt-2.6.2";
+const VERSION = "sdrt-2.6.3";
 const BASE = ["./", "index.html", "privacidad.html", "terminos.html", "css/estilos.css", "manifest.webmanifest", "icons/icono-192.png", "icons/icono-512.png",
   "js/config.js", "js/legal.js", "js/utilidades.js", "js/cache.js", "js/demo.js", "js/thingspeak.js", "js/analisis.js", "js/graficas.js",
   "js/tablas.js", "js/exportar.js", "js/informe.js", "js/extras.js", "js/calculadora.js", "js/herramientas.js", "js/conectar.js", "js/movil.js", "js/asistente.js", "js/nodo-usb.js", "js/app.js", "firmware/info.js",

@@ -1075,8 +1075,8 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
   /* Historial y resumen diario en celular: scroll horizontal limpio sin columnas encimadas */
   .tabla-scroll table { min-width: max-content; }
   .tabla-scroll .tabla-stats { min-width: 100%; }
-  .tabla-scroll table th:first-child, .tabla-scroll table td:first-child { position: static; box-shadow: none; }
-  .tabla-scroll table th { position: sticky; top: 0; z-index: 2; background-color: var(--papel-2); }
+  .tabla-scroll table td:first-child { position: static; box-shadow: none; }
+  .tabla-scroll table thead th { position: sticky; top: 0; z-index: 3; background-color: var(--papel-2); }
   /* Permitir siempre scroll vertical fluido al deslizar el dedo sobre cualquier gráfica */
   .graf-caja canvas, .lienzo canvas, .lienzo-ch canvas, .ia-grafica canvas { touch-action: pan-y !important; }
 
