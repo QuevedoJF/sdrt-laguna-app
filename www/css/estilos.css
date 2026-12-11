@@ -1076,12 +1076,23 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
   .tabla-scroll table th:first-child, .tabla-scroll table td:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--papel); box-shadow: 1px 0 0 var(--rejilla); }
   .tabla-scroll .tabla-stats td:first-child { position: static; box-shadow: none; background: none; }
 
-  /* Diálogos casi a pantalla completa */
-  dialog, dialog.dlg-medio, dialog.dlg-ancho { width: calc(100% - 16px); max-width: none; max-height: calc(100dvh - 16px); }
-  .dlg { padding: 16px; max-height: calc(100dvh - 16px); }
+  /* Diálogos respetando barra de estado (EdgeToEdge/notch) y barra inferior */
+  dialog, dialog.dlg-medio, dialog.dlg-ancho {
+    width: calc(100% - 16px);
+    max-width: none;
+    margin: calc(8px + env(safe-area-inset-top, 0px)) auto calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+  }
+  .dlg {
+    padding: 16px;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+    overscroll-behavior: contain;
+  }
   .dlg > .dlg-cab { top: -16px; margin: -16px -16px 0; padding: 12px 16px 10px; }
+  .dlg .acciones { flex-wrap: wrap; }
   .pie-app { gap: 4px 16px; }
-  .pie-link { padding: 6px 0; }
+  .pie-link { padding: 4px 0; }
+  .pie-legal { width: 100%; gap: 2px 12px; margin-right: 0; line-height: 1.35; }
 }
 
 /* Telegram */
@@ -1234,7 +1245,9 @@ dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, 
 @media (max-width: 640px) {
   .ia-fab span { display: none; }
   .ia-fab { width: 52px; height: 52px; padding: 0; justify-content: center; }
-  dialog.dlg-ia[open] { height: calc(100dvh - 16px); }
+  dialog.dlg-ia[open] {
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+  }
   .ia-entrada { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
 
