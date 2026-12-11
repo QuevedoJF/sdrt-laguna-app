@@ -16,52 +16,61 @@
 </script>
 <link rel="stylesheet" href="css/estilos.css?v=14.7">
 <style>
-  .doc-legal { max-width: 820px; margin: calc(20px + env(safe-area-inset-top, 0px)) auto calc(36px + env(safe-area-inset-bottom, 0px)); padding: 24px 28px; background: var(--papel); border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra-card); }
-  @media (max-width: 640px) { .doc-legal { margin: calc(10px + env(safe-area-inset-top, 0px)) 8px calc(24px + env(safe-area-inset-bottom, 0px)); padding: 18px 16px; } }
-  .doc-legal h1 { margin: 0 0 6px; font-size: 1.55rem; color: var(--tinta); }
-  .doc-legal .meta-legal { color: var(--tinta-2); font-size: .9rem; margin: 0 0 20px; }
-  .doc-legal h2 { margin: 22px 0 8px; font-size: 1.12rem; color: var(--azul-texto); }
-  .doc-legal p, .doc-legal li { color: var(--tinta); line-height: 1.6; }
-  .doc-legal ul { padding-left: 20px; }
-  .doc-legal .aviso-caja { background: var(--papel-2); border: 1px solid var(--filete); border-radius: var(--radio-sm); padding: 12px 16px; margin: 14px 0; }
-  .doc-legal .nav-volver { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .doc-wrap { width: 100%; max-width: 820px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+  .doc-legal { background: var(--papel); border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra-card); padding: 22px 24px; overflow-wrap: anywhere; }
+  .doc-legal .nav-volver { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .doc-legal a.btn { text-decoration: none; }
+  .doc-legal h1 { margin: 0 0 6px; font-size: 1.4rem; line-height: 1.25; color: var(--tinta); }
+  .doc-legal .meta-legal { color: var(--tinta-2); font-size: .85rem; margin: 0 0 18px; line-height: 1.4; }
+  .doc-legal h2 { margin: 20px 0 8px; font-size: 1.05rem; color: var(--azul-texto); }
+  .doc-legal p, .doc-legal li { color: var(--tinta); font-size: .93rem; line-height: 1.6; margin: 0 0 10px; }
+  .doc-legal ul { padding-left: 18px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+  .doc-legal code { font-size: .85em; padding: 1px 5px; border-radius: 5px; background: var(--papel-2); border: 1px solid var(--rejilla); }
+  .doc-legal .aviso-caja { background: var(--papel-2); border: 1px solid var(--filete); border-radius: var(--radio-sm); padding: 12px 14px; margin-top: 16px; font-size: .88rem; color: var(--tinta-2); }
+  @media (max-width: 640px) {
+    .doc-wrap { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    .doc-legal { padding: 16px; border-radius: 14px; }
+    .doc-legal h1 { font-size: 1.25rem; }
+  }
 </style>
 </head>
 <body>
 <a class="saltar" href="#contenido-legal">Saltar al contenido</a>
-<main id="contenido-legal" class="doc-legal" tabindex="-1">
-  <nav class="nav-volver" aria-label="Navegación legal">
-    <a class="btn chico" href="index.html">← Volver al monitoreo</a>
-    <a class="btn chico" href="privacidad.html">Aviso de privacidad</a>
-  </nav>
+<div class="doc-wrap">
+  <main id="contenido-legal" class="doc-legal" tabindex="-1">
+    <nav class="nav-volver" aria-label="Navegación legal">
+      <a class="btn chico" href="index.html">← Volver al monitoreo</a>
+      <a class="btn chico" href="privacidad.html">Aviso de privacidad</a>
+    </nav>
 
-  <h1>Términos de Uso y Deslinde Técnico</h1>
-  <p class="meta-legal">Última actualización: 10 de diciembre de 2026 · Instituto Tecnológico de Villahermosa · México</p>
+    <h1>Términos de Uso y Deslinde Técnico</h1>
+    <p class="meta-legal">Última actualización: 10 de diciembre de 2026 · Instituto Tecnológico de Villahermosa · México</p>
 
-  <h2>1. Naturaleza gratuita y académica</h2>
-  <p>El sistema <strong>Nodo SDRT · Laguna de las Ilusiones</strong> (en su versión web publicada en GitHub Pages y su aplicación Android de distribución directa) es una herramienta <strong>gratuita y sin fines de lucro</strong> desarrollada en el marco de un proyecto de residencia profesional en el <strong>Instituto Tecnológico de Villahermosa</strong>.</p>
-  <p>Al no existir cobros, suscripciones ni ventas dentro de la aplicación, no aplican políticas de pagos ni reembolsos.</p>
+    <h2>1. Uso gratuito y académico</h2>
+    <p>El sistema <strong>Nodo SDRT · Laguna de las Ilusiones</strong> (versión web en GitHub Pages y app Android de distribución directa) es una herramienta <strong>gratuita y sin fines de lucro</strong> desarrollada como proyecto de residencia profesional en el <strong>Instituto Tecnológico de Villahermosa</strong>.</p>
+    <p>Al no existir cobros ni suscripciones, no aplican políticas de pagos ni reembolsos.</p>
 
-  <h2>2. Deslinde de responsabilidad técnica y sanitaria</h2>
-  <ul>
-    <li><strong>Mediciones experimentales:</strong> Los datos provienen de sensores de monitoreo continuo en campo (ESP32) sujetos a deriva, ensuciamiento de electrodos, pérdida de conectividad o falta de calibración (por ejemplo, la señal de turbidez es relativa en volts y no en NTU).</li>
-    <li><strong>Referencias normativas:</strong> Las líneas de referencia mostradas en gráficas (NOM-127-SSA1-2021, NOM-001-SEMARNAT-2021 y FAO) son meramente ilustrativas. Verifique siempre la versión oficial vigente antes de utilizarlas en un dictamen técnico o legal.</li>
-    <li><strong>No sustituye laboratorio ni autoridad:</strong> Ni las lecturas ni las alertas sustituyen análisis de laboratorio acreditado, dictámenes ambientales oficiales ni recomendaciones de autoridades sanitarias o de protección civil.</li>
-  </ul>
+    <h2>2. Deslinde de responsabilidad técnica y sanitaria</h2>
+    <ul>
+      <li><strong>Mediciones experimentales:</strong> los datos provienen de sensores en campo (ESP32) sujetos a deriva, ensuciamiento de electrodos, cortes de conexión o falta de calibración (la turbidez se muestra en volts relativos, no en NTU).</li>
+      <li><strong>Referencias normativas:</strong> las líneas de referencia en gráficas (NOM-127-SSA1-2021, NOM-001-SEMARNAT-2021 y FAO) son ilustrativas; verifica siempre la norma oficial vigente antes de usarlas en un dictamen.</li>
+      <li><strong>No sustituye laboratorio ni autoridad:</strong> las lecturas y alertas no sustituyen análisis de laboratorio acreditado, dictámenes ambientales oficiales ni recomendaciones sanitarias.</li>
+    </ul>
 
-  <h2>3. Uso del Asistente de Inteligencia Artificial</h2>
-  <p>El asistente de chat funciona mediante modelos de inteligencia artificial (Google Gemini a través del servidor del proyecto en Render). Sus respuestas pueden contener imprecisiones u omisiones; verifique siempre las fuentes citadas. El uso del asistente está sujeto a límites técnicos de uso (máximo 20 consultas por minuto por IP y cuota diaria compartida) para proteger la disponibilidad del servicio gratuito.</p>
-  <p>Queda prohibido intentar manipular las instrucciones del asistente (<em>prompt injection</em>), automatizar solicitudes masivas o enviar datos personales sensibles.</p>
+    <h2>3. Asistente de Inteligencia Artificial</h2>
+    <p>El asistente de chat usa modelos de IA (Google Gemini vía Render). Sus respuestas pueden contener imprecisiones; verifica las fuentes citadas. El uso está limitado a 20 consultas por minuto por IP y una cuota diaria compartida para cuidar la disponibilidad del servicio gratuito.</p>
+    <p>No está permitido intentar alterar las instrucciones del asistente ni enviar datos personales sensibles.</p>
 
-  <h2>4. Propiedad intelectual y licencias</h2>
-  <p>El código fuente propio del proyecto se distribuye bajo licencia <strong>MIT</strong>, respetando los derechos de autor de los residentes desarrolladores y del Instituto Tecnológico de Villahermosa. Las bibliotecas de terceros integradas (Chart.js, jsPDF, SheetJS, Capacitor, entre otras) conservan sus respectivas licencias, documentadas en <code>docs/licencias.md</code>.</p>
+    <h2>4. Propiedad intelectual y licencias</h2>
+    <p>El código fuente propio se distribuye bajo licencia <strong>MIT</strong>. Las bibliotecas de terceros integradas (Chart.js, jsPDF, SheetJS, Capacitor, entre otras) conservan sus licencias originales, documentadas en <code>docs/licencias.md</code>.</p>
 
-  <h2>5. Disponibilidad y cambios</h2>
-  <p>El servicio se ofrece «tal cual» (<em>as-is</em>) sin garantía de disponibilidad ininterrumpida, pudiendo experimentar pausas por mantenimiento de los nodos físicos, límites de ThingSpeak o hibernación del servidor gratuito en Render.</p>
+    <h2>5. Disponibilidad</h2>
+    <p>El servicio se ofrece «tal cual» (<em>as-is</em>) sin garantía de disponibilidad continua, sujeto a la operación de los nodos físicos, ThingSpeak y el servidor gratuito en Render.</p>
 
-  <div class="aviso-caja">
-    <strong>Contacto institucional:</strong> Instituto Tecnológico de Villahermosa · <code>[REVISAR: correo institucional o de contacto si se desea habilitar]</code>.
-  </div>
-</main>
+    <div class="aviso-caja">
+      Proyecto de residencia profesional · Instituto Tecnológico de Villahermosa (Villahermosa, Tabasco, México).
+    </div>
+  </main>
+</div>
 </body>
 </html>

@@ -105,6 +105,7 @@ describe("Endpoints HTTP, Rate Limit, Proxy ThingSpeak y Alertas", () => {
         TS_S2_ID: "3594101",
         TS_S2_KEY: "TS_SECRET_2",
         LIMITE_POR_IP_MIN: "3",
+        LIMITE_TS_POR_IP_MIN: "3",
         ALERTA_UMBRAL: "2",
         ALERTA_COOLDOWN_MS: "60000",
         ALERTA_TG_TOKEN: "tg-token-test",

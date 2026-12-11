@@ -16,65 +16,71 @@
 </script>
 <link rel="stylesheet" href="css/estilos.css?v=14.7">
 <style>
-  .doc-legal { max-width: 820px; margin: calc(20px + env(safe-area-inset-top, 0px)) auto calc(36px + env(safe-area-inset-bottom, 0px)); padding: 24px 28px; background: var(--papel); border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra-card); }
-  @media (max-width: 640px) { .doc-legal { margin: calc(10px + env(safe-area-inset-top, 0px)) 8px calc(24px + env(safe-area-inset-bottom, 0px)); padding: 18px 16px; } }
-  .doc-legal h1 { margin: 0 0 6px; font-size: 1.55rem; color: var(--tinta); }
-  .doc-legal .meta-legal { color: var(--tinta-2); font-size: .9rem; margin: 0 0 20px; }
-  .doc-legal h2 { margin: 22px 0 8px; font-size: 1.12rem; color: var(--azul-texto); }
-  .doc-legal p, .doc-legal li { color: var(--tinta); line-height: 1.6; }
-  .doc-legal ul { padding-left: 20px; }
-  .doc-legal .aviso-caja { background: var(--papel-2); border: 1px solid var(--filete); border-radius: var(--radio-sm); padding: 12px 16px; margin: 14px 0; }
-  .doc-legal .nav-volver { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .doc-wrap { width: 100%; max-width: 820px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+  .doc-legal { background: var(--papel); border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra-card); padding: 22px 24px; overflow-wrap: anywhere; }
+  .doc-legal .nav-volver { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .doc-legal a.btn { text-decoration: none; }
+  .doc-legal h1 { margin: 0 0 6px; font-size: 1.4rem; line-height: 1.25; color: var(--tinta); }
+  .doc-legal .meta-legal { color: var(--tinta-2); font-size: .85rem; margin: 0 0 18px; line-height: 1.4; }
+  .doc-legal h2 { margin: 20px 0 8px; font-size: 1.05rem; color: var(--azul-texto); }
+  .doc-legal p, .doc-legal li { color: var(--tinta); font-size: .93rem; line-height: 1.6; margin: 0 0 10px; }
+  .doc-legal ul { padding-left: 18px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+  .doc-legal code { font-size: .85em; padding: 1px 5px; border-radius: 5px; background: var(--papel-2); border: 1px solid var(--rejilla); }
+  .doc-legal .aviso-caja { background: var(--papel-2); border: 1px solid var(--filete); border-radius: var(--radio-sm); padding: 12px 14px; margin-top: 16px; font-size: .88rem; color: var(--tinta-2); }
+  @media (max-width: 640px) {
+    .doc-wrap { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    .doc-legal { padding: 16px; border-radius: 14px; }
+    .doc-legal h1 { font-size: 1.25rem; }
+  }
 </style>
 </head>
 <body>
 <a class="saltar" href="#contenido-legal">Saltar al contenido</a>
-<main id="contenido-legal" class="doc-legal" tabindex="-1">
-  <nav class="nav-volver" aria-label="Navegación legal">
-    <a class="btn chico" href="index.html">← Volver al monitoreo</a>
-    <a class="btn chico" href="terminos.html">Términos de uso</a>
-  </nav>
+<div class="doc-wrap">
+  <main id="contenido-legal" class="doc-legal" tabindex="-1">
+    <nav class="nav-volver" aria-label="Navegación legal">
+      <a class="btn chico" href="index.html">← Volver al monitoreo</a>
+      <a class="btn chico" href="terminos.html">Términos de uso</a>
+    </nav>
 
-  <h1>Aviso de Privacidad Integral</h1>
-  <p class="meta-legal">Última actualización: 10 de diciembre de 2026 · Jurisdicción: México (LFPDPPP, DOF 20-mar-2025)</p>
+    <h1>Aviso de Privacidad Integral</h1>
+    <p class="meta-legal">Última actualización: 10 de diciembre de 2026 · México (LFPDPPP 2025)</p>
 
-  <h2>1. Identidad del responsable</h2>
-  <p>El proyecto académico <strong>Nodo SDRT · Laguna de las Ilusiones</strong> (sistema web y aplicación móvil Android) es desarrollado como proyecto de residencia profesional en el <strong>Instituto Tecnológico de Villahermosa</strong>, Villahermosa, Tabasco, México.</p>
-  <p>Canal de atención y privacidad: <code>[REVISAR: correo institucional o de contacto si se desea habilitar]</code> · Domicilio: <code>[REVISAR: domicilio institucional completo si se desea publicar]</code>.</p>
+    <h2>1. Responsable</h2>
+    <p>El sistema académico <strong>Nodo SDRT · Laguna de las Ilusiones</strong> (web y app Android) es desarrollado como proyecto de residencia profesional en el <strong>Instituto Tecnológico de Villahermosa</strong> (Villahermosa, Tabasco, México).</p>
 
-  <h2>2. Datos que se recopilan y principio de minimización</h2>
-  <p>Esta aplicación <strong>no solicita registro, cuentas de usuario, nombre, correo electrónico, teléfono ni ubicación GPS</strong>. En la app Android se eliminan expresamente los permisos de ubicación.</p>
-  <p>Únicamente se procesan los datos estrictamente necesarios para operar las funciones técnicas:</p>
-  <ul>
-    <li><strong>Consultas al Asistente de IA (opcional):</strong> el texto libre que escribas en el chat junto con las lecturas ambientales de los sensores se envía al servidor del proyecto para generar respuestas. <strong>No escribas datos personales ni sensibles en el chat.</strong></li>
-    <li><strong>Dirección IP (efímera en memoria):</strong> el servidor del asistente procesa temporalmente la IP en memoria RAM únicamente para aplicar límites de uso (máx. 20 peticiones por minuto) y prevenir abuso. No se guarda en bases de datos permanentes y se limpia automáticamente.</li>
-    <li><strong>Almacenamiento técnico local:</strong> preferencias de pantalla (tema), canales de ThingSpeak personalizados, notas de campo, historial de calibraciones, caché de lecturas y conversación temporal del chat se guardan exclusivamente en tu dispositivo (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code> y <code>CapacitorKV</code>).</li>
-    <li><strong>Avisos por Telegram (opcional):</strong> si configuras un bot propio para el nodo ESP32, el token y el identificador de chat se transfieren directamente al nodo físico y se consultan contra la API oficial de Telegram; no se almacenan en servidores del proyecto.</li>
-  </ul>
+    <h2>2. Datos que se procesan</h2>
+    <p>Esta aplicación <strong>no solicita registro, cuentas, nombre, correo electrónico, teléfono ni ubicación GPS</strong>. En Android se eliminan expresamente los permisos de ubicación.</p>
+    <ul>
+      <li><strong>Consultas al Asistente de IA (opcional):</strong> el texto que escribas en el chat junto con las lecturas de los sensores se envía al servidor del proyecto para generar respuestas. <strong>No escribas datos personales ni sensibles en el chat.</strong></li>
+      <li><strong>Dirección IP temporal en memoria:</strong> el servidor del proyecto procesa la IP únicamente en memoria RAM para aplicar límites de uso y evitar abusos; no se guarda en bases de datos y se borra automáticamente.</li>
+      <li><strong>Almacenamiento técnico local:</strong> tema de pantalla, canales personalizados, notas de campo, calibraciones, caché de lecturas y conversación de la sesión se guardan solo en tu dispositivo (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code> y <code>CapacitorKV</code>).</li>
+      <li><strong>Avisos por Telegram (opcional):</strong> si configuras un bot propio para el nodo ESP32, el token y chat se transfieren al nodo físico y se comunican con Telegram; no se guardan en servidores del proyecto.</li>
+    </ul>
 
-  <h2>3. Cookies y rastreadores</h2>
-  <p>Esta aplicación <strong>no utiliza cookies de seguimiento, analítica publicitaria ni píxeles de terceros</strong>. Todo el almacenamiento en el navegador/dispositivo es estrictamente técnico para que la aplicación funcione y opere sin conexión.</p>
+    <h2>3. Cookies y rastreadores</h2>
+    <p>Esta aplicación <strong>no utiliza cookies de seguimiento, analítica ni publicidad</strong>. Todo el almacenamiento local es estrictamente técnico para operar incluso sin conexión.</p>
 
-  <h2>4. Servicios de terceros (transferencias técnicas)</h2>
-  <p>Para operar, la aplicación se comunica con los siguientes proveedores externos:</p>
-  <ul>
-    <li><strong>Render</strong> (alojamiento del servidor proxy/IA): recibe las peticiones al asistente de IA y al proxy de telemetría.</li>
-    <li><strong>Google Gemini API</strong>: procesa las preguntas del chat de IA y el contexto de los sensores para generar respuestas.</li>
-    <li><strong>ThingSpeak (MathWorks)</strong>: almacena y sirve las mediciones ambientales de los sensores (sin datos personales).</li>
-    <li><strong>GitHub Pages / GitHub API</strong>: aloja la aplicación web y permite verificar si existe una versión nueva del APK Android.</li>
-    <li><strong>Telegram Bot API</strong> (solo si el usuario activa avisos en su nodo) y <strong>CDNs de respaldo</strong> (<code>jsdelivr</code>, <code>sheetjs</code>, <code>unpkg</code> solo cuando falta un recurso local o al actualizar firmware por USB).</li>
-  </ul>
+    <h2>4. Servicios de terceros</h2>
+    <ul>
+      <li><strong>Render:</strong> aloja el servidor proxy del asistente de IA y de telemetría.</li>
+      <li><strong>Google Gemini API:</strong> procesa las preguntas del chat de IA y el contexto de los sensores.</li>
+      <li><strong>ThingSpeak (MathWorks):</strong> almacena las mediciones ambientales de los sensores.</li>
+      <li><strong>GitHub Pages / GitHub API:</strong> aloja la app web y los paquetes de actualización.</li>
+      <li><strong>Telegram Bot API</strong> (solo si el usuario activa avisos en su nodo).</li>
+    </ul>
 
-  <h2>5. Control y eliminación de tus datos (Derechos ARCO)</h2>
-  <p>Al no existir cuentas ni bases de datos de usuarios, tienes control directo sobre tus datos locales: puedes eliminarlos por completo en cualquier momento desde <strong>Ajustes → Borrar todos mis datos locales</strong> dentro de la aplicación, o limpiando los datos del navegador/app Android.</p>
-  <p>Para ejercer derechos de Acceso, Rectificación, Cancelación u Oposición (ARCO) conforme a la LFPDPPP, puedes comunicarte a través de la coordinación académica del <strong>Instituto Tecnológico de Villahermosa</strong> (o al correo que se habilite en el apartado 1).</p>
+    <h2>5. Eliminación de datos y derechos ARCO</h2>
+    <p>Puedes eliminar todos tus datos locales en cualquier momento desde <strong>Ajustes → Opciones avanzadas → Borrar todos mis datos locales</strong>, o limpiando los datos de la app en tu dispositivo.</p>
+    <p>Para solicitudes relacionadas con derechos ARCO conforme a la LFPDPPP, puedes acudir a la coordinación académica del proyecto de residencia en el <strong>Instituto Tecnológico de Villahermosa</strong>.</p>
 
-  <h2>6. Menores de edad</h2>
-  <p>Esta herramienta está diseñada para monitoreo ambiental académico y consulta pública informativa sin captura de datos personales. Si es utilizada por menores de edad, se recomienda acompañamiento de un adulto o docente y abstenerse de ingresar información personal en el chat de IA.</p>
+    <h2>6. Menores de edad</h2>
+    <p>Herramienta de consulta ambiental académica sin captura de datos personales. Si es utilizada por menores de edad, se recomienda acompañamiento de un adulto o docente y evitar escribir información personal en el chat de IA.</p>
 
-  <div class="aviso-caja">
-    <strong>Nota:</strong> Este aviso constituye un documento base informativo y no sustituye asesoría jurídica formal. Los apartados marcados con <code>[REVISAR]</code> quedan sujetos a validación institucional.
-  </div>
-</main>
+    <div class="aviso-caja">
+      Documento informativo base del proyecto de residencia profesional en el Instituto Tecnológico de Villahermosa.
+    </div>
+  </main>
+</div>
 </body>
 </html>

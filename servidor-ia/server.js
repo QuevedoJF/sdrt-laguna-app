@@ -144,8 +144,9 @@ function crearServidor(opciones = {}) {
   const ORIGENES = (env.ORIGENES || "https://quevedojf.github.io,https://localhost,http://localhost,capacitor://localhost")
     .split(",").map((s) => s.trim()).filter(Boolean);
 
-  const POR_IP_MIN = Number(env.LIMITE_POR_IP_MIN) || 20;      // máx. 20 peticiones/minuto por IP
-  const POR_DIA_IA = Number(env.LIMITE_DIARIO) || 800;         // tope diario compartido para IA
+  const POR_IP_MIN_IA = Number(env.LIMITE_POR_IP_MIN) || 20;      // máx. 20 peticiones/minuto por IP en IA
+  const POR_IP_MIN_TS = Number(env.LIMITE_TS_POR_IP_MIN) || 120;  // máx. 120 peticiones/minuto por IP en telemetría
+  const POR_DIA_IA = Number(env.LIMITE_DIARIO) || 800;            // tope diario compartido para IA
   const MAX_CUERPO = 120 * 1024;
   const MAX_IPS_MEMORIA = 5000;
   const ALERTA_UMBRAL = Number(env.ALERTA_UMBRAL) || 5;
@@ -212,29 +213,33 @@ function crearServidor(opciones = {}) {
     }
   }
 
-  /* ---------------- Rate limiting (20 req/min por IP) ---------------- */
-  const porIp = new Map();
+  /* ---------------- Rate limiting (20 req/min IA · 120 req/min ThingSpeak) ---------------- */
+  const porIpIA = new Map();
+  const porIpTS = new Map();
   let dia = new Date().toISOString().slice(0, 10);
   let usadasHoyIA = 0;
 
   function permitirRateLimit(ip, esIA) {
     const ahora = Date.now();
     const hoy = new Date(ahora).toISOString().slice(0, 10);
-    if (hoy !== dia) { dia = hoy; usadasHoyIA = 0; porIp.clear(); }
+    if (hoy !== dia) { dia = hoy; usadasHoyIA = 0; porIpIA.clear(); porIpTS.clear(); }
     if (esIA && usadasHoyIA >= POR_DIA_IA) return "Se alcanzó el límite diario de consultas. Intente mañana.";
 
-    if (porIp.size > MAX_IPS_MEMORIA) {
-      for (const [k, arr] of porIp.entries()) {
+    const mapa = esIA ? porIpIA : porIpTS;
+    const limite = esIA ? POR_IP_MIN_IA : POR_IP_MIN_TS;
+
+    if (mapa.size > MAX_IPS_MEMORIA) {
+      for (const [k, arr] of mapa.entries()) {
         const vig = arr.filter((t) => ahora - t < 60e3);
-        if (vig.length) porIp.set(k, vig); else porIp.delete(k);
+        if (vig.length) mapa.set(k, vig); else mapa.delete(k);
       }
-      if (porIp.size > MAX_IPS_MEMORIA) porIp.clear();
+      if (mapa.size > MAX_IPS_MEMORIA) mapa.clear();
     }
 
-    const lista = (porIp.get(ip) || []).filter((t) => ahora - t < 60e3);
-    if (lista.length >= POR_IP_MIN) return "Demasiadas peticiones seguidas. Espere un minuto e intente de nuevo.";
+    const lista = (mapa.get(ip) || []).filter((t) => ahora - t < 60e3);
+    if (lista.length >= limite) return "Demasiadas peticiones seguidas. Espere un minuto e intente de nuevo.";
     lista.push(ahora);
-    porIp.set(ip, lista);
+    mapa.set(ip, lista);
     if (esIA) usadasHoyIA++;
     return null;
   }
