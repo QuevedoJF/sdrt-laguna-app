@@ -542,9 +542,11 @@
     setTimeout(() => { if (!document.querySelector("dialog[open]")) d.showModal(); }, 1200);
   }
 
-  // Solo en la app Android: ¿ya hay un .apk más nuevo publicado?
-  // build.json lo escribe GitHub Actions al compilar; el Release guarda "build: <sha>" del .apk publicado.
+  // Solo en la app Android: ¿ya hay una versión nueva publicada?
+  // Prioriza actualización web OTA (www-bundle.zip) en segundos sin instalador ni Play Protect;
+  // si el APK instalado es anterior al soporte OTA, usa instalarApk como respaldo una última vez.
   const APK_URL = "https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk";
+  const OTA_JSON_URL = "https://quevedojf.github.io/sdrt-laguna-app/ota.json";
   const RELEASE_API = "https://api.github.com/repos/QuevedoJF/sdrt-laguna-app/releases/tags/v2.3.0";
   const CLAVE_POSPUESTO = "sdrt2_actualizacion_pospuesta";
   async function revisarActualizacion() {
@@ -552,24 +554,44 @@
     try {
       const propio = await (await fetch("build.json", { cache: "no-store" })).json();
       if (!propio || !propio.sha) return;
-      const r = await fetch(RELEASE_API, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
-      if (!r.ok) return;
-      const rel = await r.json();
-      const m = /build:\s*([0-9a-f]{7,40})/i.exec(rel.body || "");
-      if (!m || m[1].startsWith(propio.sha.slice(0, 7)) || propio.sha.startsWith(m[1].slice(0, 7))) return;
+
+      let sha = null, ota = null;
+      try {
+        const ro = await fetch(`${OTA_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (ro.ok) {
+          const j = await ro.json();
+          if (j && j.sha && j.url) { sha = j.sha; ota = j; }
+        }
+      } catch (_) { /* fallback a Release API */ }
+
+      if (!sha) {
+        const r = await fetch(RELEASE_API, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+        if (!r.ok) return;
+        const rel = await r.json();
+        const m = /build:\s*([0-9a-f]{7,40})/i.exec(rel.body || "");
+        if (m) sha = m[1];
+      }
+
+      if (!sha || sha.startsWith(propio.sha.slice(0, 7)) || propio.sha.startsWith(sha.slice(0, 7))) return;
       const pospuesto = U.leer(CLAVE_POSPUESTO, null);
-      if (pospuesto && pospuesto.sha === m[1] && Date.now() - pospuesto.t < 24 * 3600e3) return;
-      mostrarBannerActualizacion(m[1]);
+      if (pospuesto && pospuesto.sha === sha && Date.now() - pospuesto.t < 24 * 3600e3) return;
+      await mostrarBannerActualizacion(sha, ota);
     } catch (e) { /* sin internet: se revisa la próxima vez */ }
   }
-  function mostrarBannerActualizacion(sha) {
+  async function mostrarBannerActualizacion(sha, ota) {
     if ($("#banner-act")) return;
     const cap = window.Capacitor;
     const tieneAct = !!(NATIVA && cap && cap.isPluginAvailable && cap.isPluginAvailable("Actualizador"));
     const Act = tieneAct ? ((cap.Plugins && cap.Plugins.Actualizador) || (cap.registerPlugin && cap.registerPlugin("Actualizador"))) : null;
-    const sub = h("span", {}, Act
-      ? "Toque Actualizar ahora: se descarga aquí mismo y se abre el instalador. Sus datos y ajustes se conservan."
-      : "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.");
+    let usaOta = false;
+    if (Act && ota && typeof Act.soportaOta === "function") {
+      try { const r = await Act.soportaOta(); usaOta = !!(r && r.ok); } catch (_) { usaOta = false; }
+    }
+    const sub = h("span", {}, usaOta
+      ? "Toque Actualizar ahora: se actualiza aquí mismo en segundos, sin salir de la app ni abrir instaladores. Sus datos se conservan."
+      : Act
+        ? "Toque Actualizar ahora: se descarga aquí mismo y se abre el instalador. Sus datos y ajustes se conservan."
+        : "Descárguela e instálela encima de esta: sus datos y ajustes se conservan.");
     let accion;
     if (Act) {
       const btn = h("button", { type: "button", class: "btn chico prim" }, "Actualizar ahora");
@@ -583,9 +605,14 @@
               if (ev && typeof ev.porcentaje === "number") btn.textContent = `Descargando ${ev.porcentaje}%…`;
             });
           }
-          await Act.instalarApk({ url: `${APK_URL}?v=${encodeURIComponent(sha)}` });
-          btn.textContent = "Abriendo instalador…";
-          setTimeout(() => { btn.disabled = false; btn.textContent = "Actualizar ahora"; }, 4000);
+          if (usaOta) {
+            await Act.aplicarOta({ url: `${ota.url}?v=${encodeURIComponent(sha)}`, sha, sha256: ota.sha256 || "" });
+            btn.textContent = "Aplicando…";
+          } else {
+            await Act.instalarApk({ url: `${APK_URL}?v=${encodeURIComponent(sha)}` });
+            btn.textContent = "Abriendo instalador…";
+            setTimeout(() => { btn.disabled = false; btn.textContent = "Actualizar ahora"; }, 4000);
+          }
         } catch (e) {
           sub.textContent = `No se pudo actualizar directo (${(e && e.message) || "error de red"}). Puede descargarla manualmente.`;
           btn.replaceWith(h("a", { class: "btn chico prim", href: APK_URL, download: "SDRT-Laguna-Ilusiones.apk", target: "_blank", rel: "noopener" }, "Descargar"));

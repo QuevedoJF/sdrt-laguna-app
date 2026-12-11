@@ -31,6 +31,13 @@ jobs:
         run: |
           npm run check
           npm test
+      - name: Generar paquete OTA (www-bundle.zip y ota.json)
+        run: |
+          printf '{"sha":"%s"}\n' "${{ github.sha }}" > www/build.json
+          rm -f www/www-bundle.zip www/ota.json
+          (cd www && zip -qr www-bundle.zip . -x "*.apk" "www-bundle.zip" "ota.json")
+          HASH=$(sha256sum www/www-bundle.zip | awk '{print $1}')
+          printf '{"sha":"%s","sha256":"%s","url":"https://quevedojf.github.io/sdrt-laguna-app/www-bundle.zip"}\n' "${{ github.sha }}" "$HASH" > www/ota.json
       - name: Incluir APK vigente para descarga directa (sin redirecciones)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
