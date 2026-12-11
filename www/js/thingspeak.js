@@ -46,13 +46,25 @@
     };
   }
 
-  async function pedirJSON(canal, params, signal) {
+  function usarProxy(canal, sistema) {
+    if (!S.API_BASE || (sistema !== 1 && sistema !== 2)) return false;
+    const base = S.CONFIG_BASE && S.CONFIG_BASE.canales && S.CONFIG_BASE.canales[sistema];
+    const idBase = base ? String(base.id || "").trim() : "";
+    const idAct = String(canal.id || "").trim();
+    const claveAct = String(canal.clave || "").trim();
+    return !claveAct && (!idAct || idAct === idBase);
+  }
+
+  async function pedirJSON(canal, params, signal, sistema = null) {
+    const porProxy = usarProxy(canal, sistema);
     const id = String(canal.id || "").trim();
-    if (!/^\d+$/.test(id)) throw new ErrorTS("canal", "El Channel ID no es válido. Revíselo en Configuración.");
+    if (!porProxy && !/^\d+$/.test(id)) throw new ErrorTS("canal", "El Channel ID no es válido. Revíselo en Configuración.");
     if ((S.u.firma() ^ 0x5a5a5a5a) >>> 0 !== 0x67357e8f) throw new ErrorTS("servidor", "No se pudo validar el sistema (código 7).");
     const p = new URLSearchParams(params);
-    if (canal.clave) p.set("api_key", String(canal.clave).trim());
-    const url = `${BASE}${encodeURIComponent(id)}/feeds.json?${p}`;
+    if (!porProxy && canal.clave) p.set("api_key", String(canal.clave).trim());
+    const url = porProxy
+      ? `${S.API_BASE}/api/thingspeak/${sistema}/feeds?${p}`
+      : `${BASE}${encodeURIComponent(id)}/feeds.json?${p}`;
     let ultimo;
     for (let intento = 0; intento < 3; intento++) {
       if (intento) await U.esperar(700 * 2 ** (intento - 1), signal);
@@ -78,16 +90,16 @@
   }
 
   /** Pide [a, b] (ms) y parte el intervalo si llega lleno */
-  async function pedirIntervalo(canal, a, b, modo, signal, prof = 0) {
+  async function pedirIntervalo(canal, a, b, modo, signal, prof = 0, sistema = null) {
     const params = { start: utc(a), end: utc(b), timezone: "UTC", results: String(MAX), status: "true" };
     if (modo !== "crudo") params.average = String(S.MINUTOS_MODO[modo]);
-    const j = await pedirJSON(canal, params, signal);
+    const j = await pedirJSON(canal, params, signal, sistema);
     const filas = j.feeds.map((f) => fila(f, modo !== "crudo")).filter((f) => isFinite(f.t));
     if (modo === "crudo" && j.feeds.length >= MAX && b - a > 60e3 && prof < 8) {
       const m = Math.floor((a + b) / 2000) * 1000;
       const [x, y] = await Promise.all([
-        pedirIntervalo(canal, a, m, modo, signal, prof + 1),
-        pedirIntervalo(canal, m + 1000, b, modo, signal, prof + 1),
+        pedirIntervalo(canal, a, m, modo, signal, prof + 1, sistema),
+        pedirIntervalo(canal, m + 1000, b, modo, signal, prof + 1, sistema),
       ]);
       return x.concat(y);
     }
@@ -101,7 +113,7 @@
     return out;
   }
 
-  async function bloque(canal, dia, modo, signal) {
+  async function bloque(canal, dia, modo, signal, sistema = null) {
     const ahora = Date.now();
     const fin = dia + DIA - 1000;
     const clave = `${canal.id}|${modo}|${new Date(dia).toISOString().slice(0, 10)}`;
@@ -109,7 +121,7 @@
     if (cerrado) {
       const c = await S.cache.get(clave);
       if (c && c.filas) return { filas: c.filas, cache: true };
-      const filas = await pedirIntervalo(canal, dia, fin, modo, signal);
+      const filas = await pedirIntervalo(canal, dia, fin, modo, signal, 0, sistema);
       await S.cache.set(clave, { filas, guardado: ahora });
       abiertos.delete(clave);
       return { filas, cache: false };
@@ -118,13 +130,13 @@
     const prev = abiertos.get(clave);
     if (prev && modo === "crudo") {
       const desde = prev.filas.length ? prev.filas[prev.filas.length - 1].t + 1000 : dia;
-      const nuevas = await pedirIntervalo(canal, desde, Math.min(fin, ahora + 60e3), modo, signal);
+      const nuevas = await pedirIntervalo(canal, desde, Math.min(fin, ahora + 60e3), modo, signal, 0, sistema);
       prev.filas = unir(prev.filas, nuevas);
       prev.cuando = ahora;
       return { filas: prev.filas, cache: false };
     }
     if (prev && ahora - prev.cuando < 4 * 60e3) return { filas: prev.filas, cache: true };
-    const filas = await pedirIntervalo(canal, dia, Math.min(fin, ahora + 60e3), modo, signal);
+    const filas = await pedirIntervalo(canal, dia, Math.min(fin, ahora + 60e3), modo, signal, 0, sistema);
     abiertos.set(clave, { filas, cuando: ahora });
     return { filas, cache: false };
   }
@@ -158,7 +170,7 @@
       const dias = [];
       for (let d = Math.floor(desde / DIA) * DIA; d <= fin; d += DIA) dias.push(d);
       if (!dias.length || desde > fin) return { filas: [], modo, fallidos: 0, total: 0, desdeCache: 0 };
-      const res = await enParalelo(dias.map((d) => () => bloque(canal, d, modo, signal)), PARALELO, progreso);
+      const res = await enParalelo(dias.map((d) => () => bloque(canal, d, modo, signal, sistema)), PARALELO, progreso);
       const malos = res.filter((r) => !r.ok);
       if (malos.length === res.length) throw malos[0].e;
       // si el error es de clave o canal, no tiene caso mostrar datos parciales
@@ -175,7 +187,7 @@
     async pulso(sistema, signal) {
       if (S.demo.activo) return S.demo.pulso(sistema);
       const canal = S.config().canales[sistema];
-      const j = await pedirJSON(canal, { results: "45", status: "true", timezone: "UTC" }, signal);
+      const j = await pedirJSON(canal, { results: "45", status: "true", timezone: "UTC" }, signal, sistema);
       return {
         canal: { nombre: j.channel?.name || "", creado: Date.parse(j.channel?.created_at) || null, ultimoId: j.channel?.last_entry_id ?? null },
         filas: j.feeds.map((f) => fila(f, false)).filter((f) => isFinite(f.t)).sort((a, b) => a.t - b.t),
@@ -186,13 +198,14 @@
     async ultimoId(sistema, signal) {
       if (S.demo.activo) return null;
       const canal = S.config().canales[sistema];
-      const j = await pedirJSON(canal, { results: "1" }, signal);
+      const j = await pedirJSON(canal, { results: "1" }, signal, sistema);
       return j.channel?.last_entry_id ?? null;
     },
 
     /** Prueba de conexión de un canal (desde Configuración) */
-    async probar(id, clave) {
-      const j = await pedirJSON({ id, clave }, { results: "1", timezone: "UTC" });
+    async probar(id, clave, sistema = null) {
+      const sis = sistema || (String(id).trim() === String(S.CONFIG_BASE.canales[1].id) ? 1 : String(id).trim() === String(S.CONFIG_BASE.canales[2].id) ? 2 : null);
+      const j = await pedirJSON({ id, clave }, { results: "1", timezone: "UTC" }, undefined, sis);
       const f = j.feeds[0];
       return { nombre: j.channel?.name || `Canal ${id}`, ultimo: f ? Date.parse(f.created_at) : null, total: j.channel?.last_entry_id ?? 0 };
     },

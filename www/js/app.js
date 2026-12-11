@@ -211,14 +211,18 @@
   const ETIQ_RANGO_CORTO = {};
   for (const g of S.RANGOS) for (const [k, t] of g.items) ETIQ_RANGO_CORTO[k] = t;
 
-  function cerrarPopovers(excepto = null) {
+  function cerrarPopovers(excepto = null, devolverFoco = false) {
     if (ayudaAbierta && ayudaAbierta.closest(".pop-panel")) cerrarAyuda();
-    for (const [panelId, btnId] of [["#pop-rangos", "#btn-rango"], ["#menu-exportar-lista", "#btn-exportar"]]) {
+    let disparador = null;
+    for (const [panelId, btnId] of [["#pop-rangos", "#btn-rango"], ["#menu-exportar-lista", "#btn-exportar"], ["#menu-herr", "#btn-herr"]]) {
       if (panelId === excepto) continue;
       const p = $(panelId), b = $(btnId);
+      const estabaAbierto = p && !p.classList.contains("oculto");
       if (p) p.classList.add("oculto");
       if (b) b.setAttribute("aria-expanded", "false");
+      if (estabaAbierto && devolverFoco && b) disparador = b;
     }
+    if (disparador) disparador.focus();
   }
   function alternarPopover(panelId, btnId) {
     const p = $(panelId), b = $(btnId);
@@ -957,8 +961,41 @@
       if (!e.target.closest(".pop-wrap") && !e.target.closest(".ayuda-burbuja")) cerrarPopovers();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      if (ayudaAbierta) { const b = ayudaAbierta; cerrarAyuda(); b.focus(); } else cerrarPopovers();
+      if (e.key === "Escape") {
+        if (ayudaAbierta) { const b = ayudaAbierta; cerrarAyuda(); b.focus(); }
+        else cerrarPopovers(null, true);
+        return;
+      }
+      // Navegación con flechas en tablist (WCAG / ARIA Authoring Practices)
+      const tab = e.target.closest && e.target.closest('[role="tab"]');
+      if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+        const list = tab.closest('[role="tablist"]');
+        if (list) {
+          const tabs = [...list.querySelectorAll('[role="tab"]:not([disabled]):not([hidden])')];
+          const idx = tabs.indexOf(tab);
+          if (idx >= 0 && tabs.length > 1) {
+            e.preventDefault();
+            const sig = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            tabs[sig].focus();
+            tabs[sig].click();
+          }
+        }
+        return;
+      }
+      // Navegación con flechas en menús desplegables
+      const item = e.target.closest && e.target.closest('[role="menuitem"]');
+      if (item && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+        const menu = item.closest('[role="menu"]');
+        if (menu) {
+          const items = [...menu.querySelectorAll('[role="menuitem"]:not([disabled]):not([hidden])')];
+          const idx = items.indexOf(item);
+          if (idx >= 0 && items.length > 1) {
+            e.preventDefault();
+            const sig = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (idx + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+            items[sig].focus();
+          }
+        }
+      }
     });
     window.addEventListener("resize", cerrarAyuda);
 
@@ -1024,6 +1061,16 @@
       $("#cache-info").textContent = "Caché local vacía.";
       toast("Caché vaciada");
     });
+    const btnBorrarTodo = $("#btn-borrar-todo");
+    if (btnBorrarTodo) {
+      btnBorrarTodo.addEventListener("click", async () => {
+        if (!window.confirm("¿Seguro que desea borrar todos los datos locales (caché, notas, calibraciones, historial del chat y preferencias)? Esta acción no se puede deshacer.")) return;
+        if (typeof S.borrarDatosLocales === "function") await S.borrarDatosLocales();
+        S.ts.olvidarAbiertos();
+        toast("Todos los datos locales fueron borrados. Recargando…");
+        setTimeout(() => location.reload(), 900);
+      });
+    }
 
     document.addEventListener("visibilitychange", () => { if (!document.hidden && E.enVivo) tic(); });
     window.addEventListener("online", () => { toast("Conexión recuperada: actualizando…"); pintarAvisos(); cargar({ silencioso: true }); tic(); });

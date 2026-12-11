@@ -341,9 +341,41 @@
     $("#ch-medido").value = ""; $("#ch-nota").value = "";
   }
   function exportarRegistros() { U.descargar(U.nombreArchivo("SDRT_calibraciones") + ".json", JSON.stringify({ tipo: "sdrt-calibraciones", version: 1, registros: T.registros() }, null, 2), "application/json"); }
+  const MAX_JSON_BYTES = 2 * 1024 * 1024;
   function importarRegistros(f) {
+    if (!f || !/\.json$/i.test(f.name || "")) {
+      $("#ch-msg").textContent = "Seleccione un archivo con extensión .json.";
+      return;
+    }
+    if (f.size > MAX_JSON_BYTES) {
+      $("#ch-msg").textContent = "El archivo supera el límite permitido (2 MB).";
+      return;
+    }
     const r = new FileReader();
-    r.onload = () => { try { const j = JSON.parse(r.result); const act = T.registros(), ids = new Set(act.map((x) => x.id)); const nuevos = (j.registros || []).filter((x) => x && x.id && !ids.has(x.id) && isFinite(x.t)); guardarRegistros(act.concat(nuevos)); $("#ch-msg").textContent = `Se agregaron ${nuevos.length} registros.`; } catch (e) { $("#ch-msg").textContent = "El archivo no es un respaldo válido."; } };
+    r.onload = () => {
+      try {
+        const j = JSON.parse(String(r.result || ""));
+        if (!j || typeof j !== "object" || !Array.isArray(j.registros)) throw new Error("formato");
+        const act = T.registros(), ids = new Set(act.map((x) => x.id));
+        const nuevos = j.registros.slice(0, 2000)
+          .filter((x) => x && typeof x === "object" && typeof x.id === "string" && x.id.trim() && !ids.has(x.id) && isFinite(Number(x.t)))
+          .map((x) => ({
+            id: x.id.slice(0, 40),
+            t: Number(x.t),
+            s: [1, 2].includes(Number(x.s)) ? Number(x.s) : 1,
+            var: ["ce", "ph"].includes(x.var) ? x.var : "ce",
+            tipo: x.tipo === "cal" ? "cal" : "ver",
+            patron: isFinite(Number(x.patron)) ? Number(x.patron) : undefined,
+            medido: isFinite(Number(x.medido)) ? Number(x.medido) : undefined,
+            err: isFinite(Number(x.err)) ? Number(x.err) : undefined,
+            m: isFinite(Number(x.m)) ? Number(x.m) : undefined,
+            b: isFinite(Number(x.b)) ? Number(x.b) : undefined,
+            nota: typeof x.nota === "string" ? x.nota.replace(/[\u0000-\u001F\u200B-\u200F\u202A-\u202E]/g, "").trim().slice(0, 200) : "",
+          }));
+        guardarRegistros(act.concat(nuevos));
+        $("#ch-msg").textContent = `Se agregaron ${nuevos.length} registros.`;
+      } catch (e) { $("#ch-msg").textContent = "El archivo no es un respaldo válido."; }
+    };
     r.readAsText(f);
   }
 

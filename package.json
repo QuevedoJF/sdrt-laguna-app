@@ -4,11 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "node -e \"const fs=require('fs'),cp=require('child_process');for(const f of ['servidor-ia/server.js','nativo/alertas-fondo.js',...fs.readdirSync('www/js').filter(x=>x.endsWith('.js')).map(x=>'www/js/'+x)])cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});\"",
+    "test": "node --test test/frontend.test.js servidor-ia/test/server.test.js",
+    "test:coverage": "node --test --experimental-test-coverage test/frontend.test.js servidor-ia/test/server.test.js"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Instituto Tecnológico de Villahermosa",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^9.1.1",

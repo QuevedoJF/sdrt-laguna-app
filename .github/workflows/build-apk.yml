@@ -28,9 +28,11 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Instalar dependencias y sincronizar Capacitor
+      - name: Instalar dependencias, validar pruebas y sincronizar Capacitor
         run: |
           npm ci
+          npm run check
+          npm test
           printf '{"sha":"%s"}\n' "${{ github.sha }}" > www/build.json
           npx cap sync android
 

@@ -7,10 +7,11 @@
    No hay DOM ni localStorage: el estado se guarda en CapacitorKV.
    ========================================================================= */
 
-// Canales por defecto (los mismos de js/config.js). La app los actualiza con el evento "configurar".
+var API_BASE = "https://sdrt-asistente-laguna.onrender.com";
+// Canales por defecto (sin claves en el frontend: las claves viven en servidor-ia).
 var CANALES_BASE = {
-  1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "USCN5VAXYV4HT3RO" },
-  2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "6TKRPOF55DXXIC8E" },
+  1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "" },
+  2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "" },
 };
 var ESTADOS = { 0: "Normal", 1: "Alerta", 2: "Crítico" };
 var SIN_DATOS_MS = 10 * 60e3;   // "sin datos" si la última lectura tiene más de 10 min
@@ -53,9 +54,14 @@ addEventListener("revisar", async function (resolve, reject) {
 
     for (var s = 1; s <= 2; s++) {
       var c = canales[s] || CANALES_BASE[s];
-      if (!c || !String(c.id || "").trim()) continue;
-      var url = "https://api.thingspeak.com/channels/" + encodeURIComponent(String(c.id).trim()) +
-        "/feeds/last.json?status=true" + (c.clave ? "&api_key=" + encodeURIComponent(String(c.clave).trim()) : "");
+      var id = String((c && c.id) || "").trim();
+      var clave = String((c && c.clave) || "").trim();
+      var usarProxy = !clave && (!id || id === CANALES_BASE[s].id);
+      if (!usarProxy && !id) continue;
+      var url = usarProxy
+        ? API_BASE + "/api/thingspeak/" + s + "/last?status=true"
+        : "https://api.thingspeak.com/channels/" + encodeURIComponent(id) +
+          "/feeds/last.json?status=true" + (clave ? "&api_key=" + encodeURIComponent(clave) : "");
       var u;
       try {
         var r = await fetch(url);

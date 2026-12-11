@@ -23,6 +23,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Configurar Node.js y ejecutar pruebas
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Verificar sintaxis y pruebas automatizadas
+        run: |
+          npm run check
+          npm test
       - name: Incluir APK vigente para descarga directa (sin redirecciones)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

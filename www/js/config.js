@@ -5,10 +5,11 @@ window.SDRT = window.SDRT || {};
 (function (S) {
   "use strict";
 
-  S.VERSION = "2.5.0";
-  /* Servidor del asistente de IA (carpeta servidor-ia/ del repositorio, publicado en Render).
-     Guarda la clave de Gemini: nunca va dentro de la página ni de la app. */
-  S.ASISTENTE_URL = "https://sdrt-asistente-laguna.onrender.com/api/chat";
+  S.VERSION = "2.6.0";
+  /* Servidor del proyecto (carpeta servidor-ia/, publicado gratis en Render).
+     Resguarda la clave de Gemini y las Read API Keys de ThingSpeak: nunca van en el frontend. */
+  S.API_BASE = "https://sdrt-asistente-laguna.onrender.com";
+  S.ASISTENTE_URL = `${S.API_BASE}/api/chat`;
   S.PROYECTO = "Laguna de las Ilusiones";
   S.TITULO = "Sistema de monitoreo de calidad del agua";
 
@@ -20,8 +21,8 @@ window.SDRT = window.SDRT || {};
      Solo los canales (ID/API Key/nombre) se personalizan en localStorage. */
   S.CONFIG_BASE = {
     canales: {
-      1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "USCN5VAXYV4HT3RO" },
-      2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "6TKRPOF55DXXIC8E" },
+      1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "" },
+      2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "" },
     },
     intervaloS: 16,     // el ESP32 envía cada 16 s (ThingSpeak gratis: mínimo 15 s)
     huecoS: 60,         // interrupción si no llega nada en 60 s

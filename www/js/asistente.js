@@ -382,7 +382,7 @@
     cont.scrollTop = cont.scrollHeight;
     const b = $("#ia-enviar"); if (b) b.disabled = ocupado;
     const borrar = $("#ia-borrar"); if (borrar) borrar.hidden = !mensajes.length;
-    const nota = $("#ia-nota"); if (nota) nota.hidden = mensajes.length > 0;
+    // El aviso de IA (#ia-nota) permanece visible durante toda la conversación por cumplimiento legal
   }
   const avisoEstado = (t) => { const el = $("#ia-estado"); if (el) el.textContent = t; };
 

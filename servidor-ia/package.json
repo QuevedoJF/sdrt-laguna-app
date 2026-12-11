@@ -5,5 +5,10 @@
   "main": "server.js",
   "private": true,
   "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js" }
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js",
+    "test": "node --test test/server.test.js",
+    "test:coverage": "node --test --experimental-test-coverage test/server.test.js"
+  }
 }

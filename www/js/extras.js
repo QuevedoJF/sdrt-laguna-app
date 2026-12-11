@@ -106,14 +106,29 @@
   function exportarNotas() {
     U.descargar(U.nombreArchivo("SDRT_notas") + ".json", JSON.stringify({ tipo: "sdrt-notas", version: 1, notas: X.notas() }, null, 2), "application/json");
   }
+  const MAX_JSON_BYTES = 2 * 1024 * 1024;
   function importarNotas(archivo) {
+    if (!archivo || !/\.json$/i.test(archivo.name || "")) {
+      $("#nota-msg").textContent = "Seleccione un archivo con extensión .json.";
+      return;
+    }
+    if (archivo.size > MAX_JSON_BYTES) {
+      $("#nota-msg").textContent = "El archivo supera el límite permitido (2 MB).";
+      return;
+    }
     const r = new FileReader();
     r.onload = () => {
       try {
-        const j = JSON.parse(r.result);
-        const nuevas = (j.notas || []).filter((n) => isFinite(n.t) && typeof n.texto === "string");
+        const j = JSON.parse(String(r.result || ""));
+        if (!j || typeof j !== "object" || !Array.isArray(j.notas)) throw new Error("formato");
+        const nuevas = j.notas.slice(0, 2000).filter((n) => n && typeof n === "object" && isFinite(Number(n.t)) && typeof n.texto === "string" && n.texto.trim().length > 0);
         const actuales = X.notas(), ids = new Set(actuales.map((n) => n.id));
-        const sumar = nuevas.filter((n) => !ids.has(n.id)).map((n) => ({ id: n.id || Date.now().toString(36), t: n.t, s: Number(n.s) || 0, texto: n.texto.slice(0, 500) }));
+        const sumar = nuevas.filter((n) => !ids.has(String(n.id || ""))).map((n, idx) => ({
+          id: typeof n.id === "string" && n.id.trim() ? n.id.slice(0, 40) : `${Date.now().toString(36)}_${idx}`,
+          t: Number(n.t),
+          s: [0, 1, 2].includes(Number(n.s)) ? Number(n.s) : 0,
+          texto: n.texto.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u202A-\u202E]/g, "").trim().slice(0, 500),
+        })).filter((n) => n.texto);
         guardarNotas(actuales.concat(sumar));
         $("#nota-msg").textContent = `Se agregaron ${sumar.length} notas.`;
       } catch (e) { $("#nota-msg").textContent = "El archivo no es un respaldo de notas válido."; }
@@ -442,10 +457,17 @@
     const cont = $("#ayuda-acerca");
     if (!cont) return;
     const A = U.autoria();
+    const L = S.LEGAL || {};
     cont.replaceChildren(
       h("p", {}, h("b", {}, `${S.TITULO}`), ` · versión ${S.VERSION}`),
       h("p", {}, `${A.proyecto} (${A.anio}).`),
+      h("p", {}, h("b", {}, "Institución responsable: "), L.responsable || "Instituto Tecnológico de Villahermosa", "."),
       h("p", {}, h("b", {}, "Desarrollado por: "), [...A.autores, ...(S.COLABORADORES || [])].join(", "), "."),
+      h("p", { class: "nota" }, L.deslindeTecnico || "Uso académico e informativo; no sustituye dictámenes oficiales."),
+      h("p", {},
+        h("a", { href: "privacidad.html" }, "Aviso de privacidad"), " · ",
+        h("a", { href: "terminos.html" }, "Términos de uso"), " · ",
+        h("span", {}, "Licencia MIT")),
       h("h3", {}, "Historial de versiones"),
       h("table", { class: "tabla" }, h("thead", {}, h("tr", {}, h("th", {}, "Versión"), h("th", {}, "Fecha"), h("th", {}, "Cambios"))),
         h("tbody", {}, ...X.CAMBIOS.map(([v, f, t]) => h("tr", {}, h("td", { class: "num" }, v), h("td", {}, f), h("td", {}, t))))));
