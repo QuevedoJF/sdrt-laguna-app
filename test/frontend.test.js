@@ -68,7 +68,7 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(!runner.includes("6TKRPOF55DXXIC8E"));
   });
 
-  it("TC-F-02: existen privacidad.html, terminos.html, CSP y aviso permanente de IA en index.html", () => {
+  it("TC-F-02: existen privacidad.html, terminos.html, CSP y aviso de IA en index.html", () => {
     // Given: archivos HTML de la app web/móvil
     const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
     const privHtml = fs.readFileSync(path.join(RAIZ_WEB, "privacidad.html"), "utf8");
@@ -80,7 +80,7 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.match(indexHtml, /href="terminos\.html"/);
     assert.match(indexHtml, /Instituto Tecnológico de Villahermosa/);
     assert.match(indexHtml, /Google Gemini vía servidor Render/);
-    assert.ok(!asistJs.includes("nota.hidden = mensajes.length > 0"));
+    assert.ok(asistJs.includes("nota.hidden = mensajes.length > 0"));
     assert.match(privHtml, /Instituto Tecnológico de Villahermosa/);
     assert.match(termHtml, /Deslinde de responsabilidad/);
   });

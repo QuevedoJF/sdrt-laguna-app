@@ -12,8 +12,9 @@
   const U = S.u, h = U.h;
   const $ = (q) => document.querySelector(q);
   const URL_IA = () => S.ASISTENTE_URL || "";
-  const DIAS_HISTORIAL = 60;
+  const DIAS_HISTORIAL = 14;
   const CLAVE_CHAT = "sdrt2_chat_ia";
+  const NECESITA_HISTORIAL = /\b(semana|semanas|mes|meses|d[ií]a|d[ií]as|hist[oó]ric|cambiado|tendencia|evoluci[oó]n|compar|sensor|sensores|nodo|lectura|lecturas|ph|conductividad|ce\b|nivel|turbidez|alerta|alertas)\b/i;
   const SUGERENCIAS = [
     "¿Cómo está el agua ahora comparada con lo que dicen los estudios?",
     "¿Qué ha cambiado en las últimas semanas según los sensores?",
@@ -74,23 +75,31 @@
   }
   async function historialLargo(avisar) {
     if (historialCache && Date.now() - historialCache.t < 30 * 60e3) return historialCache.datos;
-    avisar("Preparando el historial de los últimos " + DIAS_HISTORIAL + " días…");
+    avisar("Consultando historial reciente…");
     const fin = Date.now(), inicio = fin - DIAS_HISTORIAL * 864e5, datos = {};
-    for (const s of [1, 2]) {
-      const c = S.config().canales[s];
-      if (!S.demo.activo && !String(c.id || "").trim()) continue;
-      try {
-        const r = await S.ts.obtener(s, inicio, fin, "p60");   // promedios por hora (se guardan en caché)
-        datos[s] = resumenDiario(r.filas);
-      } catch (e) { datos[s] = { error: "No se pudo descargar el historial: " + (e.message || e) }; }
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+    try {
+      await Promise.all([1, 2].map(async (s) => {
+        const c = S.config().canales[s];
+        if (!S.demo.activo && !String(c.id || "").trim()) return;
+        try {
+          const r = await S.ts.obtener(s, inicio, fin, "p60", { signal: ctrl ? ctrl.signal : undefined });
+          datos[s] = resumenDiario(r.filas);
+        } catch (e) { /* si tarda o falla, respondemos con los datos ya cargados en pantalla */ }
+      }));
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    historialCache = { t: Date.now(), datos };
+    if (Object.keys(datos).length) historialCache = { t: Date.now(), datos };
     return datos;
   }
-  async function contextoSensores(avisar) {
+  async function contextoSensores(avisar, pregunta = "") {
     const E = (S.app && S.app.estado) || {};
     const c = S.config();
-    const largo = await historialLargo(avisar);
+    const largo = NECESITA_HISTORIAL.test(pregunta)
+      ? await historialLargo(avisar)
+      : (historialCache && Date.now() - historialCache.t < 30 * 60e3 ? historialCache.datos : {});
     const sistemas = {};
     for (const s of [1, 2]) {
       const canal = c.canales[s] || {};
@@ -382,7 +391,7 @@
     cont.scrollTop = cont.scrollHeight;
     const b = $("#ia-enviar"); if (b) b.disabled = ocupado;
     const borrar = $("#ia-borrar"); if (borrar) borrar.hidden = !mensajes.length;
-    // El aviso de IA (#ia-nota) permanece visible durante toda la conversación por cumplimiento legal
+    const nota = $("#ia-nota"); if (nota) nota.hidden = mensajes.length > 0;
   }
   const avisoEstado = (t) => { const el = $("#ia-estado"); if (el) el.textContent = t; };
 
@@ -396,7 +405,7 @@
     const entrada = $("#ia-texto"); if (entrada) entrada.value = "";
     let lento = null;
     try {
-      const sensores = await contextoSensores(avisoEstado);
+      const sensores = await contextoSensores(avisoEstado, texto);
       avisoEstado("Pensando…");
       // Render (plan gratuito) duerme el servidor tras 15 min sin uso: despertarlo tarda ~1 min
       lento = setTimeout(() => avisoEstado("Despertando el servidor del asistente (puede tardar hasta un minuto la primera vez)…"), 6000);
