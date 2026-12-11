@@ -430,11 +430,12 @@
           decimation: { enabled: false },
           zoom: def.sincronizar === false ? undefined : {
             limits: { x: { min: def.x0, max: def.x1, minRange: 60e3 } },
-            pan: { enabled: opciones.modoZoom === "pan", mode: "x", onPanComplete: ({ chart: c }) => alterarRango(c) },
+            // En celular se desactiva el paneo con un dedo para no bloquear el scroll vertical de la página
+            pan: { enabled: !window.SDRT_MOVIL && opciones.modoZoom === "pan", mode: "x", onPanComplete: ({ chart: c }) => alterarRango(c) },
             zoom: {
               wheel: { enabled: true, modifierKey: "ctrl" },
               pinch: { enabled: true },
-              drag: { enabled: opciones.modoZoom === "caja", backgroundColor: "rgba(42,120,214,.12)", borderColor: pal.serie, borderWidth: 1 },
+              drag: { enabled: !window.SDRT_MOVIL && opciones.modoZoom === "caja", backgroundColor: "rgba(42,120,214,.12)", borderColor: pal.serie, borderWidth: 1 },
               mode: "x",
               onZoomComplete: ({ chart: c }) => alterarRango(c),
             },

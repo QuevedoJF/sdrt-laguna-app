@@ -625,11 +625,11 @@ main {
 /* Tablas */
 .tarjeta-tabla { padding: 0; overflow: hidden; }
 .tarjeta-tabla .tabla-scroll { border: 0; border-radius: 0; box-shadow: none; }
-.tabla-scroll { overflow: auto; max-height: 460px; border: 1px solid var(--filete); border-radius: var(--radio); background-color: var(--papel); box-shadow: var(--sombra-card); -webkit-overflow-scrolling: touch; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tabla-scroll { overflow: auto; max-height: 460px; border: 1px solid var(--filete); border-radius: var(--radio); background-color: var(--papel); box-shadow: var(--sombra-card); -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
 th, td { text-align: right; padding: 9px 11px; border-bottom: 1px solid var(--rejilla); white-space: nowrap; }
 th.izq, td.izq { text-align: left; }
-th { position: sticky; top: 0; background-color: var(--papel-2); color: var(--tinta-2); font-weight: 600; z-index: 1; font-size: 12px; }
+th { position: sticky; top: 0; background-color: var(--papel-2); color: var(--tinta-2); font-weight: 600; z-index: 2; font-size: 12px; }
 tbody tr:hover { background-color: var(--papel-2); }
 th .orden { background: transparent; border: 0; padding: 0; font-weight: 600; color: inherit; display: inline-flex; gap: 5px; align-items: center; }
 th .orden.activo { color: var(--tinta); }
@@ -1072,9 +1072,13 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
   .tabla-stats.con-sis td.td-var { grid-column: 2 / -1; }
   .tarjeta-tabla .tabla-scroll { max-height: none; }
 
-  /* Historial y resumen diario: la primera columna (fecha) queda fija al desplazar */
-  .tabla-scroll table th:first-child, .tabla-scroll table td:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--papel); box-shadow: 1px 0 0 var(--rejilla); }
-  .tabla-scroll .tabla-stats td:first-child { position: static; box-shadow: none; background: none; }
+  /* Historial y resumen diario en celular: scroll horizontal limpio sin columnas encimadas */
+  .tabla-scroll table { min-width: max-content; }
+  .tabla-scroll .tabla-stats { min-width: 100%; }
+  .tabla-scroll table th:first-child, .tabla-scroll table td:first-child { position: static; box-shadow: none; }
+  .tabla-scroll table th { position: sticky; top: 0; z-index: 2; background-color: var(--papel-2); }
+  /* Permitir siempre scroll vertical fluido al deslizar el dedo sobre cualquier gráfica */
+  .graf-caja canvas, .lienzo canvas, .lienzo-ch canvas, .ia-grafica canvas { touch-action: pan-y !important; }
 
   /* Diálogos respetando barra de estado (EdgeToEdge/notch) y barra inferior */
   dialog, dialog.dlg-medio, dialog.dlg-ancho {
