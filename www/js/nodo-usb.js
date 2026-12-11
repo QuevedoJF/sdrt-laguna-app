@@ -374,7 +374,81 @@
     } finally { b.disabled = false; setTimeout(() => { barra.hidden = true; }, 3000); }
   }
 
+  /* ======================= Actualizar el programa sin cable (WiFi / OTA) ======================= */
+  const RED_NODO_OTA = { 1: "SDRT-1-Conductividad", 2: "SDRT-2-Multisensor" };
+  const otaMsg = (t, tipo = "") => { const el = $("ota-msg"); if (!el) return; el.textContent = t; el.className = "resultado " + tipo; };
+  function pintarOtaWifi() {
+    const sel = $("ota-sis");
+    if (!sel) return;
+    const sis = Number(sel.value) === 2 ? 2 : 1;
+    const red = RED_NODO_OTA[sis];
+    if ($("ota-red-nombre")) $("ota-red-nombre").textContent = red;
+    if ($("ota-red-paso")) $("ota-red-paso").textContent = red;
+    const f = window.SDRT_FIRMWARE_INFO && window.SDRT_FIRMWARE_INFO[sis];
+    const info = $("ota-info");
+    if (info) {
+      if (f) {
+        const kb = Math.round((f.bytes || 0) / 1024);
+        info.textContent = `Versión disponible para Sistema ${sis}: compilada el ${f.compilado} (${kb.toLocaleString("es-MX")} KB).`;
+      } else {
+        info.textContent = "Esta copia no incluye todavía el binario compilado (ejecute generar_firmware_web.py).";
+      }
+    }
+    const bDesc = $("ota-descargar");
+    if (bDesc) bDesc.disabled = !(f && f.archivo);
+  }
+  async function descargarBinOta() {
+    const sel = $("ota-sis");
+    const sis = sel && Number(sel.value) === 2 ? 2 : 1;
+    const f = window.SDRT_FIRMWARE_INFO && window.SDRT_FIRMWARE_INFO[sis];
+    if (!f || !f.archivo) { otaMsg("No hay archivo .bin disponible para este sistema.", "mal"); return; }
+    const b = $("ota-descargar");
+    if (b) b.disabled = true;
+    otaMsg(`Preparando firmware del Sistema ${sis}…`);
+    try {
+      const v = (f.compilado || "").replace(/\D/g, "");
+      const res = await fetch(`firmware/${f.archivo}?v=${v}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const nombre = `SDRT-Sistema${sis}.bin`;
+      if (U && typeof U.guardarNativo === "function") {
+        await U.guardarNativo(nombre, blob);
+        otaMsg(`Archivo ${nombre} listo. Guárdelo en su celular, conéctese a ${RED_NODO_OTA[sis]} y súbalo en 192.168.4.1.`, "ok");
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = nombre;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        otaMsg(`Descargado ${nombre}. Conéctese a ${RED_NODO_OTA[sis]}, abra 192.168.4.1 y súbalo en "Actualizar programa".`, "ok");
+      }
+    } catch (e) {
+      otaMsg(`No se pudo descargar el archivo .bin: ${e.message || e}`, "mal");
+    } finally {
+      if (b) b.disabled = false;
+    }
+  }
+  function iniciarOtaWifi() {
+    const sel = $("ota-sis");
+    if (!sel) return;
+    sel.addEventListener("change", () => { otaMsg(""); pintarOtaWifi(); });
+    const bDesc = $("ota-descargar");
+    if (bDesc) bDesc.addEventListener("click", descargarBinOta);
+    const dlg = $("dlg-config");
+    if (dlg) {
+      // Al abrir Ajustes, preseleccionar el sistema que el usuario está viendo
+      const btnCfg = $("btn-config");
+      if (btnCfg) btnCfg.addEventListener("click", () => {
+        const v = S.app && S.app.estado && S.app.estado.vista;
+        if (v === "1" || v === "2") sel.value = v;
+        pintarOtaWifi();
+      });
+    }
+    pintarOtaWifi();
+  }
+
   function iniciar() {
+    iniciarOtaWifi();
     if (!$("usb-conectar")) return;
     $("usb-conectar").addEventListener("click", conectar);
     $("usb-buscar").addEventListener("click", buscarRedes);

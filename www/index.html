@@ -302,6 +302,30 @@
         <label class="check"><input type="radio" name="cfg-tema" value="oscuro"> Oscuro</label>
       </div>
     </fieldset>
+    <fieldset class="ota-nodo" id="sec-ota-wifi">
+      <legend>Actualizar el programa del nodo sin cable (WiFi / OTA)</legend>
+      <p class="nota">Actualice el ESP32 desde la computadora o desde la app móvil <b>sin cable USB</b>. Las redes WiFi, los avisos de Telegram y la calibración guardados <b>no se borran</b>.</p>
+      <div class="fila-campos">
+        <label class="campo">Circuito a actualizar
+          <select id="ota-sis">
+            <option value="1">Sistema 1 · Conductividad (residentes)</option>
+            <option value="2">Sistema 2 · Multisensor (asesor)</option>
+          </select>
+        </label>
+        <div class="campo"><span>Red WiFi del nodo</span><b id="ota-red-nombre">SDRT-1-Conductividad</b></div>
+      </div>
+      <p class="nota" id="ota-info"></p>
+      <ol class="pasos">
+        <li><b>Con internet en el nodo (recomendado):</b> conéctese a la red WiFi del nodo (<b id="ota-red-paso">SDRT-1-Conductividad</b>), toque <b>Abrir portal OTA (192.168.4.1)</b>, escriba la contraseña OTA y presione <b>Buscar e instalar desde internet</b>.</li>
+        <li><b>Sin internet en el nodo:</b> toque <b>Descargar firmware (.bin)</b>, luego conéctese a la red del nodo, abra <b>192.168.4.1</b> y súbalo en <b>Instalar archivo .bin por WiFi</b>.</li>
+      </ol>
+      <div class="acciones">
+        <button class="btn chico prim" type="button" id="ota-descargar">Descargar firmware (.bin)</button>
+        <a class="btn chico" id="ota-abrir" href="http://192.168.4.1/#ota" target="_blank" rel="noopener">Abrir portal OTA (192.168.4.1)</a>
+      </div>
+      <span class="resultado" id="ota-msg" role="status"></span>
+    </fieldset>
+
     <fieldset class="usb-nodo">
       <legend><span class="solo-pc">El nodo por cable USB: internet, avisos, calibración y actualización</span><span class="solo-movil">Configurar el nodo (WiFi, Telegram y limpieza)</span></legend>
       <p class="nota solo-pc">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
@@ -473,7 +497,7 @@
 <script src="js/tablas.js?v=14.0"></script>
 <script src="js/exportar.js?v=14.0"></script>
 <script src="js/informe.js?v=14.1"></script>
-<script src="firmware/info.js?v=14.0"></script>
+<script src="firmware/info.js?v=14.1"></script>
 <script src="js/extras.js?v=14.2"></script>
 <script src="js/calculadora.js?v=14.0"></script>
 <script src="js/herramientas.js?v=14.1"></script>
@@ -481,7 +505,7 @@
 <script src="js/movil.js?v=14.1"></script>
 <script src="js/asistente.js?v=14.2"></script>
 <script src="js/app.js?v=14.2"></script>
-<script src="js/nodo-usb.js?v=14.0"></script>
+<script src="js/nodo-usb.js?v=14.1"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -545,6 +569,7 @@
         <ol>
           <li><b>Internet rápido:</b> cree en su celular un hotspot llamado <b>SDRT-Internet</b> con contraseña <b>lagunasdrt</b> (banda 2.4 GHz). El nodo se conecta solo.</li>
           <li><b>Otra red WiFi, Telegram o limpieza:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi) para abrir la página del nodo. Los pasos completos están en Herramientas → <b>Conectar el nodo a internet</b>.</li>
+          <li><b>Actualizar programa sin cable (WiFi / OTA):</b> abra <b>Ajustes</b> (engrane) → <b>Actualizar el programa del nodo sin cable</b>. Puede actualizar desde internet con un toque o descargar el archivo <code>.bin</code> y subirlo en <b>192.168.4.1</b>.</li>
         </ol>
         <h3>Tema y avisos</h3>
         <p>En <b>Ajustes</b> (engrane) puede cambiar entre tema <b>Automático</b>, <b>Claro</b> u <b>Oscuro</b>, y activar las notificaciones en este dispositivo.</p>
@@ -579,9 +604,8 @@
         </ol>
         <h3>Configurar el nodo</h3>
         <ol>
-          <li><b>Desde el celular:</b> escanee el código QR de la etiqueta del nodo (o conéctese a su red WiFi). En la página del nodo se elige el WiFi, se activan los avisos de Telegram y se registra la limpieza.</li>
-          <li><b>Desde la computadora:</b> conecte el circuito con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b>. Por USB también se actualiza el programa del nodo.</li>
-          <li>Ahí se elige la red WiFi o el hotspot (se guardan hasta 6), se activan los <b>avisos al celular</b>, se <b>calibran</b> los sensores con soluciones patrón y se <b>actualiza</b> el programa del nodo.</li>
+          <li><b>Desde el celular o sin cable (WiFi / OTA):</b> abra <b>Ajustes</b> → <b>Actualizar el programa del nodo sin cable</b>, o conéctese a la red WiFi del nodo (<b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>) y entre a <b>192.168.4.1</b> para configurar WiFi, Telegram, limpieza y actualizar el firmware sin cable.</li>
+          <li><b>Desde la computadora por USB:</b> conecte el circuito con el cable USB y abra <b>Ajustes</b> (engrane) → <b>El nodo por cable USB</b> para elegir WiFi, activar Telegram, calibrar sensores o actualizar por cable.</li>
         </ol>
         <h3>Proyectar en clase</h3>
         <p>Presione el botón de <b>pantalla completa</b> (cuatro esquinas): toda la página ocupa la pantalla. Ahí aparece el botón <b>Solo valores</b>, que muestra únicamente los valores y el semáforo en letra muy grande. Para salir presione el mismo botón o <b>Esc</b>.</p>

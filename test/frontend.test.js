@@ -133,4 +133,26 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(rTinta3 >= 4.5, `Contraste --tinta-3 insuficiente: ${rTinta3}`);
     assert.ok(rInsignia >= 4.5, `Contraste .insignia insuficiente: ${rInsignia}`);
   });
+
+  it("TC-F-06: actualización OTA sin cable presente en web y app con binarios firmados", () => {
+    // Given: index.html, nodo-usb.js y carpeta firmware/ sincronizados en www
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+    const nodoJs = fs.readFileSync(path.join(RAIZ_WEB, "js/nodo-usb.js"), "utf8");
+    const infoJson = JSON.parse(fs.readFileSync(path.join(RAIZ_WEB, "firmware/info.json"), "utf8"));
+    const bin1 = fs.readFileSync(path.join(RAIZ_WEB, "firmware/sistema1.bin"));
+    const bin2 = fs.readFileSync(path.join(RAIZ_WEB, "firmware/sistema2.bin"));
+    // When / Then: sección OTA visible en web y app, y binarios firmados por circuito
+    assert.match(indexHtml, /id="sec-ota-wifi"/);
+    assert.match(indexHtml, /id="ota-descargar"/);
+    assert.match(indexHtml, /http:\/\/192\.168\.4\.1\/#ota/);
+    assert.ok(nodoJs.includes("iniciarOtaWifi"));
+    assert.equal(infoJson["1"].archivo, "sistema1.bin");
+    assert.equal(infoJson["2"].archivo, "sistema2.bin");
+    assert.equal(infoJson["1"].sha256.length, 64);
+    assert.equal(infoJson["2"].sha256.length, 64);
+    assert.ok(bin1.includes(Buffer.from("@@SDRT_FW_SYS=1@@")));
+    assert.ok(!bin1.includes(Buffer.from("@@SDRT_FW_SYS=2@@")));
+    assert.ok(bin2.includes(Buffer.from("@@SDRT_FW_SYS=2@@")));
+    assert.ok(!bin2.includes(Buffer.from("@@SDRT_FW_SYS=1@@")));
+  });
 });
