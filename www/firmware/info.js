@@ -1,2 +1,2 @@
 // Generado por firmware/generar_firmware_web.py - no editar
-window.SDRT_FIRMWARE_INFO = {"1": {"compilado": "11/12/2026 10:27", "bytes": 1113472, "sha256": "36c0e3c985ea1d91468db9059e958aa8ec7431b4b0c23d5f38538bd621ea6cc0", "archivo": "sistema1.bin"}, "2": {"compilado": "11/12/2026 10:27", "bytes": 1114464, "sha256": "e4612dfbcb943dfc07cd5478214bea84b8c40bfd8864030e5bffd2175674bcf8", "archivo": "sistema2.bin"}};
+window.SDRT_FIRMWARE_INFO = {"1": {"compilado": "11/12/2026 17:45", "bytes": 1362368, "sha256": "ab5e7bcd5bbabb041ae23d58ce89829569b2067ff70b195ba82493ee1c782a14", "archivo": "sistema1.bin"}, "2": {"compilado": "11/12/2026 17:47", "bytes": 1363392, "sha256": "9aaf0c030892b9858499f1b37f978063ed6c2f9f1acb86652f87502b7e489279", "archivo": "sistema2.bin"}};

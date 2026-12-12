@@ -28,7 +28,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=14.9">
+<link rel="stylesheet" href="css/estilos.css?v=15.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -219,11 +219,10 @@
 <footer class="pie">
   <div class="pie-in">
     <p class="rango-desc num" id="rango-desc" aria-live="polite"></p>
-    <nav class="pie-app" id="pie-app" aria-label="Descargar la app">
+    <nav class="pie-app" id="pie-app" aria-label="Instalar o descargar la app">
       <span class="pie-app-tit">App:</span>
-      <a class="pie-link" id="lnk-apk" href="https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk" download="SDRT-Laguna-Ilusiones.apk" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Android</a>
-      <a class="pie-link" id="lnk-web" href="https://quevedojf.github.io/sdrt-laguna-app/" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-pantalla"/></svg>Versión web</a>
-      <button type="button" class="pie-link" id="btn-instalar-pie" hidden><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Instalar aquí</button>
+      <a class="pie-link" id="lnk-apk" href="https://quevedojf.github.io/sdrt-laguna-app/SDRT-Laguna-Ilusiones.apk" download="SDRT-Laguna-Ilusiones.apk" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-bajar"/></svg>Descargar Android (APK)</a>
+      <button type="button" class="pie-link" id="btn-instalar-pie"><svg class="ic" aria-hidden="true"><use href="#i-pantalla"/></svg>Instalar app aquí</button>
       <button type="button" class="pie-link" data-herr="dlg-telegram"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg>Avisos por Telegram</button>
     </nav>
     <div class="pie-meta">
@@ -476,36 +475,32 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- Librerías: copia local en vendor/; si falta, se usa el CDN -->
-<script src="vendor/chart.umd.js"></script>
-<script>window.Chart || document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"><\/script>')</script>
-<script src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
-<script>try { new Chart._adapters._date().formats(); } catch (e) { if (window.Chart) document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"><\/script>'); }</script>
-<script src="vendor/hammer.min.js"></script>
-<script>window.Hammer || document.write('<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"><\/script>')</script>
-<script src="vendor/chartjs-plugin-zoom.min.js"></script>
-<script>window.ChartZoom || document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"><\/script>')</script>
+<!-- Librerías: copia local en vendor/ con defer (sin document.write bloqueante) -->
+<script defer src="vendor/chart.umd.js"></script>
+<script defer src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script defer src="vendor/hammer.min.js"></script>
+<script defer src="vendor/chartjs-plugin-zoom.min.js"></script>
 
-<script src="js/config.js?v=14.6"></script>
-<script src="js/legal.js?v=14.6"></script>
-<script src="js/utilidades.js?v=14.0"></script>
-<script src="js/cache.js?v=14.0"></script>
-<script src="js/demo.js?v=14.0"></script>
-<script src="js/thingspeak.js?v=14.0"></script>
-<script src="js/analisis.js?v=14.0"></script>
-<script src="js/graficas.js?v=14.8"></script>
-<script src="js/tablas.js?v=14.0"></script>
-<script src="js/exportar.js?v=14.0"></script>
-<script src="js/informe.js?v=14.1"></script>
-<script src="firmware/info.js?v=14.1"></script>
-<script src="js/extras.js?v=14.2"></script>
-<script src="js/calculadora.js?v=14.0"></script>
-<script src="js/herramientas.js?v=14.1"></script>
-<script src="js/conectar.js?v=14.0"></script>
-<script src="js/movil.js?v=14.1"></script>
-<script src="js/asistente.js?v=14.2"></script>
-<script src="js/app.js?v=14.2"></script>
-<script src="js/nodo-usb.js?v=14.1"></script>
+<script defer src="js/config.js?v=15.0"></script>
+<script defer src="js/legal.js?v=15.0"></script>
+<script defer src="js/utilidades.js?v=15.0"></script>
+<script defer src="js/cache.js?v=15.0"></script>
+<script defer src="js/demo.js?v=15.0"></script>
+<script defer src="js/thingspeak.js?v=15.0"></script>
+<script defer src="js/analisis.js?v=15.0"></script>
+<script defer src="js/graficas.js?v=15.0"></script>
+<script defer src="js/tablas.js?v=15.0"></script>
+<script defer src="js/exportar.js?v=15.0"></script>
+<script defer src="js/informe.js?v=15.0"></script>
+<script defer src="firmware/info.js?v=15.0"></script>
+<script defer src="js/extras.js?v=15.0"></script>
+<script defer src="js/calculadora.js?v=15.0"></script>
+<script defer src="js/herramientas.js?v=15.0"></script>
+<script defer src="js/conectar.js?v=15.0"></script>
+<script defer src="js/movil.js?v=15.0"></script>
+<script defer src="js/asistente.js?v=15.0"></script>
+<script defer src="js/app.js?v=15.0"></script>
+<script defer src="js/nodo-usb.js?v=15.0"></script>
 <!-- Notas de campo -->
 <dialog id="dlg-notas" class="dlg-medio" aria-labelledby="dlg-notas-t">
   <form method="dialog" class="dlg">
@@ -728,7 +723,7 @@
   </form>
 </dialog>
 
-<!-- Conectar el nodo a internet (asistente) -->
+<!-- Conectar el nodo a internet (aprovisionamiento BLE directo, sin cambiar de red) -->
 <dialog id="dlg-conectar" class="dlg-medio" aria-labelledby="dlg-conectar-t">
   <form method="dialog" class="dlg">
     <div class="dlg-cab">
@@ -740,30 +735,47 @@
       <button type="button" role="tab" data-sis="2" aria-selected="false">Sistema 2</button>
     </div>
     <div class="cn-estado esp" id="cn-estado" role="status" aria-live="polite"></div>
-    <p class="nota cn-intro">El nodo <b id="cn-sis-nombre">Sistema 1</b> manda sus lecturas por internet. Necesita una red WiFi de <b>2.4 GHz</b>; lo más fácil es el hotspot (punto de acceso) de un celular con datos.</p>
+    <p class="nota cn-intro">Para ver las lecturas <b>no necesitas estar en la misma red</b> que los ESP32 (puedes usar datos móviles o cualquier WiFi). Solo el nodo <b id="cn-sis-nombre">Sistema 1</b> necesita una red WiFi de <b>2.4 GHz</b> para subir sus datos a ThingSpeak.</p>
 
-    <section class="cn-opcion">
-      <h3><span class="cn-num">A</span> Forma rápida: hotspot de su celular <small>recomendada</small></h3>
-      <ol class="pasos">
-        <li>En el celular abra <b>Ajustes → Punto de acceso / Hotspot</b> y póngale exactamente este nombre y contraseña:
-          <div class="cn-datos" id="cn-hotspot"></div>
-          <span class="nota">Si aparece la opción, elija la banda <b>2.4 GHz</b>. En iPhone active <b>Maximizar compatibilidad</b>; el nombre del hotspot es el del iPhone (Ajustes → General → Información → Nombre).</span>
-        </li>
-        <li>Encienda el hotspot y el nodo, a menos de 10 m uno del otro.</li>
-        <li>Espere 1 minuto: el nodo lo reconoce y se conecta solo. Abajo verá cuando lleguen sus lecturas.</li>
-      </ol>
+    <section class="cn-opcion cn-ble">
+      <h3>Conexión directa por Bluetooth <small>sin cambiar tu WiFi</small></h3>
+      <div class="acciones-fila">
+        <button type="button" class="btn prim" id="cn-ble-buscar">Buscar nodo SDRT-1 por Bluetooth</button>
+        <button type="button" class="btn chico" id="cn-enviar-otro" hidden>Enviar misma red al otro nodo</button>
+      </div>
+      <p class="nota cn-ble-msg" id="cn-ble-msg" aria-live="polite">Enlaza el ESP32 cercano para ver las redes WiFi disponibles o ingresar tu red directamente.</p>
+
+      <div id="cn-ble-panel" class="cn-ble-panel" hidden>
+        <div class="cn-redes-cab">
+          <strong>Redes WiFi 2.4 GHz disponibles</strong>
+          <button type="button" class="btn chico" id="cn-ble-rescan">Actualizar redes</button>
+        </div>
+        <div id="cn-redes-lista" class="cn-redes-lista"></div>
+
+        <div class="fila-campos">
+          <label class="campo">Nombre de la red (SSID)<input type="text" id="cn-ssid" maxlength="32" autocomplete="off" placeholder="Elige arriba o escribe tu red"></label>
+          <label class="campo">Contraseña WiFi
+            <span class="cn-pass-wrap">
+              <input type="password" id="cn-pass" maxlength="63" autocomplete="off" placeholder="Vacío si es red abierta">
+              <button type="button" class="btn chico" id="cn-ver-pass">Ver</button>
+            </span>
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="cn-recordar" checked> Recordar en este dispositivo para conectar el otro ESP32 en 1 toque</label>
+        <div class="acciones">
+          <button type="button" class="btn prim" id="cn-ble-conectar">Conectar nodo</button>
+        </div>
+      </div>
     </section>
 
-    <section class="cn-opcion">
-      <h3><span class="cn-num">B</span> Con otra red WiFi (escuela, casa…)</h3>
-      <ol class="pasos">
-        <li>Escanee con la cámara el <b>código QR de la etiqueta del nodo</b>: el celular se une a la red <b id="cn-red-nodo">SDRT-1-Conductividad</b>. Si no tiene la etiqueta, pida la contraseña de esa red al responsable del equipo.</li>
-        <li>Se abre sola la página del nodo. Si no se abre, toque <a href="http://192.168.4.1/" target="_blank" rel="noopener"><b>192.168.4.1</b></a>.</li>
-        <li>Elija la red, escriba su contraseña y presione <b>Guardar y conectar</b>.</li>
-        <li>Regrese el celular a sus datos o a su WiFi y vuelva aquí.</li>
-      </ol>
-    </section>
-
+    <details class="cfg-avanzado" id="cn-manual-det">
+      <summary>¿Sin Bluetooth? Respaldo por Hotspot o Portal (192.168.4.1)</summary>
+      <div class="cfg-avanzado-in">
+        <p class="nota"><b>Hotspot automático:</b> crea un punto de acceso 2.4 GHz con estos datos y ambos nodos se conectarán solos:</p>
+        <div class="cn-datos" id="cn-hotspot"></div>
+        <p class="nota"><b>Portal del nodo:</b> si te conectas al WiFi <b id="cn-red-nodo">SDRT-1-Conductividad</b>, se abrirá <a href="http://192.168.4.1/" target="_blank" rel="noopener"><b>192.168.4.1</b></a> automáticamente.</p>
+      </div>
+    </details>
   </form>
 </dialog>
 

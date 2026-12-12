@@ -486,16 +486,15 @@
   /* ======================= 8. App instalable (PWA) ======================= */
   let promptInstalar = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = false; }); });
-  // Enlaces de descarga del pie: dentro de la app Android ya instalada no se muestran;
-  // en la versión web publicada no se ofrece "abrir la versión web" (ya está en ella).
+  window.addEventListener("appinstalled", () => { promptInstalar = null; ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = true; }); });
+  // Enlaces de instalación del pie: dentro de la app Android o PWA ya instalada no se muestran.
   (function enlacesApp() {
     const caja = $("#pie-app");
     if (!caja) return;
     const nativa = !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : window.Capacitor.platform !== "web"));
-    const instalada = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    const instalada = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
     if (nativa) { caja.hidden = true; return; }
-    if (location.hostname === "quevedojf.github.io") { const w = $("#lnk-web"); if (w) w.hidden = true; }
-    if (instalada) { const w = $("#lnk-web"); if (w) w.hidden = true; }
+    if (instalada) { const b = $("#btn-instalar-pie"); if (b) b.hidden = true; }
   })();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
@@ -657,7 +656,20 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarPantalla(); });
     on("#btn-ayuda", "click", () => abrirAyuda("guia"));
     document.querySelectorAll("[data-ayuda-pest]").forEach((b) => b.addEventListener("click", () => mostrarPestAyuda(b.dataset.ayudaPest)));
-    const instalar = async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = true; }); };
+    const instalar = async () => {
+      if (promptInstalar) {
+        promptInstalar.prompt();
+        const r = await promptInstalar.userChoice;
+        promptInstalar = null;
+        if (r && r.outcome === "accepted") ["#btn-instalar", "#btn-instalar-pie"].forEach((q) => { const b = $(q); if (b) b.hidden = true; });
+        return;
+      }
+      const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const msg = esIOS
+        ? "Para instalar en iPhone/iPad: toca el botón Compartir (cuadro con flecha) → «Agregar a pantalla de inicio»."
+        : "Para instalar esta app aquí: abre el menú del navegador (⋮) y elige «Instalar aplicación» o «Agregar a pantalla principal».";
+      window.alert(msg);
+    };
     on("#btn-instalar", "click", instalar);
     on("#btn-instalar-pie", "click", instalar);
     // Ajustes

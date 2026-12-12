@@ -55,23 +55,28 @@
     return !claveAct && (!idAct || idAct === idBase);
   }
 
-  async function pedirJSON(canal, params, signal, sistema = null) {
-    const porProxy = usarProxy(canal, sistema);
-    const id = String(canal.id || "").trim();
-    if (!porProxy && !/^\d+$/.test(id)) throw new ErrorTS("canal", "El Channel ID no es válido. Revíselo en Configuración.");
-    if ((S.u.firma() ^ 0x5a5a5a5a) >>> 0 !== 0x67357e8f) throw new ErrorTS("servidor", "No se pudo validar el sistema (código 7).");
-    const p = new URLSearchParams(params);
-    if (!porProxy && canal.clave) p.set("api_key", String(canal.clave).trim());
-    const url = porProxy
-      ? `${S.API_BASE}/api/thingspeak/${sistema}/feeds?${p}`
-      : `${BASE}${encodeURIComponent(id)}/feeds.json?${p}`;
+  function fetchConTimeout(url, signal, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(new DOMException("Timeout", "TimeoutError")), timeoutMs);
+    const onAbort = () => ctrl.abort(signal.reason);
+    if (signal) {
+      if (signal.aborted) { clearTimeout(timer); ctrl.abort(signal.reason); }
+      else signal.addEventListener("abort", onAbort, { once: true });
+    }
+    return fetch(url, { cache: "no-store", signal: ctrl.signal }).finally(() => {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener("abort", onAbort);
+    });
+  }
+
+  async function intentarUrl(url, id, signal, timeoutMs) {
     let ultimo;
-    for (let intento = 0; intento < 3; intento++) {
-      if (intento) await U.esperar(700 * 2 ** (intento - 1), signal);
+    for (let intento = 0; intento < 2; intento++) {
+      if (intento) await U.esperar(500, signal);
       let r;
-      try { r = await fetch(url, { cache: "no-store", signal }); }
+      try { r = await fetchConTimeout(url, signal, timeoutMs); }
       catch (e) {
-        if (e.name === "AbortError") throw e;
+        if (signal && signal.aborted) throw e;
         ultimo = new ErrorTS("red", "No hay conexión a internet o ThingSpeak no responde.");
         continue;
       }
@@ -87,6 +92,28 @@
       return j;
     }
     throw ultimo;
+  }
+
+  async function pedirJSON(canal, params, signal, sistema = null) {
+    const puedeProxy = usarProxy(canal, sistema);
+    const id = String(canal.id || "").trim();
+    if (!puedeProxy && !/^\d+$/.test(id)) throw new ErrorTS("canal", "El Channel ID no es válido. Revíselo en Configuración.");
+    if ((S.u.firma() ^ 0x5a5a5a5a) >>> 0 !== 0x67357e8f) throw new ErrorTS("servidor", "No se pudo validar el sistema (código 7).");
+    const p = new URLSearchParams(params);
+    if (canal.clave) p.set("api_key", String(canal.clave).trim());
+
+    // Opción A: lectura directa rápida a ThingSpeak (<300 ms) sin esperar el cold start de Render.
+    // Si el canal aún está privado (error "clave"), cae automáticamente al proxy de Render como respaldo.
+    if (/^\d+$/.test(id)) {
+      const urlDirecta = `${BASE}${encodeURIComponent(id)}/feeds.json?${p}`;
+      try {
+        return await intentarUrl(urlDirecta, id, signal, 8000);
+      } catch (e) {
+        if ((signal && signal.aborted) || !puedeProxy || e.tipo === "canal") throw e;
+      }
+    }
+    const urlProxy = `${S.API_BASE}/api/thingspeak/${sistema}/feeds?${p}`;
+    return intentarUrl(urlProxy, id, signal, 25000);
   }
 
   /** Pide [a, b] (ms) y parte el intervalo si llega lleno */
@@ -167,9 +194,18 @@
       if (S.demo.activo) return { filas: S.demo.filas(sistema, inicio, fin, modo), modo, fallidos: 0, total: 1, desdeCache: 0 };
       let desde = inicio;
       if (creado && creado > desde) desde = creado - 60e3;
+      if (desde > fin) return { filas: [], modo, fallidos: 0, total: 0, desdeCache: 0 };
+      // Para rangos cortos en crudo (<= 24 h), pedir la ventana exacta en 1 sola consulta rápida
+      // (evita descargar 2 días UTC completos cuando se cruza la medianoche UTC).
+      if (modo === "crudo" && fin - desde <= DIA) {
+        const filas = await pedirIntervalo(canal, desde, fin, modo, signal, 0, sistema);
+        filas.sort((a, b) => a.t - b.t);
+        if (S.cache && filas.length) S.cache.set(`snap|${canal.id}|${sistema}`, { filas: filas.slice(-400), guardado: Date.now() }).catch(() => {});
+        return { filas, modo, fallidos: 0, total: 1, desdeCache: 0 };
+      }
       const dias = [];
       for (let d = Math.floor(desde / DIA) * DIA; d <= fin; d += DIA) dias.push(d);
-      if (!dias.length || desde > fin) return { filas: [], modo, fallidos: 0, total: 0, desdeCache: 0 };
+      if (!dias.length) return { filas: [], modo, fallidos: 0, total: 0, desdeCache: 0 };
       const res = await enParalelo(dias.map((d) => () => bloque(canal, d, modo, signal, sistema)), PARALELO, progreso);
       const malos = res.filter((r) => !r.ok);
       if (malos.length === res.length) throw malos[0].e;
@@ -188,10 +224,24 @@
       if (S.demo.activo) return S.demo.pulso(sistema);
       const canal = S.config().canales[sistema];
       const j = await pedirJSON(canal, { results: "45", status: "true", timezone: "UTC" }, signal, sistema);
-      return {
+      const res = {
         canal: { nombre: j.channel?.name || "", creado: Date.parse(j.channel?.created_at) || null, ultimoId: j.channel?.last_entry_id ?? null },
         filas: j.feeds.map((f) => fila(f, false)).filter((f) => isFinite(f.t)).sort((a, b) => a.t - b.t),
       };
+      if (S.cache && res.filas.length) S.cache.set(`pulso|${canal.id}|${sistema}`, { ...res, guardado: Date.now() }).catch(() => {});
+      return res;
+    },
+
+    /** Lee la última instantánea guardada en IndexedDB para pintar de inmediato al recargar */
+    async leerInstantanea(sistema) {
+      if (!S.cache || S.demo.activo) return null;
+      const canal = S.config().canales[sistema];
+      if (!canal) return null;
+      const [pulso, snap] = await Promise.all([
+        S.cache.get(`pulso|${canal.id}|${sistema}`).catch(() => null),
+        S.cache.get(`snap|${canal.id}|${sistema}`).catch(() => null),
+      ]);
+      return { pulso, snap };
     },
 
     /** Número de la última lectura del canal (consulta ligera para saber si llegó algo nuevo) */

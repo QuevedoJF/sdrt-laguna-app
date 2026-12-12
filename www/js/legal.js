@@ -56,7 +56,7 @@ window.SDRT = window.SDRT || {};
         eliminados.indexedDB = true;
       } else if (typeof indexedDB !== "undefined") {
         await new Promise((ok) => {
-          const req = indexedDB.deleteDatabase("sdrt2_cache");
+          const req = indexedDB.deleteDatabase("sdrt2");
           req.onsuccess = req.onerror = req.onblocked = () => ok();
         });
         eliminados.indexedDB = true;

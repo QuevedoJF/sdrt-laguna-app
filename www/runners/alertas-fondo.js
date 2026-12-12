@@ -58,15 +58,22 @@ addEventListener("revisar", async function (resolve, reject) {
       var clave = String((c && c.clave) || "").trim();
       var usarProxy = !clave && (!id || id === CANALES_BASE[s].id);
       if (!usarProxy && !id) continue;
-      var url = usarProxy
-        ? API_BASE + "/api/thingspeak/" + s + "/last?status=true"
-        : "https://api.thingspeak.com/channels/" + encodeURIComponent(id) +
-          "/feeds/last.json?status=true" + (clave ? "&api_key=" + encodeURIComponent(clave) : "");
-      var u;
+      var urlDirecta = id
+        ? "https://api.thingspeak.com/channels/" + encodeURIComponent(id) +
+          "/feeds/last.json?status=true" + (clave ? "&api_key=" + encodeURIComponent(clave) : "")
+        : "";
+      var urlProxy = API_BASE + "/api/thingspeak/" + s + "/last?status=true";
+      var u = null;
       try {
-        var r = await fetch(url);
-        if (!r.ok) continue;
-        u = await r.json();
+        var r = urlDirecta ? await fetch(urlDirecta) : null;
+        if (r && r.ok) {
+          var txt = await r.text();
+          if (txt && txt.trim() !== "-1") u = JSON.parse(txt);
+        }
+        if ((!u || !u.created_at) && usarProxy) {
+          var rp = await fetch(urlProxy);
+          if (rp && rp.ok) u = await rp.json();
+        }
       } catch (e) { continue; } // sin internet en el celular: se intenta en la siguiente revisión
       if (!u || !u.created_at) continue;
 

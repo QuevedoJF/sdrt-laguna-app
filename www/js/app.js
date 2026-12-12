@@ -302,22 +302,44 @@
     E.cargando = true;
     if (!silencioso) pintarCargando();
     const avance = {};
-    try {
-      await Promise.all(sistemas.map(async (s) => { if (!E.pulso[s]) await pulsar(s, ctrl.signal); }));
-      await Promise.all(sistemas.map(async (s) => {
-        const c = cfg().canales[s];
-        if (!S.demo.activo && !String(c.id || "").trim()) { E.errores[s] = new S.ErrorTS("canal", "No hay Channel ID configurado."); E.datos[s] = null; return; }
-        try {
-          const d = await S.ts.obtener(s, E.r.inicio, E.r.fin, E.modo, {
-            signal: ctrl.signal, creado: E.meta[s].creado,
-            progreso: (a, t) => { avance[s] = [a, t]; const v = Object.values(avance); progreso(v.reduce((x, y) => x + y[0], 0), v.reduce((x, y) => x + y[1], 0)); },
-          });
-          E.datos[s] = d; E.errores[s] = null;
-        } catch (e) {
-          if (e.name === "AbortError") throw e;
-          E.errores[s] = e;
-          if (!silencioso) E.datos[s] = null;
+    // Hidratación instantánea desde IndexedDB si es la primera carga (Stale-While-Revalidate)
+    if (!silencioso && S.ts.leerInstantanea && !E.datos[1] && !E.datos[2]) {
+      const snaps = await Promise.all(sistemas.map((s) => S.ts.leerInstantanea(s).catch(() => null)));
+      let hidrato = false;
+      sistemas.forEach((s, i) => {
+        const sn = snaps[i];
+        if (sn && sn.pulso && !E.pulso[s]) {
+          E.pulso[s] = { ...sn.pulso, error: null, cuando: sn.pulso.guardado || Date.now() };
+          if (sn.pulso.canal) E.meta[s] = { creado: sn.pulso.canal.creado, nombre: sn.pulso.canal.nombre };
+          hidrato = true;
         }
+        if (sn && sn.snap && sn.snap.filas && !E.datos[s]) {
+          const fl = sn.snap.filas.filter((f) => f.t >= E.r.inicio && f.t <= E.r.fin);
+          if (fl.length) { E.datos[s] = { filas: fl, modo: E.modo, fallidos: 0, total: 1, desdeCache: 1 }; hidrato = true; }
+        }
+      });
+      if (hidrato) { analizarTodo(); pintarTodo(); }
+    }
+    try {
+      // Ejecutar pulso y descarga de datos en PARALELO (reduce la latencia inicial a la mitad)
+      await Promise.all(sistemas.map(async (s) => {
+        const pProm = !E.pulso[s] ? pulsar(s, ctrl.signal) : Promise.resolve();
+        const dProm = (async () => {
+          const c = cfg().canales[s];
+          if (!S.demo.activo && !String(c.id || "").trim()) { E.errores[s] = new S.ErrorTS("canal", "No hay Channel ID configurado."); E.datos[s] = null; return; }
+          try {
+            const d = await S.ts.obtener(s, E.r.inicio, E.r.fin, E.modo, {
+              signal: ctrl.signal, creado: E.meta[s].creado,
+              progreso: (a, t) => { avance[s] = [a, t]; const v = Object.values(avance); progreso(v.reduce((x, y) => x + y[0], 0), v.reduce((x, y) => x + y[1], 0)); },
+            });
+            E.datos[s] = d; E.errores[s] = null;
+          } catch (e) {
+            if (e.name === "AbortError") throw e;
+            E.errores[s] = e;
+            if (!silencioso && !E.datos[s]) E.datos[s] = null;
+          }
+        })();
+        await Promise.all([pProm, dProm]);
       }));
     } catch (e) {
       if (e.name === "AbortError") return;
@@ -427,8 +449,9 @@
     const reinicios = A ? A.eventos.filter((e) => e.tipo === "reinicio").length : 0;
     const pctVal = A && A.pct != null ? Math.max(0, Math.min(100, A.pct)) : null;
 
-    const item = (etq, val, attrs = {}) => h("div", { class: "nodo-m" }, h("span", {}, etq), h("b", attrs, val));
+    const item = (etq, val, attrs = {}) => h("div", { class: "nodo-m", title: `${etq}: ${val}` }, h("span", {}, etq), h("b", attrs, val));
     const comp = E.vista === "comp";
+    const etqEstado = con.e === 2 ? `Último: ${estNodo != null ? S.ESTADOS[estNodo].nombre : ""}` : `Nodo: ${estNodo != null ? S.ESTADOS[estNodo].nombre : ""}`;
     return h("article", { class: "nodo-card" + (comp ? " s" + s : ""), "aria-label": `Estado de ${canal.nombre || "Sistema " + s}` },
       h("div", { class: "nodo-cab" },
         h("div", { class: "nodo-id" },
@@ -438,7 +461,7 @@
             h("span", { class: "nodo-ch num" }, `Canal ${canal.id}${S.demo.activo ? " · ejemplo" : ""}`))),
         h("div", { class: "nodo-pills" },
           h("span", { class: "conexion " + (con.e >= 0 ? "e" + con.e : "") }, h("span", { class: "punto " + con.clase }), con.txt),
-          estNodo != null && !con.sinRed ? h("span", { class: "chip chico e" + estNodo, html: `${U.icono(estNodo)}<span>Nodo: ${S.ESTADOS[estNodo].nombre}</span>` }) : null,
+          estNodo != null && !con.sinRed ? h("span", { class: "chip chico e" + estNodo + (con.e === 2 ? " historico" : ""), title: con.e === 2 ? "Estado reportado en la última lectura antes de la interrupción" : "", html: `${U.icono(estNodo)}<span>${etqEstado}</span>` }) : null,
           ayudaBtn("nodo", "el estado del nodo"))),
       u ? h("div", { class: "nodo-metrics num" },
         item("Último envío", U.hora(u.t, true)),
@@ -877,12 +900,12 @@
      en cuanto llega, se actualiza toda la pantalla sin esperar al ciclo completo. */
   const ultimoVisto = {};
   let revisando = false;
-  // En computadora se pregunta cada 2 s; en celular cada 6 s (menos datos y batería) y cada 15 s con "ahorro de datos".
+  // Cadencia alineada con el ESP32 (envía cada 16 s): evita saturar red/batería con polling cada 2 s
   let ultimaRevision = 0;
   const pausaRevision = () => {
     const c = navigator.connection;
-    if (c && c.saveData) return 15000;
-    return (window.matchMedia && matchMedia("(pointer: coarse)").matches) || (S.extras && S.extras.esAppNativa) ? 6000 : 2000;
+    if (c && c.saveData) return 20000;
+    return (window.matchMedia && matchMedia("(pointer: coarse)").matches) || (S.extras && S.extras.esAppNativa) ? 15000 : 12000;
   };
   async function revisarNuevos() {
     if (!E.enVivo || document.hidden || revisando || E.cargando || S.demo.activo || !navigator.onLine) return;
@@ -895,7 +918,7 @@
       if (nuevo) { await tic(); reiniciarTimer(); destello(); }
     } finally { revisando = false; }
   }
-  setInterval(revisarNuevos, 2000);
+  setInterval(revisarNuevos, 6000);
   // Destello breve en tarjetas y panel cuando llega una lectura nueva
   function destello() {
     for (const el of [$("#kpis"), $("#vivo-panel")]) {
@@ -1075,7 +1098,7 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden && E.enVivo) tic(); });
     window.addEventListener("online", () => { toast("Conexión recuperada: actualizando…"); pintarAvisos(); cargar({ silencioso: true }); tic(); });
     window.addEventListener("offline", () => { pintarAvisos(); pintarPanelVivo(); });
-    window.addEventListener("resize", U.debounce(() => { if (hayLecturas()) { E.claveGraf = ""; pintarGraficas(); } }, 300));
+    window.addEventListener("resize", U.debounce(() => { if (hayLecturas()) { E.claveGraf = ""; pintarGraficas(); pintarHistorial(); } }, 300));
   }
 
   /* Integridad: si el registro interno fue alterado o eliminado, la aplicación no arranca. */
@@ -1099,8 +1122,6 @@
         el.setAttribute("style", "display:block!important;visibility:visible!important;opacity:.6!important;font-size:10.5px!important");
     };
     asegurar();
-    new MutationObserver(asegurar).observe(document.body, { childList: true, subtree: true, characterData: true });
-    setInterval(asegurar, 5000);
     let m = U.$('meta[name="author"]');
     if (!m) { m = h("meta", { name: "author" }); document.head.appendChild(m); }
     m.content = a.autores.join(", ");
