@@ -319,7 +319,7 @@
 
   /* ======================= Actualizar el programa (esptool-js) ======================= */
   const fwMsg = (t, tipo = "") => { const el = $("fw-msg"); el.textContent = t; el.className = "resultado " + tipo; };
-  const ESPTOOL = "https://unpkg.com/esptool-js@0.5.4/bundle.js";
+  const ESPTOOL = new URL("vendor/esptool-js.bundle.js", document.baseURI).href;
   function pintarFirmware(d) {
     const f = window.SDRT_FIRMWARE_INFO && window.SDRT_FIRMWARE_INFO[d.sistema];
     $("fw-info").textContent = f
@@ -375,12 +375,12 @@
   }
 
   /* ======================= Actualizar el programa sin cable (WiFi / OTA) ======================= */
-  const RED_NODO_OTA = { 1: "SDRT-1-Conductividad", 2: "SDRT-2-Multisensor" };
+  const RED_NODO_OTA = { 2: "SDRT-2-Multisensor" };
   const otaMsg = (t, tipo = "") => { const el = $("ota-msg"); if (!el) return; el.textContent = t; el.className = "resultado " + tipo; };
   function pintarOtaWifi() {
     const sel = $("ota-sis");
     if (!sel) return;
-    const sis = Number(sel.value) === 2 ? 2 : 1;
+    const sis = 2;
     const red = RED_NODO_OTA[sis];
     if ($("ota-red-nombre")) $("ota-red-nombre").textContent = red;
     if ($("ota-red-paso")) $("ota-red-paso").textContent = red;
@@ -389,28 +389,27 @@
     if (info) {
       if (f) {
         const kb = Math.round((f.bytes || 0) / 1024);
-        info.textContent = `Versión disponible para Sistema ${sis}: compilada el ${f.compilado} (${kb.toLocaleString("es-MX")} KB).`;
+        info.textContent = `Versión disponible para Sistema Multisensor: compilada el ${f.compilado} (${kb.toLocaleString("es-MX")} KB).`;
       } else {
-        info.textContent = "Esta copia no incluye todavía el binario compilado (ejecute generar_firmware_web.py).";
+        info.textContent = "Esta copia no incluye todavía el binario compilado.";
       }
     }
     const bDesc = $("ota-descargar");
     if (bDesc) bDesc.disabled = !(f && f.archivo);
   }
   async function descargarBinOta() {
-    const sel = $("ota-sis");
-    const sis = sel && Number(sel.value) === 2 ? 2 : 1;
+    const sis = 2;
     const f = window.SDRT_FIRMWARE_INFO && window.SDRT_FIRMWARE_INFO[sis];
     if (!f || !f.archivo) { otaMsg("No hay archivo .bin disponible para este sistema.", "mal"); return; }
     const b = $("ota-descargar");
     if (b) b.disabled = true;
-    otaMsg(`Preparando firmware del Sistema ${sis}…`);
+    otaMsg("Preparando firmware del Sistema Multisensor…");
     try {
       const v = (f.compilado || "").replace(/\D/g, "");
       const res = await fetch(`firmware/${f.archivo}?v=${v}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
-      const nombre = `SDRT-Sistema${sis}.bin`;
+      const nombre = "SDRT-Multisensor.bin";
       if (U && typeof U.guardarNativo === "function") {
         await U.guardarNativo(nombre, blob);
         otaMsg(`Archivo ${nombre} listo. Guárdelo en su celular, conéctese a ${RED_NODO_OTA[sis]} y súbalo en 192.168.4.1.`, "ok");
@@ -431,16 +430,15 @@
   function iniciarOtaWifi() {
     const sel = $("ota-sis");
     if (!sel) return;
+    sel.value = "2";
     sel.addEventListener("change", () => { otaMsg(""); pintarOtaWifi(); });
     const bDesc = $("ota-descargar");
     if (bDesc) bDesc.addEventListener("click", descargarBinOta);
     const dlg = $("dlg-config");
     if (dlg) {
-      // Al abrir Ajustes, preseleccionar el sistema que el usuario está viendo
       const btnCfg = $("btn-config");
       if (btnCfg) btnCfg.addEventListener("click", () => {
-        const v = S.app && S.app.estado && S.app.estado.vista;
-        if (v === "1" || v === "2") sel.value = v;
+        sel.value = "2";
         pintarOtaWifi();
       });
     }

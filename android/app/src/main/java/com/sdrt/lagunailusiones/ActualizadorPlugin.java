@@ -39,6 +39,10 @@ public class ActualizadorPlugin extends Plugin {
     static final String KEY_APK_VC = "apk_version_code";
     private static final String PREFIJO_URL_PERMITIDO = "https://quevedojf.github.io/sdrt-laguna-app/";
     private static final long MAX_OTA_BYTES = 25L * 1024L * 1024L;
+    private static final long MAX_APK_BYTES = 60L * 1024L * 1024L;
+    private static final long MAX_UNZIP_BYTES = 50L * 1024L * 1024L;
+    private static final int MAX_UNZIP_FILES = 500;
+    private static final int MAX_REDIRECTS = 3;
 
     private volatile boolean descargando = false;
 
@@ -63,6 +67,10 @@ public class ActualizadorPlugin extends Plugin {
             call.reject("Identificador de versión inválido.");
             return;
         }
+        if (sha256Esperado == null || !sha256Esperado.trim().matches("^[0-9a-fA-F]{64}$")) {
+            call.reject("Falta la suma de verificación SHA-256 obligatoria.");
+            return;
+        }
         if (descargando) {
             call.reject("Ya hay una actualización en curso.");
             return;
@@ -75,13 +83,7 @@ public class ActualizadorPlugin extends Plugin {
             File dirDestino = null;
             try {
                 Context ctx = getContext();
-                URL url = new URL(urlStr);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(60000);
-                conn.setRequestProperty("User-Agent", "SDRT-Laguna-App");
-                conn.connect();
+                conn = abrirConexionSegura(urlStr);
 
                 int codigo = conn.getResponseCode();
                 if (codigo != HttpURLConnection.HTTP_OK) {
@@ -138,12 +140,10 @@ public class ActualizadorPlugin extends Plugin {
                     out.flush();
                 }
 
-                if (sha256Esperado != null && !sha256Esperado.trim().isEmpty()) {
-                    String calculado = aHex(md.digest());
-                    if (!calculado.equalsIgnoreCase(sha256Esperado.trim())) {
-                        call.reject("La verificación de integridad (SHA-256) falló.");
-                        return;
-                    }
+                String calculado = aHex(md.digest());
+                if (!calculado.equalsIgnoreCase(sha256Esperado.trim())) {
+                    call.reject("La verificación de integridad (SHA-256) falló.");
+                    return;
                 }
 
                 File otaRoot = new File(ctx.getFilesDir(), "ota");
@@ -193,8 +193,8 @@ public class ActualizadorPlugin extends Plugin {
     @PluginMethod
     public void instalarApk(PluginCall call) {
         String urlStr = call.getString("url", "");
-        if (urlStr == null || !urlStr.startsWith("https://")) {
-            call.reject("URL de actualización inválida.");
+        if (urlStr == null || !urlStr.startsWith(PREFIJO_URL_PERMITIDO)) {
+            call.reject("URL de actualización APK no permitida.");
             return;
         }
         if (descargando) {
@@ -208,13 +208,7 @@ public class ActualizadorPlugin extends Plugin {
             File destino = null;
             try {
                 Context ctx = getContext();
-                URL url = new URL(urlStr);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(60000);
-                conn.setRequestProperty("User-Agent", "SDRT-Laguna-App");
-                conn.connect();
+                conn = abrirConexionSegura(urlStr);
 
                 int codigo = conn.getResponseCode();
                 if (codigo != HttpURLConnection.HTTP_OK) {
@@ -223,7 +217,16 @@ public class ActualizadorPlugin extends Plugin {
                 }
 
                 long total = conn.getContentLengthLong();
-                destino = new File(ctx.getCacheDir(), "SDRT-Laguna-Ilusiones-update.apk");
+                if (total > MAX_APK_BYTES) {
+                    call.reject("El archivo APK excede el tamaño máximo permitido.");
+                    return;
+                }
+                File dirUpdates = new File(ctx.getCacheDir(), "updates");
+                if (!dirUpdates.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    dirUpdates.mkdirs();
+                }
+                destino = new File(dirUpdates, "SDRT-Laguna-Ilusiones-update.apk");
                 if (destino.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     destino.delete();
@@ -245,8 +248,12 @@ public class ActualizadorPlugin extends Plugin {
                             }
                             firmaVerificada = true;
                         }
-                        out.write(buf, 0, n);
                         leidos += n;
+                        if (leidos > MAX_APK_BYTES) {
+                            call.reject("El archivo APK excede el tamaño máximo permitido.");
+                            return;
+                        }
+                        out.write(buf, 0, n);
                         if (total > 0) {
                             int pct = (int) Math.min(100, (leidos * 100) / total);
                             if (pct != ultimoPct && (pct - ultimoPct >= 2 || pct == 100)) {
@@ -324,12 +331,50 @@ public class ActualizadorPlugin extends Plugin {
         }
     }
 
+    private static HttpURLConnection abrirConexionSegura(String urlInicial) throws IOException {
+        String actual = urlInicial;
+        for (int i = 0; i <= MAX_REDIRECTS; i++) {
+            if (actual == null || !actual.startsWith(PREFIJO_URL_PERMITIDO)) {
+                throw new IOException("Destino de descarga fuera del origen oficial permitido.");
+            }
+            URL url = new URL(actual);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(60000);
+            conn.setRequestProperty("User-Agent", "SDRT-Laguna-App");
+            conn.connect();
+
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IOException("Redirección sin destino.");
+                }
+                actual = new URL(url, loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IOException("Demasiadas redirecciones al descargar la actualización.");
+    }
+
     private static void descomprimirSeguro(File zipFile, File destino) throws IOException {
         String destCanonical = destino.getCanonicalPath() + File.separator;
         byte[] buf = new byte[8192];
+        long totalDescomprimido = 0;
+        int totalArchivos = 0;
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                totalArchivos++;
+                if (totalArchivos > MAX_UNZIP_FILES) {
+                    throw new IOException("El paquete ZIP excede el número máximo de entradas permitidas.");
+                }
                 String nombre = entry.getName();
                 if (nombre == null || nombre.isEmpty()) continue;
                 File outFile = new File(destino, nombre);
@@ -349,6 +394,10 @@ public class ActualizadorPlugin extends Plugin {
                     try (FileOutputStream fos = new FileOutputStream(outFile)) {
                         int n;
                         while ((n = zis.read(buf)) != -1) {
+                            totalDescomprimido += n;
+                            if (totalDescomprimido > MAX_UNZIP_BYTES) {
+                                throw new IOException("El paquete ZIP excede el tamaño descomprimido máximo.");
+                            }
                             fos.write(buf, 0, n);
                         }
                     }

@@ -33,11 +33,11 @@
   /* ---------------- Datos de los sensores para la IA ---------------- */
   const r1 = (x, d = 1) => (x == null || !isFinite(x) ? null : Number(x.toFixed(d)));
   const hora = (t) => (t ? new Date(t).toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "short", timeStyle: "short" }) : null);
-  const DEC = { ce: 1, ce25: 1, cev: 3, turb: 3, ph: 2, nivel: 1, rssi: 0 };
+  const DEC = { ce: 1, ce25: 1, turb: 1, ph: 2, nivel: 1 };
   function lectura(f) {
     if (!f) return null;
     const o = { hora: hora(f.t) };
-    for (const k of ["ce", "ce25", "ph", "nivel", "turb", "cev", "rssi"]) if (f[k] != null) o[k] = r1(f[k], DEC[k]);
+    for (const k of ["ce", "ce25", "ph", "nivel", "turb"]) if (f[k] != null) o[k] = r1(f[k], DEC[k]);
     if (f.est != null) o.estado = (S.ESTADOS[f.est] || {}).nombre;
     if (f.st) o.causa = f.st;
     return o;
@@ -80,9 +80,9 @@
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
     try {
-      await Promise.all([1, 2].map(async (s) => {
+      await Promise.all([2].map(async (s) => {
         const c = S.config().canales[s];
-        if (!S.demo.activo && !String(c.id || "").trim()) return;
+        if (!c || (!S.demo.activo && !String(c.id || "").trim())) return;
         try {
           const r = await S.ts.obtener(s, inicio, fin, "p60", { signal: ctrl ? ctrl.signal : undefined });
           datos[s] = resumenDiario(r.filas);
@@ -101,7 +101,7 @@
       ? await historialLargo(avisar)
       : (historialCache && Date.now() - historialCache.t < 30 * 60e3 ? historialCache.datos : {});
     const sistemas = {};
-    for (const s of [1, 2]) {
+    for (const s of [2]) {
       const canal = c.canales[s] || {};
       const p = E.pulso && E.pulso[s], A = E.analisis && E.analisis[s];
       const ult = p && p.filas && p.filas.length ? p.filas[p.filas.length - 1] : null;
@@ -125,7 +125,7 @@
       tipoDeDatos: S.demo.activo ? "DATOS DE EJEMPLO SIMULADOS (no son mediciones reales)" : "mediciones reales del Nodo SDRT",
       generado: hora(Date.now()),
       periodoEnPantalla: ($("#rango-desc") || {}).textContent || null,
-      unidades: { ce: "µS/cm", ce25: "µS/cm a 25 °C", ph: "", nivel: "cm", turb: "V (señal sin calibrar: más voltaje = agua más clara)", cev: "V", rssi: "dBm" },
+      unidades: { ce: "µS/cm", ce25: "µS/cm a 25 °C", ph: "", nivel: "cm (fondo 800 cm, seguro máx. 750 cm)", turb: "NTU (más NTU = agua más turbia; crítico ≥ 100 NTU)" },
       sistemas,
     };
   }

@@ -1,2 +1,2 @@
-// Generado por firmware/generar_firmware_web.py - no editar
-window.SDRT_FIRMWARE_INFO = {"1": {"compilado": "11/12/2026 17:45", "bytes": 1362368, "sha256": "ab5e7bcd5bbabb041ae23d58ce89829569b2067ff70b195ba82493ee1c782a14", "archivo": "sistema1.bin"}, "2": {"compilado": "11/12/2026 17:47", "bytes": 1363392, "sha256": "9aaf0c030892b9858499f1b37f978063ed6c2f9f1acb86652f87502b7e489279", "archivo": "sistema2.bin"}};
+// Metadatos del firmware del Sistema Multisensor
+window.SDRT_FIRMWARE_INFO = {"2": {"compilado": "11/12/2026 18:19", "bytes": 1370320, "sha256": "355507c07e9d6e952bfdb554f718f4d9f05358d247892e92677ba81b978dd9cc", "archivo": "sistema2.bin"}};

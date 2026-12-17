@@ -8,9 +8,9 @@
   const X = (S.exportar = {});
 
   const LIB = {
-    xlsx: ["vendor/xlsx.full.min.js", "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"],
-    jspdf: ["vendor/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"],
-    autotable: ["vendor/jspdf.plugin.autotable.min.js", "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"],
+    xlsx: ["vendor/xlsx.full.min.js"],
+    jspdf: ["vendor/jspdf.umd.min.js"],
+    autotable: ["vendor/jspdf.plugin.autotable.min.js"],
   };
 
   X.LIB = LIB;   // también la usan otras herramientas (comparación de periodos)
@@ -19,13 +19,13 @@
 
   /* ---------------- Datos comunes ---------------- */
   function encabezadoFilas() {
-    return ["Sistema", "Fecha y hora (local)", "Fecha UTC", "Entrada", "CE (µS/cm)", "CE 25 °C (µS/cm)", "Temp. agua (°C)",
-      "Voltaje CE (V)", "Turbidez (V)", "pH", "Nivel (cm)", "Estado (0/1/2)", "Estado", "Causa reportada", "RSSI (dBm)", "Seq"];
+    return ["Sistema", "Fecha y hora (local)", "Fecha UTC", "Entrada", "Turbidez (NTU)", "Nivel (cm)", "CE (µS/cm)", "CE 25 °C (µS/cm)", "Temp. agua (°C)",
+      "pH", "Estado (0/1/2)", "Estado", "Causa"];
   }
   function valoresFila(s, f) {
     const r = (v, d) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
-    return [s, U.iso(f.t), new Date(f.t).toISOString(), f.id, r(f.ce, 2), r(f.ce25, 2), f.temp, r(f.cev, 4), r(f.turb, 4), r(f.ph, 3), r(f.nivel, 2),
-      f.est, f.est == null ? "" : S.ESTADOS[f.est].nombre, f.st || "", f.rssi, f.seq];
+    return [s, U.iso(f.t), new Date(f.t).toISOString(), f.id, r(f.turb, 2), r(f.nivel, 2), r(f.ce, 2), r(f.ce25, 2), f.temp, r(f.ph, 3),
+      f.est, f.est == null ? "" : S.ESTADOS[f.est].nombre, f.st || ""];
   }
   function filasEstadisticas(ctx) {
     const out = [];
@@ -66,7 +66,8 @@
     const sep = ",";
     const q = (v) => {
       if (v == null) return "";
-      const s = String(v);
+      let s = String(v);
+      if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lineas = [];
@@ -103,7 +104,7 @@
     filaR("Nombre", (r) => r.nombre);
     filaR("Channel ID", (r) => r.id);
     filaR(ctx.modo === "crudo" ? "Lecturas recibidas" : "Intervalos con datos", (r) => r.lecturas);
-    filaR(ctx.modo === "crudo" ? "Lecturas esperadas (cada 16 s)" : "Intervalos esperados", (r) => r.esperados);
+    filaR(ctx.modo === "crudo" ? "Lecturas esperadas (cada 20 s)" : "Intervalos esperados", (r) => r.esperados);
     filaR(ctx.modo === "crudo" ? "% de paquetes recibidos" : "% de cobertura", (r) => (r.pct == null ? null : +r.pct.toFixed(1)));
     filaR("Interrupciones de transmisión", (r) => r.huecos);
     filaR("Minutos sin datos", (r) => +r.minHuecos.toFixed(1));
@@ -128,15 +129,15 @@
     const c = ctx.cfg;
     R.push(["CE", `Amarillo > ${c.ce.amarillo} %, Rojo > ${c.ce.rojo} % respecto a la referencia (${c.ce.refModo === "fija" ? "fija " + c.ce.refFija + " µS/cm" : "automática"})`]);
     R.push(["pH", `Verde ${c.ph.verdeMin}–${c.ph.verdeMax}; Amarillo ${c.ph.amarilloMin}–${c.ph.amarilloMax}; Rojo fuera`]);
-    R.push(["Nivel", `Amarillo > ${c.nivel.amarillo} cm, Rojo > ${c.nivel.rojo} cm respecto a la referencia`]);
-    R.push(["Turbidez", c.turb.alerta ? `Amarillo > ${c.turb.amarillo} %, Rojo > ${c.turb.rojo} %` : "No genera alerta (sin calibrar)"]);
+    R.push(["Nivel", `Alerta ≥ ${c.nivel.amarillo} cm (75 % seguro), Crítico ≥ ${c.nivel.rojo} cm (fondo ${c.nivel.maxFondo || 800} cm)`]);
+    R.push(["Turbidez", `Alerta ≥ ${c.turb.amarillo} NTU, Crítico ≥ ${c.turb.rojo} NTU`]);
     R.push(["Compensación de temperatura", `CE25 = CE / (1 + ${c.temp.alfa / 100}·(T − 25))`]);
     const wsR = XL.utils.aoa_to_sheet(R);
     wsR["!cols"] = [{ wch: 40 }, { wch: 28 }, { wch: 28 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 16 }];
     XL.utils.book_append_sheet(wb, wsR, "Resumen");
 
-    /* Hojas 2 y 3: datos por sistema */
-    for (const s of [1, 2]) {
+    /* Hoja 2: datos del sistema multisensor */
+    for (const s of [2]) {
       const A = ctx.analisis[s];
       const enc = encabezadoFilas().slice(1);
       const aoa = [enc];

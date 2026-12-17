@@ -24,7 +24,7 @@
     { k: "ce", t: "CE (µS/cm)", fmt: (f) => U.fmt(f.ce, 1) },
     { k: "ce25", t: "CE 25 °C", fmt: (f) => U.fmt(f.ce25, 1) },
     { k: "cev", t: "V CE (V)", fmt: (f) => U.fmt(f.cev, 3) },
-    { k: "turb", t: "Turbidez (V)", fmt: (f) => U.fmt(f.turb, 3) },
+    { k: "turb", t: "Turbidez (NTU)", fmt: (f) => U.fmt(f.turb, 1) },
     { k: "ph", t: "pH", fmt: (f) => U.fmt(f.ph, 2) },
     { k: "nivel", t: "Nivel (cm)", fmt: (f) => U.fmt(f.nivel, 1) },
     { k: "est", t: "Estado", html: (f) => chipEstado(f.est), izq: true },
@@ -49,9 +49,9 @@
         h("select", { onchange: cambia("estado") },
           ...[["todos", "Todos"], ["alerta", "Solo alertas"], ["0", "Normal"], ["1", "Alerta"], ["2", "Crítico"]]
             .map(([v, t]) => h("option", { value: v, selected: f.estado === v }, t)))),
-      h("label", { class: "filtro-mini campo-sis" }, "Sistema",
+      h("label", { class: "filtro-mini campo-sis oculto" }, "Sistema",
         h("select", { onchange: cambia("sistema") },
-          ...[["todos", "Ambos"], ["1", "Sistema 1"], ["2", "Sistema 2"]].map(([v, t]) => h("option", { value: v, selected: f.sistema === v }, t)))));
+          ...[["2", "Sistema Multisensor"]].map(([v, t]) => h("option", { value: v, selected: true }, t)))));
     const tabla = h("div", { class: "tabla-scroll" });
     const pie = h("div", { class: "paginador" });
     cont.append(barra, tabla, pie);

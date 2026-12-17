@@ -16,8 +16,8 @@
   const $ = (s) => document.querySelector(s);
   const app = () => S.app;
   const cfg = () => S.config();
-  const vistaSistemas = (E) => (E.vista === "comp" ? [1, 2] : [Number(E.vista)]);
-  const nomS = (s) => cfg().canales[s].nombre || `Sistema ${s}`;
+  const vistaSistemas = () => [2];
+  const nomS = (s) => (cfg().canales[s] && cfg().canales[s].nombre) || "Sistema Multisensor";
 
   /* ======================= 1. Valores de referencia ======================= */
   // Verifique la versión vigente de cada norma antes de usar los resultados en un dictamen.
@@ -177,7 +177,7 @@
       }
     }
     const hay = (k) => cuerpo.some((r) => r.hay[k]);
-    const cols = [["ce", "CE media (mín–máx), µS/cm"], ["ph", "pH medio (mín–máx)"], ["turb", "Turbidez media, V"], ["nivel", "Nivel medio, cm"]].filter(([k]) => hay(k));
+    const cols = [["ce", "CE media (mín–máx), µS/cm"], ["ph", "pH medio (mín–máx)"], ["turb", "Turbidez media, NTU"], ["nivel", "Nivel medio, cm"]].filter(([k]) => hay(k));
     const varios = sis.length > 1;
     const tabla = h("table", { class: "tabla tabla-diaria" },
       h("thead", {}, h("tr", {}, h("th", {}, "Día"), varios ? h("th", {}, "Sistema") : null, h("th", {}, "Estado"), h("th", { class: "num" }, "Lecturas"), h("th", { class: "num" }, "Cobertura"),
@@ -217,7 +217,7 @@
       const vars = [
         { k: "ce", nombre: "la conductividad", u: "µS/cm", dec: 0, umbral: (m) => 0.05 * m },
         { k: "ph", nombre: "el pH", u: "", dec: 2, umbral: () => 0.2 },
-        { k: "turb", nombre: "la señal de turbidez", u: "V", dec: 2, umbral: (m) => 0.1 * m },
+        { k: "turb", nombre: "la turbidez", u: "NTU", dec: 1, umbral: () => 15 },
       ];
       for (const v of vars) {
         const pts = rec.filter((f) => f[v.k] != null).map((f) => [(f.t - rec[0].t) / 3600e3, f[v.k]]);
@@ -232,12 +232,13 @@
         let limite = null;
         if (v.k === "ce" && A.refs.ce) limite = A.refs.ce * (1 + (sube ? 1 : -1) * c.ce.amarillo / 100);
         if (v.k === "ph") limite = sube ? c.ph.verdeMax : c.ph.verdeMin;
+        if (v.k === "turb" && sube) limite = c.turb.rojo;
         if (limite != null && (sube ? actual < limite : actual > limite)) {
           const min = ((limite - actual) / r.m) * 60;
           if (min > 0 && min < 6 * 60) falta = ` A este ritmo pasaría a Alerta en unos ${U.duracion(min * 60e3)}.`;
         }
-        const extra = v.k === "turb" ? (sube ? " (el agua se está aclarando)" : " (el agua se está enturbiando)") : "";
-        out.push({ s, texto: `Sistema ${s}: ${v.nombre} lleva ${U.duracion(span * 3600e3)} ${sube ? "subiendo" : "bajando"}${extra}, ${sube ? "+" : "−"}${U.fmt(Math.abs(r.m), v.dec)}${v.u ? " " + v.u : ""} por hora.`, falta });
+        const extra = v.k === "turb" ? (sube ? " (el agua se está enturbiando)" : " (el agua se está aclarando)") : "";
+        out.push({ s, texto: `${nomS(s)}: ${v.nombre} lleva ${U.duracion(span * 3600e3)} ${sube ? "subiendo" : "bajando"}${extra}, ${sube ? "+" : "−"}${U.fmt(Math.abs(r.m), v.dec)}${v.u ? " " + v.u : ""} por hora.`, falta });
       }
     }
     return out;
@@ -308,9 +309,9 @@
   }
   async function vigilar() {
     if (!X.notificarActivo() || S.demo.activo) return;
-    for (const s of [1, 2]) {
+    for (const s of [2]) {
       const c = cfg().canales[s];
-      if (!String(c.id || "").trim()) continue;
+      if (!c || !String(c.id || "").trim()) continue;
       let p;
       try { p = await S.ts.pulso(s); } catch (e) { continue; }
       const u = p.filas[p.filas.length - 1];
@@ -334,7 +335,7 @@
   setInterval(vigilar, 30000);
 
   /* ======================= 6. Pantalla grande ======================= */
-  const VARS_GRANDES = [["ce", "Conductividad", "µS/cm", 0], ["ph", "pH", "", 2], ["turb", "Turbidez", "V", 2], ["nivel", "Nivel", "cm", 1]];
+  const VARS_GRANDES = [["ce", "Conductividad", "µS/cm", 0], ["ph", "pH", "", 2], ["turb", "Turbidez", "NTU", 1], ["nivel", "Nivel", "cm", 1]];
   function pintarPantalla() {
     const cont = $("#pantalla");
     if (!cont || cont.hidden) return;
@@ -371,11 +372,11 @@
     $("#pantalla-hora").textContent = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
   }
   // Lecturas propias de la pantalla grande para el sistema que la página no está cargando
-  const pulsoPG = { 1: null, 2: null };
+  const pulsoPG = { 2: null };
   let pidiendoPG = false, ultimaPeticionPG = 0;
   function sistemasPantalla() {
     const c = cfg();
-    return [1, 2].filter((s) => S.demo.activo || String((c.canales[s] && c.canales[s].id) || "").trim() || filasPantalla(s).length);
+    return [2].filter((s) => S.demo.activo || String((c.canales[s] && c.canales[s].id) || "").trim() || filasPantalla(s).length);
   }
   function filasPantalla(s) {
     const E = app().estado, a = E.pulso[s] && E.pulso[s].filas, b = pulsoPG[s] && pulsoPG[s].filas;

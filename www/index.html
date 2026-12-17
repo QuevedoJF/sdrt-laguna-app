@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost https://localhost; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sdrt-asistente-laguna.onrender.com https://api.thingspeak.com https://api.github.com https://quevedojf.github.io https://api.telegram.org https://unpkg.com http://192.168.4.1; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost https://localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sdrt-asistente-laguna.onrender.com https://api.thingspeak.com https://api.github.com https://quevedojf.github.io https://api.telegram.org http://192.168.4.1; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>Nodo SDRT · Laguna de las Ilusiones</title>
 <meta name="description" content="Monitoreo en tiempo real e histórico de calidad del agua de la Laguna de las Ilusiones (ThingSpeak).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23174d38'/%3E%3Cstop offset='100%25' stop-color='%235ebe97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z' fill='%23ffffff'/%3E%3C/svg%3E">
@@ -90,10 +90,8 @@
   <div class="avisos" id="avisos" aria-live="polite"></div>
 
   <div class="vista-barra">
-    <div class="seg-sistemas" role="tablist" aria-label="Seleccionar sistema">
-      <button type="button" role="tab" data-vista="1" aria-selected="true"><span class="punto" id="dot-s1" aria-hidden="true"></span>Sistema 1</button>
-      <button type="button" role="tab" data-vista="2" aria-selected="false"><span class="punto" id="dot-s2" aria-hidden="true"></span>Sistema 2</button>
-      <button type="button" role="tab" data-vista="comp" aria-selected="false">Comparativa</button>
+    <div class="seg-sistemas" role="tablist" aria-label="Sistema activo">
+      <button type="button" role="tab" data-vista="2" aria-selected="true"><span class="punto" id="dot-s2" aria-hidden="true"></span>Sistema Multisensor</button>
     </div>
     <div class="vista-acc">
       <div class="pop-wrap">
@@ -153,6 +151,8 @@
           <button type="button" role="menuitem" data-ia><span class="m-ico m-ia"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Preguntar a la IA de la laguna</b><small>Estudios, eventos y lo que miden los sensores</small></span></button>
           <button type="button" role="menuitem" data-conectar><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-v-rssi"/></svg></span><span><b>Conectar el nodo a internet</b><small>Paso a paso con el hotspot del celular u otra red</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-telegram"><span class="m-ico m-tg"><svg class="ic" aria-hidden="true"><use href="#i-avion"/></svg></span><span><b>Avisos por Telegram</b><small>Mensajes al celular al instante, aunque la página esté cerrada</small></span></button>
+          <button type="button" role="menuitem" data-herr="dlg-curvas"><span class="m-ico m-xls"><svg class="ic" aria-hidden="true"><use href="#i-sube"/></svg></span><span><b>Curvas de calibración</b><small>Buffers por sensor (pH, CE, Turbidez, Nivel), R² y ecuación</small></span></button>
+          <button type="button" role="menuitem" data-herr="dlg-diagrama"><span class="m-ico m-csv"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span><b>Diagrama del circuito (ESP32)</b><small>Pines, sensores, divisores de voltaje y semáforo</small></span></button>
           <button type="button" role="menuitem" data-herr="dlg-calhist"><span class="m-ico m-pdf"><svg class="ic" aria-hidden="true"><use href="#i-palomita"/></svg></span><span><b>Calibraciones y verificaciones</b><small>Historial, deriva del sensor y cuándo recalibrar</small></span></button>
         </div>
       </div>
@@ -233,7 +233,7 @@
       </nav>
       <button type="button" class="vivo-toggle" id="btn-vivo" aria-pressed="true" title="Pausar o reanudar la actualización automática (cada lectura nueva aparece en unos segundos)">
         <span class="punto ok" id="vivo-punto"></span>
-        <span id="vivo-txt">En vivo · lecturas cada 16 s</span>
+        <span id="vivo-txt">En vivo · lecturas cada 20 s</span>
       </button>
     </div>
   </div>
@@ -307,15 +307,14 @@
       <div class="fila-campos">
         <label class="campo">Circuito a actualizar
           <select id="ota-sis">
-            <option value="1">Sistema 1 · Conductividad (residentes)</option>
-            <option value="2">Sistema 2 · Multisensor (asesor)</option>
+            <option value="2">Sistema Multisensor (ESP32)</option>
           </select>
         </label>
-        <div class="campo"><span>Red WiFi del nodo</span><b id="ota-red-nombre">SDRT-1-Conductividad</b></div>
+        <div class="campo"><span>Red WiFi del nodo</span><b id="ota-red-nombre">SDRT-2-Multisensor</b></div>
       </div>
       <p class="nota" id="ota-info"></p>
       <ol class="pasos">
-        <li><b>Con internet en el nodo (recomendado):</b> conéctese a la red WiFi del nodo (<b id="ota-red-paso">SDRT-1-Conductividad</b>), toque <b>Abrir portal OTA (192.168.4.1)</b>, escriba la contraseña OTA y presione <b>Buscar e instalar desde internet</b>.</li>
+        <li><b>Con internet en el nodo (recomendado):</b> conéctese a la red WiFi del nodo (<b id="ota-red-paso">SDRT-2-Multisensor</b>), toque <b>Abrir portal OTA (192.168.4.1)</b>, escriba la contraseña OTA y presione <b>Buscar e instalar desde internet</b>.</li>
         <li><b>Sin internet en el nodo:</b> toque <b>Descargar firmware (.bin)</b>, luego conéctese a la red del nodo, abra <b>192.168.4.1</b> y súbalo en <b>Instalar archivo .bin por WiFi</b>.</li>
       </ol>
       <div class="acciones">
@@ -328,7 +327,7 @@
     <fieldset class="usb-nodo">
       <legend><span class="solo-pc">El nodo por cable USB: internet, avisos, calibración y actualización</span><span class="solo-movil">Configurar el nodo (WiFi, Telegram y limpieza)</span></legend>
       <p class="nota solo-pc">Conecte el circuito a esta computadora con el cable USB y presione el botón. Desde aquí se elige la red WiFi, se activan los avisos al celular, se calibran los sensores y se actualiza el programa del nodo. Funciona en Google Chrome o Microsoft Edge.</p>
-      <p class="reglas-fijas" id="usb-cel" hidden>Para elegir la red WiFi, activar Telegram o registrar la limpieza desde aquí, escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-1-Conductividad</b> / <b>SDRT-2-Multisensor</b>). Se abre la página del nodo.</p>
+      <p class="reglas-fijas" id="usb-cel" hidden>Para elegir la red WiFi, activar Telegram o registrar la limpieza desde aquí, escanee el código QR de la etiqueta del nodo (o conéctese a la red <b>SDRT-2-Multisensor</b>). Se abre la página del nodo.</p>
       <div class="acciones solo-pc"><button class="btn chico" type="button" id="usb-conectar">Conectar nodo por USB</button></div>
       <div id="usb-panel" hidden>
         <div class="usb-estado"><b id="usb-nodo"></b><span id="usb-wifi" class="resultado"></span><span id="usb-pend" class="nota"></span></div>
@@ -398,7 +397,7 @@
 
         <details class="usb-sec" id="sec-fw">
           <summary>Actualizar el programa del nodo</summary>
-          <p class="nota">Instala en el circuito la versión del programa que viene con esta página, sin instalar nada en la computadora. Se elige sola la versión correcta (Sistema 1 o Sistema 2). Las redes WiFi, los avisos y la calibración guardados <b>no se borran</b>.</p>
+          <p class="nota">Instala en el circuito la versión del programa que viene con esta página, sin instalar nada en la computadora. Las redes WiFi, los avisos y la calibración guardados <b>no se borran</b>.</p>
           <p class="nota" id="fw-info"></p>
           <div class="acciones"><button class="btn chico prim" type="button" id="fw-instalar">Instalar actualización</button></div>
           <div class="fw-barra" id="fw-barra" hidden><i></i></div>
@@ -409,20 +408,11 @@
     </fieldset>
 
     <details class="cfg-avanzado">
-      <summary>Opciones avanzadas: canales de ThingSpeak, parámetros y datos de prueba</summary>
+      <summary>Opciones avanzadas: canal de ThingSpeak, parámetros y datos de prueba</summary>
       <div class="cfg-avanzado-in">
     <div class="config-canales">
       <fieldset>
-        <legend>Sistema 1 · Conductividad</legend>
-        <label class="campo">Nombre<input name="c1_nombre"></label>
-        <div class="fila-campos">
-          <label class="campo">Channel ID<input name="c1_id" inputmode="numeric" pattern="\d+"></label>
-          <label class="campo">Read API Key<input name="c1_clave" spellcheck="false"></label>
-        </div>
-        <div class="acciones"><button class="btn chico" type="button" data-probar="1">Probar conexión</button><span class="resultado" id="probar-1" role="status"></span></div>
-      </fieldset>
-      <fieldset>
-        <legend>Sistema 2 · Multisensor</legend>
+        <legend>Sistema Multisensor · ThingSpeak</legend>
         <label class="campo">Nombre<input name="c2_nombre"></label>
         <div class="fila-campos">
           <label class="campo">Channel ID<input name="c2_id" inputmode="numeric" pattern="\d+"></label>
@@ -433,13 +423,14 @@
     </div>
 
     <div class="reglas-fijas">
-      <b>Parámetros automáticos al recibir datos del ESP32</b>
+      <b>Parámetros automáticos (Código General Multisensor ESP32)</b>
       <ul>
-        <li><b>Conductividad (CE):</b> amarillo ±10 %, rojo ±25 %, referencia automática (mediana 10 lecturas; respaldo 250 µS/cm), mín. válida 5 µS/cm.</li>
-        <li><b>pH:</b> verde 6.5–8.5, amarillo 6.0–9.0, rojo fuera de rango.</li>
-        <li><b>Nivel:</b> amarillo ±3 cm, rojo ±6 cm, referencia automática (respaldo 50 cm).</li>
-        <li><b>Turbidez:</b> sin alerta (no calibrada; umbrales 15/40 %).</li>
-        <li><b>Transmisión y CE₂₅:</b> envío 16 s, interrupción/en línea 60 s, WiFi débil &lt; −80 dBm, α = 2 %/°C (vigencia 12 h).</li>
+        <li><b>Campos ThingSpeak:</b> Campo 1 = Turbidez (NTU), Campo 2 = Nivel (cm), Campo 3 = Conductividad (µS/cm), Campo 4 = pH.</li>
+        <li><b>Turbidez (TS-300B):</b> alerta ≥ 75 NTU, crítico ≥ 100 NTU (rango 0–1000 NTU).</li>
+        <li><b>Nivel (AJ-SR04M):</b> alerta ≥ 562.5 cm (75 % seguro), crítico ≥ 750 cm (fondo 800 cm).</li>
+        <li><b>Conductividad (TDS DFRobot V1.0):</b> amarillo ±10 %, rojo ±25 %, referencia automática (mín. válida 5 µS/cm).</li>
+        <li><b>pH (PH-4502C):</b> verde 6.5–8.5, amarillo 6.0–9.0, rojo fuera de rango.</li>
+        <li><b>Transmisión y CE₂₅:</b> envío cada 20 s, interrupción/en línea 60 s, α = 2 %/°C (vigencia 12 h).</li>
       </ul>
     </div>
 
@@ -495,6 +486,7 @@
 <script defer src="firmware/info.js?v=15.0"></script>
 <script defer src="js/extras.js?v=15.0"></script>
 <script defer src="js/calculadora.js?v=15.0"></script>
+<script defer src="js/curvas.js?v=16.0"></script>
 <script defer src="js/herramientas.js?v=15.0"></script>
 <script defer src="js/conectar.js?v=15.0"></script>
 <script defer src="js/movil.js?v=15.0"></script>
@@ -511,7 +503,7 @@
     <p class="nota">Anote lo que pasó y cuándo: lluvia, calibración, limpieza o cambio de la sonda, visitas… Las notas aparecen en las gráficas (marca <b>N</b>) y en el informe PDF. Se guardan en este dispositivo; use <b>Exportar notas</b> para respaldarlas o pasarlas a otro dispositivo.</p>
     <div class="fila-campos">
       <label class="campo">Fecha y hora<input type="datetime-local" id="nota-fecha"></label>
-      <label class="campo">Sistema<select id="nota-sis"><option value="0">Ambos sistemas</option><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+      <label class="campo">Sistema<select id="nota-sis"><option value="2">Sistema Multisensor</option></select></label>
     </div>
     <label class="campo">Nota<textarea id="nota-texto" rows="3" maxlength="500" placeholder="Ej.: Llovió fuerte de 14:00 a 15:30. Se limpió la sonda de conductividad."></textarea></label>
     <div class="acciones">
@@ -542,9 +534,8 @@
       <div class="solo-movil">
         <h3>Ver las mediciones</h3>
         <ol>
-          <li>Arriba toque <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
-          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
-          <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
+          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 20 s).</li>
+          <li>Las tarjetas muestran el valor actual de Turbidez (NTU), Nivel (cm), Conductividad (µS/cm) y pH con su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
           <li>Toque el botón del calendario para cambiar el periodo (de 15 minutos hasta 1 año). Para actualizar al instante, <b>deslice hacia abajo</b> desde la parte superior.</li>
         </ol>
         <h3>Revisar lo que pasó</h3>
@@ -574,9 +565,8 @@
       <div class="solo-pc">
         <h3>Ver las mediciones</h3>
         <ol>
-          <li>Arriba elija <b>Sistema 1</b>, <b>Sistema 2</b> o <b>Comparativa</b>.</li>
-          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 16 s).</li>
-          <li>Las tarjetas muestran el valor actual de cada parámetro y su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
+          <li>El recuadro del nodo dice si está <b>En línea</b>, cuándo llegó la última lectura y cuándo llega la siguiente (cada 20 s).</li>
+          <li>Las tarjetas muestran el valor actual de Turbidez (NTU), Nivel (cm), Conductividad (µS/cm) y pH con su estado: <b>Normal</b> (verde), <b>Alerta</b> (amarillo) o <b>Crítico</b> (rojo).</li>
           <li>Con el botón del calendario cambie el periodo: de 15 minutos hasta 1 año.</li>
         </ol>
         <h3>Revisar lo que pasó</h3>
@@ -660,7 +650,7 @@
   </div>
     <p class="nota">Compara las mediciones de un equipo en dos periodos (por ejemplo antes y después de una lluvia, o temporada seca contra lluvias), con prueba estadística e interpretación química.</p>
     <div class="fila-campos">
-      <label class="campo">Equipo<select id="cmp-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+      <label class="campo">Equipo<select id="cmp-sis"><option value="2">Sistema Multisensor</option></select></label>
       <div class="campo"><span>Atajos</span><div class="acciones sin-margen">
         <button type="button" class="btn chico" data-cmp-preset="horas">Últimas 3 h vs 3 h previas</button>
         <button type="button" class="btn chico" data-cmp-preset="dias">Ayer vs hoy</button>
@@ -730,18 +720,17 @@
       <h2 id="dlg-conectar-t">Conectar el nodo a internet</h2>
       <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </div>
-    <div class="seg-chico" id="cn-sis" role="tablist" aria-label="Elegir nodo">
-      <button type="button" role="tab" data-sis="1" aria-selected="true">Sistema 1</button>
-      <button type="button" role="tab" data-sis="2" aria-selected="false">Sistema 2</button>
+    <div class="seg-chico" id="cn-sis" role="tablist" aria-label="Nodo activo">
+      <button type="button" role="tab" data-sis="2" aria-selected="true">Sistema Multisensor</button>
     </div>
     <div class="cn-estado esp" id="cn-estado" role="status" aria-live="polite"></div>
-    <p class="nota cn-intro">Para ver las lecturas <b>no necesitas estar en la misma red</b> que los ESP32 (puedes usar datos móviles o cualquier WiFi). Solo el nodo <b id="cn-sis-nombre">Sistema 1</b> necesita una red WiFi de <b>2.4 GHz</b> para subir sus datos a ThingSpeak.</p>
+    <p class="nota cn-intro">Para ver las lecturas <b>no necesitas estar en la misma red</b> que el ESP32 (puedes usar datos móviles o cualquier WiFi). Solo el nodo <b id="cn-sis-nombre">Sistema Multisensor</b> necesita una red WiFi de <b>2.4 GHz</b> para subir sus datos a ThingSpeak.</p>
 
     <section class="cn-opcion cn-ble">
       <h3>Conexión directa por Bluetooth <small>sin cambiar tu WiFi</small></h3>
       <div class="acciones-fila">
-        <button type="button" class="btn prim" id="cn-ble-buscar">Buscar nodo SDRT-1 por Bluetooth</button>
-        <button type="button" class="btn chico" id="cn-enviar-otro" hidden>Enviar misma red al otro nodo</button>
+        <button type="button" class="btn prim" id="cn-ble-buscar">Buscar nodo SDRT-2 por Bluetooth</button>
+        <button type="button" class="btn chico" id="cn-enviar-otro" hidden></button>
       </div>
       <p class="nota cn-ble-msg" id="cn-ble-msg" aria-live="polite">Enlaza el ESP32 cercano para ver las redes WiFi disponibles o ingresar tu red directamente.</p>
 
@@ -821,7 +810,7 @@
     <h3 class="sub-dlg">Registrar una verificación</h3>
     <p class="nota">Meta la sonda en el patrón, espere a que la lectura se estabilice y anote lo que marca la página<span class="solo-pc"> (o use <b>Verificar con patrón</b> en Ajustes → El nodo por cable USB → Calibrar sensores, que lo registra solo)</span>.</p>
     <div class="fila-campos">
-      <label class="campo">Equipo<select id="ch-sis"><option value="1">Sistema 1</option><option value="2">Sistema 2</option></select></label>
+      <label class="campo">Equipo<select id="ch-sis"><option value="2">Sistema Multisensor</option></select></label>
       <label class="campo">Sensor<select id="ch-var"><option value="ce">Conductividad (µS/cm)</option><option value="ph">pH</option></select></label>
       <label class="campo">Fecha y hora<input id="ch-fecha" type="datetime-local"></label>
     </div>
@@ -839,6 +828,228 @@
     <h3 class="sub-dlg">Historial</h3>
     <p class="nota" id="ch-vacio">Todavía no hay registros.</p>
     <div class="tabla-scroll"><table class="tabla-ch"><tbody id="ch-lista"></tbody></table></div>
+  </form>
+</dialog>
+
+<!-- Curvas de calibración por sensor (buffers / soluciones patrón) -->
+<dialog id="dlg-curvas" class="dlg-ancho" aria-labelledby="dlg-curvas-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-curvas-t">Curvas de calibración por sensor</h2>
+      <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <p class="nota">Registra cuánto mide cada sensor con sus <b>buffers o patrones</b> para obtener su curva lineal (<code>y = m·x + b</code>), coeficiente <b>R²</b>, error por punto y código listo para <code>Codigo_General_Maestro.ino</code>. Selecciona cualquiera de los 4 sensores:</p>
+
+    <div class="curva-resumen4" id="curva-resumen4" role="group" aria-label="Resumen de los 4 sensores"></div>
+
+    <div class="curva-barra">
+      <h3 class="sub-dlg" id="curva-sensor-tit">pH · PH-4502C</h3>
+      <label class="campo campo-chico">Eje X (medición del sensor)<select id="curva-modo"></select></label>
+      <label class="campo">Nota de laboratorio (lote, temperatura…)<input id="curva-nota" maxlength="200" placeholder="Ej. Buffers 4/7/10 a 25 °C"></label>
+    </div>
+
+    <div class="curva-grid">
+      <div class="curva-izq">
+        <div class="tabla-scroll">
+          <table class="tabla-curva">
+            <thead>
+              <tr>
+                <th class="izq">Buffer / Etiqueta</th>
+                <th id="curva-th-y">Buffer / Patrón</th>
+                <th id="curva-th-x">Medición sensor</th>
+                <th>Curva</th>
+                <th>Error</th>
+                <th aria-label="Quitar"></th>
+              </tr>
+            </thead>
+            <tbody id="curva-tbody"></tbody>
+          </table>
+        </div>
+        <div class="acciones">
+          <button type="button" class="btn chico prim" id="curva-add">+ Agregar punto</button>
+          <button type="button" class="btn chico" id="curva-std">Buffers estándar</button>
+          <button type="button" class="btn chico" id="curva-vivo">Usar lectura en vivo</button>
+          <button type="button" class="btn chico" id="curva-ejemplo">Cargar ejemplo</button>
+        </div>
+        <div class="curva-metricas" id="curva-metricas"></div>
+        <div class="curva-cod-caja">
+          <div class="curva-cod-cab">
+            <b>Código listo para Codigo_General_Maestro.ino</b>
+            <button type="button" class="btn chico" id="curva-copiar-cod">Copiar código</button>
+          </div>
+          <pre id="curva-codigo" class="curva-codigo"></pre>
+        </div>
+      </div>
+
+      <div class="curva-der">
+        <div class="lienzo-curva"><canvas id="curva-canvas" role="img" aria-label="Gráfica de la curva de calibración del sensor seleccionado"></canvas></div>
+        <div class="acciones">
+          <button type="button" class="btn chico prim" id="curva-png">Descargar gráfica PNG</button>
+          <button type="button" class="btn chico" id="curva-pdf">Reporte PDF (4 sensores)</button>
+          <button type="button" class="btn chico" id="curva-exp">Exportar JSON</button>
+          <label class="btn chico btn-archivo">Importar JSON<input type="file" id="curva-imp" accept="application/json,.json" class="sr-only"></label>
+        </div>
+        <span class="resultado" id="curva-msg" role="status"></span>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Diagrama de conexiones del circuito multisensor (ESP32) -->
+<dialog id="dlg-diagrama" class="dlg-ancho" aria-labelledby="dlg-diagrama-t">
+  <form method="dialog" class="dlg">
+    <div class="dlg-cab">
+      <h2 id="dlg-diagrama-t">Diagrama de conexiones · Sistema Multisensor ESP32</h2>
+      <button type="submit" class="btn-ico" value="cerrar" formnovalidate aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <p class="nota">Esquema verificado contra <code>firmware/Codigo_General_Maestro/Codigo_General_Maestro.ino</code> (ESP32 DevKit V1 · 4 sensores + divisores de voltaje + semáforo LED + buzzer). Los pines del ESP32 soportan <b>3.3 V máximo</b>.</p>
+    <div class="diag-svg-wrap">
+      <svg class="diag-svg" viewBox="0 0 1060 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama eléctrico del circuito multisensor ESP32">
+        <rect x="0" y="0" width="1060" height="610" rx="12" fill="#fbfefc" stroke="#d2e6dc"/>
+        <line x1="30" y1="34" x2="1030" y2="34" stroke="#dc2626" stroke-width="2.5"/>
+        <text x="36" y="26" font-size="11.5" font-weight="700" fill="#b91c1c">+5 V (VIN / Fuente regulada 5 V)</text>
+        <line x1="30" y1="54" x2="1030" y2="54" stroke="#f97316" stroke-width="2" stroke-dasharray="6 3"/>
+        <text x="36" y="48" font-size="11" font-weight="700" fill="#c2410c">+3.3 V (Pin 3V3 del ESP32 · para TDS y lógica 3.3 V)</text>
+        <line x1="30" y1="582" x2="1030" y2="582" stroke="#1e293b" stroke-width="3"/>
+        <text x="36" y="574" font-size="11.5" font-weight="700" fill="#1e293b">GND COMÚN (ESP32, fuente 5 V, divisores y todos los sensores)</text>
+
+        <rect x="430" y="102" width="210" height="420" rx="14" fill="#132a22" stroke="#2e7d5b" stroke-width="2.5"/>
+        <rect x="470" y="114" width="130" height="44" rx="6" fill="#23483b" stroke="#5ebe97"/>
+        <text x="535" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">ESP32 DevKit V1</text>
+        <text x="535" y="150" text-anchor="middle" font-size="10" fill="#a7f3d0">ADC 12-bit · ADC_11db · 3.3 V</text>
+
+        <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#e2f7ec">
+          <rect x="430" y="180" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="438" y="196">GPIO 34</text>
+          <rect x="430" y="256" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="438" y="272">GPIO 36</text>
+          <rect x="430" y="332" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="438" y="348">GPIO 39</text>
+          <rect x="430" y="410" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="438" y="426">GPIO 25</text>
+          <rect x="430" y="454" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="438" y="470">GPIO 35</text>
+          <rect x="564" y="196" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="572" y="212">GPIO 13</text>
+          <rect x="564" y="272" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="572" y="288">GPIO 14</text>
+          <rect x="564" y="348" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="572" y="364">GPIO 27</text>
+          <rect x="564" y="432" width="76" height="24" rx="4" fill="#1d4d3a"/><text x="572" y="448">GPIO 33</text>
+        </g>
+
+        <line x1="510" y1="34" x2="510" y2="102" stroke="#dc2626" stroke-width="2"/>
+        <text x="514" y="94" font-size="10" fill="#dc2626" font-weight="700">VIN (5V)</text>
+        <line x1="560" y1="54" x2="560" y2="102" stroke="#f97316" stroke-width="2"/>
+        <text x="564" y="94" font-size="10" fill="#c2410c" font-weight="700">3V3</text>
+        <line x1="535" y1="522" x2="535" y2="582" stroke="#1e293b" stroke-width="2.5"/>
+        <text x="542" y="544" font-size="10.5" fill="#1e293b" font-weight="700">GND</text>
+
+        <!-- Turbidez -->
+        <rect x="28" y="144" width="184" height="76" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="40" y="166" font-size="12.5" font-weight="700" fill="#1e3a8a">1. Turbidez TS-300B</text>
+        <text x="40" y="184" font-size="10.5" fill="#1e40af">Alim: 5 V · Salida: 0–4.5 V</text>
+        <text x="40" y="201" font-size="10.5" fill="#334155">ThingSpeak Field 1 (NTU)</text>
+        <line x1="212" y1="192" x2="255" y2="192" stroke="#2563eb" stroke-width="2"/>
+        <rect x="255" y="182" width="54" height="20" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.5"/>
+        <text x="282" y="196" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">R1 5.1kΩ</text>
+        <line x1="309" y1="192" x2="430" y2="192" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="350" cy="192" r="3.5" fill="#2563eb"/>
+        <line x1="350" y1="192" x2="350" y2="210" stroke="#1e293b" stroke-width="1.6"/>
+        <rect x="323" y="210" width="54" height="18" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.3"/>
+        <text x="350" y="222" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">R2 10kΩ</text>
+        <line x1="350" y1="228" x2="350" y2="238" stroke="#1e293b" stroke-width="1.6"/>
+        <text x="358" y="238" font-size="9.5" font-weight="700" fill="#1e293b">GND</text>
+        <text x="366" y="185" font-size="9.5" font-weight="700" fill="#1d4ed8">≤ 2.98 V</text>
+
+        <!-- Conductividad -->
+        <rect x="28" y="238" width="184" height="66" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+        <text x="40" y="260" font-size="12.5" font-weight="700" fill="#065f46">2. Conductividad TDS V1.0</text>
+        <text x="40" y="277" font-size="10.5" fill="#047857">Alim: 3.3 V · Salida: 0–2.3 V</text>
+        <text x="40" y="293" font-size="10.5" fill="#334155">ThingSpeak Field 3 (µS/cm)</text>
+        <line x1="212" y1="268" x2="430" y2="268" stroke="#059669" stroke-width="2"/>
+        <text x="275" y="261" font-size="10" font-weight="700" fill="#047857">Señal directa 3.3 V (sin divisor)</text>
+
+        <!-- pH -->
+        <rect x="28" y="316" width="184" height="76" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+        <text x="40" y="338" font-size="12.5" font-weight="700" fill="#9d174d">3. pH PH-4502C</text>
+        <text x="40" y="356" font-size="10.5" fill="#be185d">Alim: 5 V · Salida Po: 0–5 V</text>
+        <text x="40" y="373" font-size="10.5" fill="#334155">ThingSpeak Field 4 (pH)</text>
+        <line x1="212" y1="344" x2="255" y2="344" stroke="#db2777" stroke-width="2"/>
+        <rect x="255" y="334" width="54" height="20" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.5"/>
+        <text x="282" y="348" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">R1 10kΩ</text>
+        <line x1="309" y1="344" x2="430" y2="344" stroke="#db2777" stroke-width="2"/>
+        <circle cx="350" cy="344" r="3.5" fill="#db2777"/>
+        <line x1="350" y1="344" x2="350" y2="362" stroke="#1e293b" stroke-width="1.6"/>
+        <rect x="323" y="362" width="54" height="18" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.3"/>
+        <text x="350" y="374" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">R2 15kΩ</text>
+        <line x1="350" y1="380" x2="350" y2="390" stroke="#1e293b" stroke-width="1.6"/>
+        <text x="358" y="390" font-size="9.5" font-weight="700" fill="#1e293b">GND</text>
+        <text x="366" y="337" font-size="9.5" font-weight="700" fill="#be185d">≤ 3.0 V</text>
+
+        <!-- Nivel -->
+        <rect x="28" y="408" width="184" height="96" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="40" y="430" font-size="12.5" font-weight="700" fill="#5b21b6">4. Nivel AJ-SR04M</text>
+        <text x="40" y="447" font-size="10.5" fill="#6d28d9">Alim: 5 V · Ultrasónico</text>
+        <text x="40" y="464" font-size="10.5" fill="#334155">TRIG (3.3 V) · ECHO (5 V → 3 V)</text>
+        <text x="40" y="482" font-size="10.5" fill="#334155">ThingSpeak Field 2 (cm)</text>
+        <line x1="430" y1="422" x2="212" y2="422" stroke="#7c3aed" stroke-width="2"/>
+        <text x="275" y="416" font-size="10" font-weight="700" fill="#6d28d9">TRIG directo (3.3 V)</text>
+        <line x1="212" y1="466" x2="255" y2="466" stroke="#7c3aed" stroke-width="2"/>
+        <rect x="255" y="456" width="54" height="20" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.5"/>
+        <text x="282" y="470" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">R1 10kΩ</text>
+        <line x1="309" y1="466" x2="430" y2="466" stroke="#7c3aed" stroke-width="2"/>
+        <circle cx="350" cy="466" r="3.5" fill="#7c3aed"/>
+        <line x1="350" y1="466" x2="350" y2="484" stroke="#1e293b" stroke-width="1.6"/>
+        <rect x="323" y="484" width="54" height="18" rx="4" fill="#fff8e6" stroke="#d97706" stroke-width="1.3"/>
+        <text x="350" y="496" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">R2 15kΩ</text>
+        <line x1="350" y1="502" x2="350" y2="512" stroke="#1e293b" stroke-width="1.6"/>
+        <text x="358" y="512" font-size="9.5" font-weight="700" fill="#1e293b">GND</text>
+        <text x="366" y="459" font-size="9.5" font-weight="700" fill="#6d28d9">≤ 3.0 V</text>
+
+        <!-- Semáforo + Buzzer -->
+        <line x1="640" y1="208" x2="695" y2="208" stroke="#16a34a" stroke-width="2"/>
+        <rect x="695" y="198" width="54" height="20" rx="4" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"/>
+        <text x="722" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">220 Ω</text>
+        <line x1="749" y1="208" x2="800" y2="208" stroke="#16a34a" stroke-width="2"/>
+        <rect x="800" y="182" width="224" height="52" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <circle cx="824" cy="208" r="10" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <text x="844" y="204" font-size="12" font-weight="700" fill="#166534">LED Verde (Normal)</text>
+        <text x="844" y="220" font-size="10.5" fill="#334155">Ánodo → 220Ω · Cátodo → GND</text>
+
+        <line x1="640" y1="284" x2="695" y2="284" stroke="#d97706" stroke-width="2"/>
+        <rect x="695" y="274" width="54" height="20" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+        <text x="722" y="288" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">220 Ω</text>
+        <line x1="749" y1="284" x2="800" y2="284" stroke="#d97706" stroke-width="2"/>
+        <rect x="800" y="258" width="224" height="52" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <circle cx="824" cy="284" r="10" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+        <text x="844" y="280" font-size="12" font-weight="700" fill="#92400e">LED Amarillo (Alerta)</text>
+        <text x="844" y="296" font-size="10.5" fill="#334155">Nivel ≥ 562.5 cm · Cátodo → GND</text>
+
+        <line x1="640" y1="360" x2="695" y2="360" stroke="#dc2626" stroke-width="2"/>
+        <rect x="695" y="350" width="54" height="20" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.4"/>
+        <text x="722" y="364" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">220 Ω</text>
+        <line x1="749" y1="360" x2="800" y2="360" stroke="#dc2626" stroke-width="2"/>
+        <rect x="800" y="334" width="224" height="52" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+        <circle cx="824" cy="360" r="10" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
+        <text x="844" y="356" font-size="12" font-weight="700" fill="#991b1b">LED Rojo (Crítico)</text>
+        <text x="844" y="372" font-size="10.5" fill="#334155">Nivel ≥ 750 cm o Turb ≥ 100 NTU</text>
+
+        <line x1="640" y1="444" x2="800" y2="444" stroke="#0f172a" stroke-width="2"/>
+        <rect x="800" y="416" width="224" height="56" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
+        <text x="816" y="440" font-size="12" font-weight="700" fill="#0f172a">Buzzer activo (Alarma)</text>
+        <text x="816" y="458" font-size="10.5" fill="#334155">Positivo (+) → GPIO 33 · (−) → GND</text>
+        <line x1="912" y1="472" x2="912" y2="582" stroke="#1e293b" stroke-width="2"/>
+        <text x="920" y="544" font-size="10" font-weight="700" fill="#1e293b">GND LEDs y Buzzer</text>
+      </svg>
+    </div>
+    <div class="tabla-scroll">
+      <table class="tabla-diag">
+        <thead>
+          <tr><th class="izq">Sensor / Actuador</th><th class="izq">Pin ESP32</th><th class="izq">Divisor / Resistencia</th><th class="izq">ThingSpeak</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="izq"><b>Turbidez TS-300B</b></td><td class="izq"><code>GPIO 34</code></td><td class="izq">R1 = 5.1 kΩ serie, R2 = 10 kΩ a GND (4.5 V → 2.98 V)</td><td class="izq">Field 1 (NTU)</td></tr>
+          <tr><td class="izq"><b>Nivel AJ-SR04M</b></td><td class="izq"><code>GPIO 25</code> (TRIG) · <code>GPIO 35</code> (ECHO)</td><td class="izq">ECHO: R1 = 10 kΩ serie, R2 = 15 kΩ a GND (5 V → 3.0 V)</td><td class="izq">Field 2 (cm)</td></tr>
+          <tr><td class="izq"><b>Conductividad TDS V1.0</b></td><td class="izq"><code>GPIO 36</code> (VP)</td><td class="izq">Alimentar a 3.3 V (salida directa 0–2.3 V)</td><td class="izq">Field 3 (µS/cm)</td></tr>
+          <tr><td class="izq"><b>pH PH-4502C</b></td><td class="izq"><code>GPIO 39</code> (VN)</td><td class="izq">R1 = 10 kΩ serie, R2 = 15 kΩ a GND (5 V → 3.0 V, factor 1.6667)</td><td class="izq">Field 4 (pH)</td></tr>
+          <tr><td class="izq"><b>Semáforo LED</b></td><td class="izq"><code>GPIO 13</code> (V) · <code>14</code> (A) · <code>27</code> (R)</td><td class="izq">220 Ω en serie por cada LED · cátodos a GND</td><td class="izq">Indicador local</td></tr>
+          <tr><td class="izq"><b>Buzzer activo</b></td><td class="izq"><code>GPIO 33</code></td><td class="izq">Positivo a GPIO 33 · negativo a GND</td><td class="izq">Alarma crítica</td></tr>
+        </tbody>
+      </table>
+    </div>
   </form>
 </dialog>
 </body>

@@ -41,11 +41,12 @@
     if (v == null) return null;
     if ((k === "ce" || k === "ce25") && v < cfg.ce.minValida) return "sonda fuera del agua o desconectada";
     if (k === "ph" && (v < 1 || v > 13)) return "pH fuera de 1–13: electrodo seco, sucio o desconectado";
-    if (k === "turb" && v < 0.05) return "voltaje casi cero: sensor desconectado o cubierto";
+    if (k === "turb" && (v < 0 || v > 1000)) return "turbidez fuera de 0–1000 NTU: sensor desconectado o falla";
+    if (k === "nivel" && (v < 0 || v > ((cfg.nivel && cfg.nivel.maxFondo) || 800))) return "nivel fuera de rango del sensor ultrasónico";
     return null;
   };
   const VARS_QC = ["ce", "ph", "turb", "nivel"];
-  const PICO_MIN = { ce: (m) => Math.max(10, Math.abs(m) * 0.05), ph: () => 0.3, turb: () => 0.15, nivel: () => 2 };
+  const PICO_MIN = { ce: (m) => Math.max(10, Math.abs(m) * 0.05), ph: () => 0.3, turb: () => 25, nivel: () => 5 };
   const VENTANA_HAMPEL = 7;
   function marcarAnomalas(F, cfg, crudo) {
     const res = {};
@@ -115,17 +116,16 @@
       return { e, txt: e === 0 ? `Entre ${c.verdeMin} y ${c.verdeMax}` : v < 7 ? "Ácido" : "Alcalino" };
     }
     if (k === "nivel") {
-      const ref = A.refs.nivel;
-      if (ref == null) return { e: -1, txt: "Sin referencia" };
-      const d = v - ref, a = Math.abs(d);
-      return { e: a > cfg.nivel.rojo ? 2 : a > cfg.nivel.amarillo ? 1 : 0, txt: `${signo(d)}${U.fmt(a, 1)} cm vs. ref.` };
+      const c = cfg.nivel;
+      const fondo = c.maxFondo || 800;
+      const pct = Math.max(0, Math.min(100, (100 * v) / fondo));
+      const e = v >= c.rojo ? 2 : v >= c.amarillo ? 1 : 0;
+      return { e, txt: `${U.fmt(pct, 1)} % del fondo (${fondo} cm)` };
     }
     if (k === "turb") {
-      if (!cfg.turb.alerta) return { e: -1, txt: "Sin alerta (no calibrada)" };
-      const ref = A.refs.turb;
-      if (!ref) return { e: -1, txt: "Sin referencia" };
-      const p = (100 * (v - ref)) / ref, a = Math.abs(p);
-      return { e: a > cfg.turb.rojo ? 2 : a > cfg.turb.amarillo ? 1 : 0, txt: `${signo(p)}${U.fmt(a, 1)} % vs. ref.` };
+      const c = cfg.turb;
+      const e = v >= c.rojo ? 2 : v >= c.amarillo ? 1 : 0;
+      return { e, txt: e === 2 ? `≥ ${c.rojo} NTU` : e === 1 ? `≥ ${c.amarillo} NTU` : `< ${c.amarillo} NTU` };
     }
     if (k === "rssi") {
       const e = v >= -70 ? 0 : v >= cfg.rssiDebil ? 1 : 2;
@@ -135,7 +135,7 @@
   };
 
   /* Tolerancia para decir "estable" en la tendencia */
-  const TOL = { ce: (v) => Math.max(2, Math.abs(v) * 0.01), ce25: (v) => Math.max(2, Math.abs(v) * 0.01), ph: () => 0.05, nivel: () => 0.3, turb: () => 0.03, cev: () => 0.004, rssi: () => 3 };
+  const TOL = { ce: (v) => Math.max(2, Math.abs(v) * 0.01), ce25: (v) => Math.max(2, Math.abs(v) * 0.01), ph: () => 0.05, nivel: () => 1.0, turb: () => 5, cev: () => 0.004, rssi: () => 3 };
 
   /**
    * @param filas lecturas ordenadas por tiempo

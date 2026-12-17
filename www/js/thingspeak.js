@@ -24,31 +24,69 @@
   const utc = (t) => new Date(t).toISOString().slice(0, 19).replace("T", " ");
   const num = (v) => { if (v == null || v === "") return null; const n = +v; return isFinite(n) ? n : null; };
 
-  /** Convierte un registro de ThingSpeak en una fila compacta */
+  /** Calcula el estado global alineado con controlarSistema() de Codigo_General_Maestro.ino */
+  function calcularEstadoMaestro(turb, nivel, ph) {
+    const c = S.CONFIG_BASE || {};
+    const nRojo = (c.nivel && c.nivel.rojo) || 750;
+    const nAmarillo = (c.nivel && c.nivel.amarillo) || 562.5;
+    const tRojo = (c.turb && c.turb.rojo) || 100;
+    const tAmarillo = (c.turb && c.turb.amarillo) || 75;
+    const phVMin = (c.ph && c.ph.verdeMin) || 6.5;
+    const phVMax = (c.ph && c.ph.verdeMax) || 8.5;
+    const phAMin = (c.ph && c.ph.amarilloMin) || 6.0;
+    const phAMax = (c.ph && c.ph.amarilloMax) || 9.0;
+    const causas = [];
+    let est = 0;
+    if (nivel != null) {
+      if (nivel >= nRojo) { est = 2; causas.push("Nivel crítico"); }
+      else if (nivel >= nAmarillo) { est = Math.max(est, 1); causas.push("Nivel alerta"); }
+    }
+    if (turb != null && turb >= 0 && turb <= 1000) {
+      if (turb >= tRojo) { est = 2; causas.push("Turbidez crítica"); }
+      else if (turb >= tAmarillo) { est = Math.max(est, 1); causas.push("Turbidez alerta"); }
+    }
+    if (ph != null && ph >= 1 && ph <= 13) {
+      if (ph < phAMin || ph > phAMax) { est = 2; causas.push("pH crítico"); }
+      else if (ph < phVMin || ph > phVMax) { est = Math.max(est, 1); causas.push("pH alerta"); }
+    }
+    return { est: (turb == null && nivel == null && ph == null) ? null : est, causa: causas.join(", ") };
+  }
+
+  /** Convierte un registro de ThingSpeak (4 campos del código del maestro) en una fila compacta */
   function fila(f, agregado) {
-    const est = num(f.field6);
-    // Marca de mantenimiento que agrega el nodo al status: "... | mant:limpieza;cal ce m=.. b=.."
+    const turb = num(f.field1);
+    const nivel = num(f.field2);
+    const ce = num(f.field3);
+    const ph = num(f.field4);
+    const estRaw = num(f.field6);
+    const calc = calcularEstadoMaestro(turb, nivel, ph);
+    const est = estRaw != null
+      ? (agregado ? Math.min(2, Math.ceil(estRaw - 1e-9)) : Math.round(estRaw))
+      : calc.est;
+    // Marca de mantenimiento opcional en status
     const stCompleto = f.status || "", iM = stCompleto.indexOf(" | mant:");
     const st0 = iM >= 0 ? stCompleto.slice(0, iM) : stCompleto;
+    const stLimpio = /^\(c\) Proyecto de residencia/.test(st0) ? "" : st0;
     return {
       t: Date.parse(f.created_at),
       id: agregado ? null : (f.entry_id ?? null),
-      ce: num(f.field1), cev: num(f.field2), turb: num(f.field3), ph: num(f.field4),
-      nivel: num(f.field5),
-      // en promedios, el estado se redondea hacia arriba: si hubo alerta en el intervalo, se ve
-      est: est == null ? null : agregado ? Math.min(2, Math.ceil(est - 1e-9)) : Math.round(est),
-      rssi: num(f.field7),
-      seq: agregado ? null : num(f.field8),
-      // El nodo graba en "status" el registro de autoría cuando no hay alerta: se marca y no se muestra como causa
-      st: /^\(c\) Proyecto de residencia/.test(st0) ? "" : st0,
+      turb,
+      nivel,
+      ce,
+      ph,
+      cev: null,
+      est,
+      rssi: null,
+      seq: null,
+      st: stLimpio || calc.causa,
       aut: /^\(c\) Proyecto de residencia/.test(st0),
       ...(iM >= 0 ? { mant: stCompleto.slice(iM + 8) } : {}),
     };
   }
 
   function usarProxy(canal, sistema) {
-    if (!S.API_BASE || (sistema !== 1 && sistema !== 2)) return false;
-    const base = S.CONFIG_BASE && S.CONFIG_BASE.canales && S.CONFIG_BASE.canales[sistema];
+    if (!S.API_BASE || sistema !== 2) return false;
+    const base = S.CONFIG_BASE && S.CONFIG_BASE.canales && S.CONFIG_BASE.canales[2];
     const idBase = base ? String(base.id || "").trim() : "";
     const idAct = String(canal.id || "").trim();
     const claveAct = String(canal.clave || "").trim();
@@ -252,9 +290,10 @@
       return j.channel?.last_entry_id ?? null;
     },
 
-    /** Prueba de conexión de un canal (desde Configuración) */
+    /** Prueba de conexión del canal (desde Configuración) */
     async probar(id, clave, sistema = null) {
-      const sis = sistema || (String(id).trim() === String(S.CONFIG_BASE.canales[1].id) ? 1 : String(id).trim() === String(S.CONFIG_BASE.canales[2].id) ? 2 : null);
+      const base2 = S.CONFIG_BASE && S.CONFIG_BASE.canales && S.CONFIG_BASE.canales[2];
+      const sis = sistema || (base2 && String(id).trim() === String(base2.id) ? 2 : null);
       const j = await pedirJSON({ id, clave }, { results: "1", timezone: "UTC" }, undefined, sis);
       const f = j.feeds[0];
       return { nombre: j.channel?.name || `Canal ${id}`, ultimo: f ? Date.parse(f.created_at) : null, total: j.channel?.last_entry_id ?? 0 };

@@ -10,8 +10,8 @@
   const H = 3600e3, D = 24 * H, PASO = 20e3;
   const ORIGEN = Date.UTC(2025, 9, 1);           // inicio de la simulación
   const CICLO = 2.6 * D;                          // cada ciclo termina en un reinicio
-  const OFF = { 1: 0, 2: 7000 };
-  const REF = { 1: { ce: 250 }, 2: { ce: 420, nivel: 50 } };
+  const OFF = { 2: 7000 };
+  const REF = { 2: { ce: 420, nivel: 480 } };
 
   function hash(n) {
     n = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13;
@@ -51,40 +51,31 @@
     const n = suave ? 0.25 : 1;
     const dia = Math.sin((2 * Math.PI * (t - 6 * H)) / D);
     const lento = Math.sin((2 * Math.PI * t) / (9 * D));
-    const wr = Math.floor((t - ORIGEN) / (3 * H));
-    const debil = hash(wr * 5 + s + 300) < 0.1;
-    const rssi = Math.round((debil ? -84 : -63) + 4 * Math.sin((2 * Math.PI * t) / (5 * H)) + ruido(k, s + 9) * 6 * n);
-    if (s === 1) {
-      const ev = evento(t, 1, 6 * H, 0.14, 0);
-      const ce = REF[1].ce * (1 + 0.03 * dia + 0.02 * lento + (ev ? (0.08 + 0.26 * ev.amp) * ev.f : 0)) + ruido(k, 1) * 3 * n;
-      const cev = (ce - 3.69) / 1012.9 + ruido(k, 2) * 0.002 * n;
-      return { ce, cev, turb: null, ph: null, nivel: null, rssi, est: estCE(ce, REF[1].ce) };
-    }
     const evq = evento(t, 2, 8 * H, 0.1, 50);
     const lluvia = evento(t, 2, 12 * H, 0.12, 90);
     const ce = REF[2].ce * (1 + 0.025 * dia + 0.015 * lento + (evq ? (0.06 + 0.22 * evq.amp) * evq.f : 0) - (lluvia ? 0.08 * lluvia.f : 0)) + ruido(k, 3) * 4 * n;
     const desvPh = evq ? (evq.amp > 0.5 ? 1 : -1) * (0.6 + 1.0 * evq.amp) * evq.f : 0;
     const ph = 7.45 + 0.22 * dia + desvPh + ruido(k, 4) * 0.05 * n;
-    const nivel = REF[2].nivel + 1.2 * lento + (lluvia ? (3 + 6 * lluvia.amp) * lluvia.f : 0) + ruido(k, 5) * 0.4 * n;
-    const turb = 3.1 - 0.12 * dia - (lluvia ? 0.9 * lluvia.f : 0) + ruido(k, 6) * 0.03 * n;
-    const cev = (ce - 3.69) / 1012.9 + ruido(k, 7) * 0.002 * n;
+    const nivel = Math.max(0, Math.min(800, REF[2].nivel + 18 * lento + (lluvia ? (95 + 190 * lluvia.amp) * lluvia.f : 0) + ruido(k, 5) * 1.5 * n));
+    const turb = Math.max(0, Math.min(1000, 32 + 6 * dia + (lluvia ? (45 + 55 * lluvia.amp) * lluvia.f : 0) + ruido(k, 6) * 2.2 * n));
     const ePh = ph >= 6.5 && ph <= 8.5 ? 0 : ph >= 6 && ph <= 9 ? 1 : 2;
-    const dn = Math.abs(nivel - REF[2].nivel), eN = dn > 6 ? 2 : dn > 3 ? 1 : 0;
-    return { ce, cev, turb, ph, nivel, rssi, est: Math.max(estCE(ce, REF[2].ce), ePh, eN) };
+    const eN = nivel >= 750 ? 2 : nivel >= 562.5 ? 1 : 0;
+    const eT = turb >= 100 ? 2 : turb >= 75 ? 1 : 0;
+    return { ce, cev: null, turb, ph, nivel, rssi: null, est: Math.max(estCE(ce, REF[2].ce), ePh, eN, eT) };
   }
 
   const r = (v, d) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
   function empacar(t, v, extra) {
-    return { t, ce: r(v.ce, 1), cev: r(v.cev, 3), turb: r(v.turb, 3), ph: r(v.ph, 2), nivel: r(v.nivel, 1), est: v.est, rssi: v.rssi, st: "", ...extra };
+    return { t, ce: r(v.ce, 1), cev: null, turb: r(v.turb, 1), ph: r(v.ph, 2), nivel: r(v.nivel, 1), est: v.est, rssi: null, st: "", ...extra };
   }
 
-  function causa(v, s) {
+  function causa(v) {
     if (!v.est) return "";
-    if (s === 1) return "CE:" + (v.est === 2 ? "ROJO" : "AMARILLO");
     const partes = [];
-    if (estCE(v.ce, REF[2].ce)) partes.push("CE");
+    if (v.nivel >= 562.5) partes.push("Nivel");
+    if (v.turb >= 75) partes.push("Turbidez");
     if (v.ph < 6.5 || v.ph > 8.5) partes.push("pH");
-    if (Math.abs(v.nivel - REF[2].nivel) > 3) partes.push("Nivel");
+    if (estCE(v.ce, REF[2].ce)) partes.push("CE");
     return partes.join(", ");
   }
 
@@ -96,15 +87,13 @@
       inicio = Math.max(inicio, ORIGEN);
       const out = [];
       if (modo === "crudo") {
-        const off = OFF[s];
+        const off = OFF[2];
         const k0 = Math.ceil((inicio - ORIGEN - off) / PASO), k1 = Math.floor((fin - ORIGEN - off) / PASO);
         for (let k = k0; k <= k1; k++) {
           const t = ORIGEN + off + k * PASO;
-          if (enCorte(t, s)) continue;
-          const rel = t - ORIGEN;
-          const seq = Math.floor((rel % CICLO) / PASO) + 1;
-          const v = valores(t, s, k, false);
-          out.push(empacar(t, v, { id: k + 1, seq, st: causa(v, s) }));
+          if (enCorte(t, 2)) continue;
+          const v = valores(t, 2, k, false);
+          out.push(empacar(t, v, { id: k + 1, seq: null, st: causa(v) }));
         }
         return out;
       }

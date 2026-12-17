@@ -54,18 +54,24 @@ function cargarEnSandbox(archivos, extras = {}) {
 }
 
 describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
-  it("TC-F-01: no existen Read API Keys de ThingSpeak hardcodeadas en config.js ni alertas-fondo.js", () => {
+  it("TC-F-01: no existen Read API Keys hardcodeadas y solo está configurado el nodo multisensor del maestro", () => {
     // Given: archivos de configuración frontend y background runner
     const ctx = cargarEnSandbox(["js/config.js"]);
     const runner = fs.readFileSync(path.join(NATIVO, "alertas-fondo.js"), "utf8");
-    // When: se inspeccionan las claves base
-    const c1 = ctx.window.SDRT.CONFIG_BASE.canales[1].clave;
-    const c2 = ctx.window.SDRT.CONFIG_BASE.canales[2].clave;
-    // Then: ambas están vacías y no aparecen las claves antiguas en el runner
-    assert.equal(c1, "");
-    assert.equal(c2, "");
+    // When: se inspeccionan los canales y variables base
+    const canales = ctx.window.SDRT.CONFIG_BASE.canales;
+    const vars = ctx.window.SDRT.VARS;
+    // Then: no existe canal 1, canal 2 tiene clave vacía, y el mapeo coincide con los 4 campos del maestro
+    assert.equal(canales[1], undefined);
+    assert.equal(canales[2].clave, "");
+    assert.equal(vars.turb.campo, 1);
+    assert.equal(vars.turb.unidad, "NTU");
+    assert.equal(vars.nivel.campo, 2);
+    assert.equal(vars.ce.campo, 3);
+    assert.equal(vars.ph.campo, 4);
     assert.ok(!runner.includes("USCN5VAXYV4HT3RO"));
     assert.ok(!runner.includes("6TKRPOF55DXXIC8E"));
+    assert.ok(!runner.includes("3594066"));
   });
 
   it("TC-F-02: existen privacidad.html, terminos.html, CSP y aviso de IA en index.html", () => {
@@ -134,25 +140,111 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(rInsignia >= 4.5, `Contraste .insignia insuficiente: ${rInsignia}`);
   });
 
-  it("TC-F-06: actualización OTA sin cable presente en web y app con binarios firmados", () => {
+  it("TC-F-06: actualización OTA sin cable presente en web y app solo para el Sistema Multisensor", () => {
     // Given: index.html, nodo-usb.js y carpeta firmware/ sincronizados en www
     const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
     const nodoJs = fs.readFileSync(path.join(RAIZ_WEB, "js/nodo-usb.js"), "utf8");
     const infoJson = JSON.parse(fs.readFileSync(path.join(RAIZ_WEB, "firmware/info.json"), "utf8"));
-    const bin1 = fs.readFileSync(path.join(RAIZ_WEB, "firmware/sistema1.bin"));
     const bin2 = fs.readFileSync(path.join(RAIZ_WEB, "firmware/sistema2.bin"));
-    // When / Then: sección OTA visible en web y app, y binarios firmados por circuito
+    // When / Then: sección OTA visible y sin referencias al Sistema 1
     assert.match(indexHtml, /id="sec-ota-wifi"/);
     assert.match(indexHtml, /id="ota-descargar"/);
     assert.match(indexHtml, /http:\/\/192\.168\.4\.1\/#ota/);
+    assert.ok(!indexHtml.includes("Sistema 1"));
     assert.ok(nodoJs.includes("iniciarOtaWifi"));
-    assert.equal(infoJson["1"].archivo, "sistema1.bin");
+    assert.equal(infoJson["1"], undefined);
     assert.equal(infoJson["2"].archivo, "sistema2.bin");
-    assert.equal(infoJson["1"].sha256.length, 64);
     assert.equal(infoJson["2"].sha256.length, 64);
-    assert.ok(bin1.includes(Buffer.from("@@SDRT_FW_SYS=1@@")));
-    assert.ok(!bin1.includes(Buffer.from("@@SDRT_FW_SYS=2@@")));
     assert.ok(bin2.includes(Buffer.from("@@SDRT_FW_SYS=2@@")));
     assert.ok(!bin2.includes(Buffer.from("@@SDRT_FW_SYS=1@@")));
+  });
+
+  it("TC-S-F1: binario público de firmware no contiene secretos embebidos", () => {
+    const secretosPath = path.join(__dirname, "..", "..", "firmware", "Sistema_2_Drive", "Secretos.h");
+    if (!fs.existsSync(secretosPath)) return;
+    const txt = fs.readFileSync(secretosPath, "utf8");
+    const rx = /^\s*#define\s+(WIFI_SSID|WIFI_PASSWORD|TS_WRITE_API_KEY_1|TS_WRITE_API_KEY_2|OTA_PASSWORD|OTA_AP_PASSWORD)\s+"([^"]+)"/gm;
+    const secretos = [];
+    let m;
+    while ((m = rx.exec(txt)) !== null) {
+      if (m[2].length >= 4 && !/^(NOMBRE_|CONTRASENA_|ELEGIR_|XXXX)/.test(m[2])) {
+        secretos.push({ nombre: m[1], valor: Buffer.from(m[2], "utf8") });
+      }
+    }
+    const bin = fs.readFileSync(path.join(RAIZ_WEB, "firmware/sistema2.bin"));
+    for (const s of secretos) {
+      assert.ok(!bin.includes(s.valor), `sistema2.bin contiene el secreto ${s.nombre}`);
+    }
+  });
+
+  it("TC-S-F2: frontend sin unpkg remoto, sin contraseñas WiFi en localStorage, sin prototype pollution y con defensa CSV", () => {
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+    const nodoJs = fs.readFileSync(path.join(RAIZ_WEB, "js/nodo-usb.js"), "utf8");
+    const conectarJs = fs.readFileSync(path.join(RAIZ_WEB, "js/conectar.js"), "utf8");
+    const exportarJs = fs.readFileSync(path.join(RAIZ_WEB, "js/exportar.js"), "utf8");
+
+    assert.ok(!indexHtml.includes("unpkg.com"), "CSP no debe incluir unpkg.com");
+    assert.ok(!nodoJs.includes("unpkg.com"), "nodo-usb.js debe usar vendor/esptool-js.bundle.js local");
+    assert.ok(fs.existsSync(path.join(RAIZ_WEB, "vendor/esptool-js.bundle.js")));
+    assert.ok(!conectarJs.includes("localStorage.setItem(CLAVE_MEM"), "conectar.js no debe persistir contraseñas WiFi en localStorage");
+    assert.ok(conectarJs.includes("sessionStorage.setItem(CLAVE_MEM"));
+    assert.ok(exportarJs.includes("/^[=+\\-@\\t\\r]/"), "exportar.js debe neutralizar CSV Formula Injection");
+
+    // Prototype pollution check en config.js
+    const ctx = cargarEnSandbox(["js/config.js"]);
+    ctx.localStorage.setItem("sdrt2_config", '{"canales":{"__proto__":{"polluted":true}}}');
+    ctx.window.SDRT.config();
+    assert.equal(({}).polluted, undefined);
+  });
+
+  it("TC-S-F3: ActualizadorPlugin y file_paths.xml mantienen restricciones de dominio, SHA-256 obligatorio y rutas acotadas", () => {
+    const pluginPath = path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "sdrt", "lagunailusiones", "ActualizadorPlugin.java");
+    const pathsXmlPath = path.join(__dirname, "..", "android", "app", "src", "main", "res", "xml", "file_paths.xml");
+    const plugin = fs.readFileSync(pluginPath, "utf8");
+    const pathsXml = fs.readFileSync(pathsXmlPath, "utf8");
+
+    assert.ok(plugin.includes("abrirConexionSegura"), "Debe validar redirecciones dentro del origen oficial");
+    assert.ok(plugin.includes("MAX_UNZIP_BYTES"), "Debe proteger contra zip bomb");
+    assert.ok(!plugin.includes('!urlStr.startsWith("https://")'), "instalarApk no debe aceptar cualquier dominio https://");
+    assert.ok(!pathsXml.includes('path="."'), "file_paths.xml no debe exponer la raíz completa");
+  });
+
+  it("TC-F-07: curvas.js define los 4 sensores del maestro y calcula regresión lineal, R² y casos frontera", () => {
+    // Given: módulo curvas.js cargado en sandbox
+    const ctx = cargarEnSandbox(["js/curvas.js"]);
+    const { SENSORES, regresionLineal, calidadR2 } = ctx.window.SDRT.curvas;
+    // When: se ajusta una curva lineal exacta con buffers de pH (4, 7, 10) y casos borde
+    const regPh = regresionLineal([
+      { x: 3.04, y: 4.00 },
+      { x: 2.50, y: 7.00 },
+      { x: 1.96, y: 10.00 },
+    ]);
+    const reg1pto = regresionLineal([{ x: 2.5, y: 7.0 }]);
+    const regConstX = regresionLineal([{ x: 2.5, y: 4.0 }, { x: 2.5, y: 7.0 }]);
+    // Then: existen los 4 sensores, la pendiente/intercepto/R² son exactos y los casos borde devuelven null
+    assert.deepEqual(Object.keys(SENSORES).sort(), ["ce", "nivel", "ph", "turb"]);
+    assert.ok(regPh && Math.abs(regPh.m - (-1 / 0.18)) < 1e-6);
+    assert.ok(Math.abs(regPh.r2 - 1) < 1e-9);
+    assert.ok(regPh.rmse < 1e-9);
+    assert.equal(calidadR2(regPh.r2).texto, "Excelente");
+    assert.equal(calidadR2(0.96).texto, "Aceptable");
+    assert.equal(calidadR2(0.85).texto, "Revisar sensor/buffers");
+    assert.equal(reg1pto, null);
+    assert.equal(regConstX, null);
+  });
+
+  it("TC-F-08: index.html y docs incluyen diálogos de curvas de calibración y diagrama de conexiones del maestro", () => {
+    // Given: index.html sincronizado en www y archivo standalone en docs/
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+    const diagHtml = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "Diagrama_Conexiones_Maestro.html"), "utf8");
+    // When / Then: verificamos diálogos, botones en menú y pines exactos de Codigo_General_Maestro.ino
+    assert.match(indexHtml, /id="dlg-curvas"/);
+    assert.match(indexHtml, /id="dlg-diagrama"/);
+    assert.match(indexHtml, /data-herr="dlg-curvas"/);
+    assert.match(indexHtml, /data-herr="dlg-diagrama"/);
+    for (const pin of ["GPIO 34", "GPIO 36", "GPIO 39", "GPIO 25", "GPIO 35", "GPIO 13", "GPIO 14", "GPIO 27", "GPIO 33"]) {
+      assert.ok(indexHtml.includes(pin), `Falta ${pin} en el diagrama de index.html`);
+      assert.ok(diagHtml.includes(pin), `Falta ${pin} en docs/Diagrama_Conexiones_Maestro.html`);
+    }
   });
 });

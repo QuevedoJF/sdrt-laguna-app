@@ -8,10 +8,9 @@
    ========================================================================= */
 
 var API_BASE = "https://sdrt-asistente-laguna.onrender.com";
-// Canales por defecto (sin claves en el frontend: las claves viven en servidor-ia).
+// Canal único del Sistema Multisensor (sin claves en el frontend: las claves viven en servidor-ia).
 var CANALES_BASE = {
-  1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "" },
-  2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "" },
+  2: { nombre: "Sistema Multisensor", id: "3594101", clave: "" },
 };
 var ESTADOS = { 0: "Normal", 1: "Alerta", 2: "Crítico" };
 var SIN_DATOS_MS = 10 * 60e3;   // "sin datos" si la última lectura tiene más de 10 min
@@ -52,12 +51,13 @@ addEventListener("revisar", async function (resolve, reject) {
     var appAbierta = Date.now() - leer("vistoApp", 0) < APP_ABIERTA_MS;
     var avisos = [];
 
-    for (var s = 1; s <= 2; s++) {
+    var s = 2;
+    {
       var c = canales[s] || CANALES_BASE[s];
       var id = String((c && c.id) || "").trim();
       var clave = String((c && c.clave) || "").trim();
       var usarProxy = !clave && (!id || id === CANALES_BASE[s].id);
-      if (!usarProxy && !id) continue;
+      if (usarProxy || id) {
       var urlDirecta = id
         ? "https://api.thingspeak.com/channels/" + encodeURIComponent(id) +
           "/feeds/last.json?status=true" + (clave ? "&api_key=" + encodeURIComponent(clave) : "")
@@ -74,21 +74,36 @@ addEventListener("revisar", async function (resolve, reject) {
           var rp = await fetch(urlProxy);
           if (rp && rp.ok) u = await rp.json();
         }
-      } catch (e) { continue; } // sin internet en el celular: se intenta en la siguiente revisión
-      if (!u || !u.created_at) continue;
+      } catch (e) { u = null; } // sin internet en el celular: se intenta en la siguiente revisión
+      if (u && u.created_at) {
 
       var t = Date.parse(u.created_at);
       var edad = Date.now() - t;
+      // Mapeo de 4 campos del código del maestro (Codigo_General_Maestro.ino):
+      // field1 = Turbidez (NTU), field2 = Nivel (cm), field3 = CE (µS/cm), field4 = pH
+      var turb = num(u.field1), nivel = num(u.field2), ce = num(u.field3), ph = num(u.field4);
       var est = num(u.field6) == null ? null : Math.round(num(u.field6));
-      var nombre = c.nombre || "Sistema " + s;
+      var causas = [];
+      if (est == null && (turb != null || nivel != null || ph != null)) {
+        est = 0;
+        if (nivel != null && nivel >= 750) { est = 2; causas.push("Nivel crítico"); }
+        else if (nivel != null && nivel >= 562.5) { est = Math.max(est, 1); causas.push("Nivel alerta"); }
+        if (turb != null && turb >= 100) { est = 2; causas.push("Turbidez crítica"); }
+        else if (turb != null && turb >= 75) { est = Math.max(est, 1); causas.push("Turbidez alerta"); }
+        if (ph != null && (ph < 6.0 || ph > 9.0)) { est = 2; causas.push("pH crítico"); }
+        else if (ph != null && (ph < 6.5 || ph > 8.5)) { est = Math.max(est, 1); causas.push("pH alerta"); }
+      }
+      var nombre = c.nombre || "Sistema Multisensor";
       var m = memoria[s];
 
       if (m) {
         if (est != null && m.est != null && est !== m.est && t !== m.t) {
           if (est >= 1) {
-            var ce = num(u.field1), ph = num(u.field4);
-            var cuerpo = (ce != null ? "CE " + fmt(ce, 0) + " µS/cm. " : "") + (ph != null ? "pH " + fmt(ph, 2) + ". " : "") +
-              (u.status ? "Causa: " + u.status : "");
+            var cuerpo = (turb != null ? "Turbidez " + fmt(turb, 1) + " NTU. " : "") +
+              (nivel != null ? "Nivel " + fmt(nivel, 1) + " cm. " : "") +
+              (ce != null ? "CE " + fmt(ce, 0) + " µS/cm. " : "") +
+              (ph != null ? "pH " + fmt(ph, 2) + ". " : "") +
+              (u.status ? "Causa: " + u.status : (causas.length ? "Causa: " + causas.join(", ") : ""));
             avisos.push({ id: s * 10 + 1, title: nombre + ": " + (ESTADOS[est] || "Alerta"), body: cuerpo || "Revise las mediciones en la app." });
           } else if (m.est >= 1) {
             avisos.push({ id: s * 10 + 1, title: nombre + ": volvió a Normal", body: "Las mediciones regresaron al rango normal." });
@@ -106,6 +121,8 @@ addEventListener("revisar", async function (resolve, reject) {
         t: t,
         caido: edad > SIN_DATOS_MS ? true : edad <= RECONECTA_MS ? false : !!(m && m.caido),
       };
+      }
+      }
     }
 
     guardar("memoria", memoria);

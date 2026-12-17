@@ -7,21 +7,20 @@
 
   /* ---------------- Estado ---------------- */
   const E = {
-    vista: U.leer("sdrt2_vista", "1"),
+    vista: "2",
     rango: U.leer("sdrt2_rango", { k: "5h" }),
     resolucion: U.leer("sdrt2_resolucion", "auto"),
-    // Voltaje CE y RSSI son diagnóstico: sus gráficas inician ocultas (se activan con su chip).
-    ocultas: new Set(U.leer("sdrt2_ocultas_v6", ["cev", "rssi"])),
+    ocultas: new Set(U.leer("sdrt2_ocultas_v6", [])),
     pestDatos: U.leer("sdrt2_pest_datos", "est"),
     tipoAlerta: U.leer("sdrt2_tipo_alerta", "todos"),
     enVivo: true,
     modo: "crudo",
     r: null,
-    datos: { 1: null, 2: null },
-    analisis: { 1: null, 2: null },
-    errores: { 1: null, 2: null },
-    pulso: { 1: null, 2: null },
-    meta: { 1: {}, 2: {} },
+    datos: { 2: null },
+    analisis: { 2: null },
+    errores: { 2: null },
+    pulso: { 2: null },
+    meta: { 2: {} },
     cargando: false,
     ctrl: null,
     ultimaCarga: 0,
@@ -30,7 +29,7 @@
   if (E.rango.k === "pers" && !(E.rango.inicio < E.rango.fin)) E.rango = { k: "5h" };
   S.demo.activo = U.leer("sdrt2_demo", false);
 
-  const sistemasVista = () => (E.vista === "comp" ? [1, 2] : [+E.vista]);
+  const sistemasVista = () => [2];
   // Tarjetas solo para calidad del agua; el voltaje CE va dentro de la tarjeta de CE y el WiFi en la franja del nodo.
   const VARS_KPI = ["ce", "ph", "nivel", "turb"];
   const cfg = () => S.config();
@@ -95,7 +94,7 @@
     resolucion: () => ({ t: "Resolución: qué tan detallado",
       p: "Indica cuántos puntos se dibujan. Más detalle muestra cada cambio pequeño; menos detalle hace más clara una tendencia larga y carga más rápido.",
       l: [["Auto", "Recomendado. Elige la mejor opción según el periodo."],
-        ["16 s", `Cada envío del ESP32, sin promediar. Disponible hasta ${S.LIMITE_CRUDO_DIAS} días.`],
+        ["20 s", `Cada envío del ESP32, sin promediar. Disponible hasta ${S.LIMITE_CRUDO_DIAS} días.`],
         ["10 min", "Promedio de cada 10 minutos. Bueno para semanas."],
         ["1 h", "Promedio de cada hora. Bueno para meses o un año."]] }),
     exportar: () => ({ t: "Exportar datos",
@@ -125,12 +124,15 @@
         ["Alerta", `Entre ${c.ph.amarilloMin}–${c.ph.verdeMin} o ${c.ph.verdeMax}–${c.ph.amarilloMax}.`],
         ["Crítico", `Menor a ${c.ph.amarilloMin} o mayor a ${c.ph.amarilloMax}.`]] }),
     nivel: (c) => ({ t: "Nivel del agua",
-      p: "Altura del agua en centímetros. Sirve para detectar crecidas por lluvia o bajadas por estiaje.",
-      l: [["Referencia", `Nivel habitual, calculado automáticamente (respaldo ${c.nivel.refFija} cm). Es la marca negra de la barra.`],
-        ["Colores", `Amarillo si sube o baja más de ${c.nivel.amarillo} cm; rojo si cambia más de ${c.nivel.rojo} cm.`]] }),
-    turb: () => ({ t: "Turbidez",
-      p: "Qué tan turbia o transparente está el agua. Se muestra en voltaje: más voltaje = agua más clara.",
-      l: [["Sin calibrar", "Todavía no se convierte a NTU, por eso no genera alertas. Úsela para ver si el agua se enturbia con el tiempo."]] }),
+      p: `Profundidad estimada del agua en centímetros (altura del sensor al fondo: ${c.nivel.maxFondo || 800} cm). Sirve para detectar crecidas o riesgo de desbordamiento.`,
+      l: [["Normal", `Menor a ${c.nivel.amarillo} cm (< 75 % del nivel máximo seguro).`],
+        ["Alerta", `Entre ${c.nivel.amarillo} y ${c.nivel.rojo} cm.`],
+        ["Crítico", `Igual o mayor a ${c.nivel.rojo} cm (nivel máximo seguro).`]] }),
+    turb: (c) => ({ t: "Turbidez",
+      p: "Qué tan turbia o transparente está el agua, expresada en NTU (sensor TS-300B, rango 0–1000 NTU). Menos NTU = agua más clara.",
+      l: [["Normal", `Menor a ${c.turb.amarillo} NTU.`],
+        ["Alerta", `Entre ${c.turb.amarillo} y ${c.turb.rojo} NTU.`],
+        ["Crítico", `Igual o mayor a ${c.turb.rojo} NTU.`]] }),
     alertas: () => ({ t: "Alertas",
       p: "Lista de lo que pasó en el periodo, de lo más reciente a lo más antiguo.",
       l: [["Cambios de estado", "Cuando una medición pasa de verde a amarillo o rojo, o regresa a la normalidad."],
@@ -155,7 +157,7 @@
         ["Barra de colores", "Porcentaje del tiempo que el nodo estuvo Normal, en Alerta o Crítico."],
         ["Historial", "Tabla con cada lectura recibida; se puede filtrar y ordenar."]] }),
   };
-  const NOTA_COMP = ["Comparativa", "El cuadro verde es el Sistema 1 y el círculo rosa el Sistema 2. Abajo se ve el rango (mínimo–máximo) de cada uno."];
+  const NOTA_COMP = ["Nodo activo", "Mediciones del Sistema Multisensor."];
 
   function ayudaBtn(clave, etiqueta) {
     return h("button", { type: "button", class: "ayuda-btn", "data-ayuda": clave, "aria-label": `¿Qué es ${etiqueta}?`, title: "¿Qué es esto?", "aria-expanded": "false", html: U.ic("info") });
@@ -207,7 +209,7 @@
   }
 
   /* ---------------- Periodo y popovers ---------------- */
-  const RES_CORTA = { auto: "Auto", crudo: "16 s", p10: "10 min", p60: "1 h" };
+  const RES_CORTA = { auto: "Auto", crudo: "20 s", p10: "10 min", p60: "1 h" };
   const ETIQ_RANGO_CORTO = {};
   for (const g of S.RANGOS) for (const [k, t] of g.items) ETIQ_RANGO_CORTO[k] = t;
 
@@ -260,7 +262,7 @@
     const n = $("#pop-res-nota");
     if (!n) return;
     const modo = E.r ? E.modo : null;
-    const txt = { crudo: "cada envío del ESP32 (16 s)", p10: "promedios de 10 minutos", p60: "promedios de 1 hora" }[modo];
+    const txt = { crudo: "cada envío del ESP32 (20 s)", p10: "promedios de 10 minutos", p60: "promedios de 1 hora" }[modo];
     n.textContent = txt ? `Ahora se muestran ${txt}.` : "";
   }
   function marcarRango() {
@@ -276,7 +278,7 @@
   }
   function describirRango() {
     const r = E.r;
-    const modo = { crudo: "cada envío (16 s)", p10: "promedios de 10 min", p60: "promedios de 1 h" }[E.modo];
+    const modo = { crudo: "cada envío (20 s)", p10: "promedios de 10 min", p60: "promedios de 1 h" }[E.modo];
     const el = $("#rango-desc");
     if (el) el.innerHTML = `<b>${U.esc(r.etiqueta)}</b> · ${U.esc(U.fechaHora(r.inicio))} → ${r.vivo ? "ahora" : U.esc(U.fechaHora(r.fin))} · ${U.duracion(r.fin - r.inicio)} · ${modo}`;
   }
@@ -303,7 +305,7 @@
     if (!silencioso) pintarCargando();
     const avance = {};
     // Hidratación instantánea desde IndexedDB si es la primera carga (Stale-While-Revalidate)
-    if (!silencioso && S.ts.leerInstantanea && !E.datos[1] && !E.datos[2]) {
+    if (!silencioso && S.ts.leerInstantanea && !E.datos[2]) {
       const snaps = await Promise.all(sistemas.map((s) => S.ts.leerInstantanea(s).catch(() => null)));
       let hidrato = false;
       sistemas.forEach((s, i) => {
@@ -354,7 +356,7 @@
   }
 
   function analizarTodo() {
-    for (const s of [1, 2]) {
+    for (const s of [2]) {
       const d = E.datos[s];
       E.analisis[s] = d && sistemasVista().includes(s)
         ? S.analizar(d.filas, { sistema: s, inicio: E.r.inicio, fin: E.r.fin, vivo: E.r.vivo, modo: d.modo, creado: E.meta[s].creado, cfg: cfg() })
@@ -418,7 +420,7 @@
     const pt = $("#vivo-punto"), txt = $("#vivo-txt");
     if (pt) pt.className = "punto " + (pausa ? "lento" : "ok");
     if (txt) txt.textContent = pausa ? (window.SDRT_MOVIL ? "Actualización en pausa (toque para reanudar)" : "Actualización en pausa (clic para reanudar)") : `En vivo · lecturas cada ${segs} s`;
-    for (const s of [1, 2]) {
+    for (const s of [2]) {
       const dot = $("#dot-s" + s);
       if (dot) dot.className = "punto " + (pausa ? "pausa" : conexion(s).clase);
     }
@@ -430,7 +432,7 @@
     cont.replaceChildren(...sistemasVista().map((s) => tarjetaNodo(s)));
   }
 
-  // Muestra de color del sistema (cuadro = Sistema 1, círculo = Sistema 2): sustituye a las etiquetas "S1"/"S2".
+  // Muestra de color del sistema activo.
   const marcaSis = (s) => h("span", { class: "marca-s s" + s, role: "img", "aria-label": `Sistema ${s}`, title: `Sistema ${s}` });
 
   // Cuenta regresiva hasta el siguiente envío del ESP32 (para que se note que el sistema sigue vivo)
@@ -502,16 +504,14 @@
       muescas = [{ x: c.ph.amarilloMin }, { x: c.ph.verdeMin, ref: 1 }, { x: c.ph.verdeMax, ref: 1 }, { x: c.ph.amarilloMax }];
       txt = [{ x: min, t: String(min), c: "ini" }, { x: c.ph.verdeMin, t: String(c.ph.verdeMin) }, { x: c.ph.verdeMax, t: String(c.ph.verdeMax) }, { x: max, t: String(max), c: "fin" }];
     } else if (k === "nivel") {
-      const ref = A && A.refs.nivel != null ? A.refs.nivel : (valores.find((v) => v != null) ?? 0);
-      const r = c.nivel.rojo, a = c.nivel.amarillo, span = Math.max(r + 4, maxV != null ? Math.abs(maxV - ref) + 1 : 0, minV != null ? Math.abs(ref - minV) + 1 : 0);
-      min = ref - span; max = ref + span;
-      if (valores.length === 1) {
-        muescas = [{ x: ref - r }, { x: ref - a }, { x: ref, ref: 1 }, { x: ref + a }, { x: ref + r }];
-        txt = [{ x: min, t: U.fmt(min, 0), c: "ini" }, { x: ref - r, t: `−${r}` }, { x: ref, t: `ref ${U.fmt(ref, 1)}`, arriba: 1 }, { x: ref + r, t: `+${r}` }, { x: max, t: `${U.fmt(max, 0)} cm`, c: "fin" }];
-      } else txt = [{ x: min, t: U.fmt(min, 0), c: "ini" }, { x: max, t: `${U.fmt(max, 0)} cm`, c: "fin" }];
+      const fondo = c.nivel.maxFondo || 800;
+      min = 0; max = Math.max(fondo, maxV || 0);
+      muescas = [{ x: c.nivel.amarillo }, { x: c.nivel.rojo, ref: 1 }];
+      txt = [{ x: 0, t: "0", c: "ini" }, { x: c.nivel.amarillo, t: `${U.fmt(c.nivel.amarillo, 0)}` }, { x: c.nivel.rojo, t: `máx. ${c.nivel.rojo}`, arriba: 1 }, { x: max, t: `${U.fmt(max, 0)} cm`, c: "fin" }];
     } else if (k === "turb") {
-      min = 0; max = Math.max(4.5, maxV || 0);
-      txt = [{ x: 0, t: "0 V", c: "ini" }, { x: max / 2, t: "turbia ← → clara" }, { x: max, t: `${U.fmt(max, 1)} V`, c: "fin" }];
+      min = 0; max = Math.max(150, maxV ? Math.ceil(maxV * 1.15) : 150);
+      muescas = [{ x: c.turb.amarillo }, { x: c.turb.rojo, ref: 1 }];
+      txt = [{ x: 0, t: "0", c: "ini" }, { x: c.turb.amarillo, t: String(c.turb.amarillo) }, { x: c.turb.rojo, t: `máx. ${c.turb.rojo}`, arriba: 1 }, { x: max, t: `${U.fmt(max, 0)} NTU`, c: "fin" }];
     } else if (k === "cev") {
       min = 0; max = Math.max(2, (maxV || 0) * 1.1);
       muescas = [{ x: 1.45, ref: 1 }];
@@ -568,7 +568,7 @@
           const ult25 = A.ultimoCon("ce25");
           if (ult25 && ult25.t === u.t) extra.push(h("p", { class: "extra-kpi num" }, "CE a 25 °C: ", h("b", {}, `${U.fmt(ult25.ce25, 1)} µS/cm`), ` (${U.fmt(ult25.temp, 1)} °C)`));
         }
-        if (k === "turb") extra.push(h("p", { class: "extra-kpi" }, "Señal relativa en voltaje (sin calibrar)."));
+        if (k === "turb") extra.push(h("p", { class: "extra-kpi" }, `Umbral crítico: ≥ ${c.turb.rojo} NTU (sensor TS-300B).`));
         tarjetas.push(h("article", { class: "tarjeta kpi" },
           h("div", { class: "kpi-cab" },
             h("div", { class: "kpi-titulo" },
@@ -628,7 +628,7 @@
       h("div", { class: "vacio-ico", "aria-hidden": "true", html: U.ic("pulso") }),
       h("h2", {}, ultimo ? "Sin lecturas en este rango" : "Listo para recibir datos del ESP32"),
       h("p", {}, msgs.join(" ")),
-      h("p", { class: "nota" }, "Los umbrales de alerta (CE 10/25 %, pH 6.5–8.5, nivel 3/6 cm) y la compensación CE₂₅ se aplican automáticamente en cuanto lleguen lecturas."),
+      h("p", { class: "nota" }, "Los umbrales de alerta (Turbidez ≥ 100 NTU, Nivel ≥ 562.5/750 cm, CE ±10/25 %, pH 6.5–8.5) y la compensación CE₂₅ se aplican automáticamente en cuanto lleguen lecturas."),
       h("div", { class: "acciones vacio-acc" },
         ultimo ? h("button", { class: "btn prim", onclick: () => elegirRango({ k: "pers", inicio: ultimo - 5 * 3600e3, fin: ultimo + 60e3 }) }, "Ver las últimas 5 h con datos") : null,
         !S.demo.activo ? h("button", { class: "btn" + (ultimo ? "" : " prim"), onclick: () => cambiarDemo(true) }, "Ver con datos de ejemplo") : null,
@@ -636,7 +636,7 @@
   }
 
   /* ---------------- Gráficas ---------------- */
-  const TITULOS = { ce: "Conductividad eléctrica", ph: "pH", nivel: "Nivel del agua", turb: "Turbidez (relativa)", cev: "Voltaje CE", rssi: "Señal WiFi (RSSI)" };
+  const TITULOS = { ce: "Conductividad eléctrica", ph: "pH", nivel: "Nivel del agua", turb: "Turbidez", cev: "Voltaje CE", rssi: "Señal WiFi (RSSI)" };
 
   function defsGraficas() {
     const c = cfg(), sis = sistemasVista(), defs = [];
@@ -654,11 +654,13 @@
           if (ref) umbrales.push({ v: ref, t: `ref ${U.fmt(ref, 0)}`, ref: 1 }, { v: ref * (1 + c.ce.amarillo / 100), t: `+${c.ce.amarillo}%` }, { v: ref * (1 + c.ce.rojo / 100), t: `+${c.ce.rojo}%` }, { v: ref * (1 - c.ce.amarillo / 100), t: `−${c.ce.amarillo}%` }, { v: ref * (1 - c.ce.rojo / 100), t: `−${c.ce.rojo}%` });
         }
         if (k === "ph") umbrales.push({ v: c.ph.amarilloMin, t: String(c.ph.amarilloMin) }, { v: c.ph.verdeMin, t: String(c.ph.verdeMin) }, { v: c.ph.verdeMax, t: String(c.ph.verdeMax) }, { v: c.ph.amarilloMax, t: String(c.ph.amarilloMax) });
-        if (k === "nivel" && A.refs.nivel != null) { const r = A.refs.nivel; umbrales.push({ v: r, t: `ref ${U.fmt(r, 1)}`, ref: 1 }, { v: r + c.nivel.amarillo, t: `+${c.nivel.amarillo}` }, { v: r - c.nivel.amarillo, t: `−${c.nivel.amarillo}` }, { v: r + c.nivel.rojo, t: `+${c.nivel.rojo}` }, { v: r - c.nivel.rojo, t: `−${c.nivel.rojo}` }); }
+        if (k === "nivel") umbrales.push({ v: c.nivel.amarillo, t: `alerta ${c.nivel.amarillo} cm` }, { v: c.nivel.rojo, t: `máx. ${c.nivel.rojo} cm`, ref: 1 });
+        if (k === "turb") umbrales.push({ v: c.turb.amarillo, t: `alerta ${c.turb.amarillo} NTU` }, { v: c.turb.rojo, t: `máx. ${c.turb.rojo} NTU`, ref: 1 });
         let banda = null;
         if (k === "ce" && A.refs.ce) banda = { a: A.refs.ce * (1 - c.ce.amarillo / 100), b: A.refs.ce * (1 + c.ce.amarillo / 100) };
         if (k === "ph") banda = { a: c.ph.verdeMin, b: c.ph.verdeMax };
-        if (k === "nivel" && A.refs.nivel != null) banda = { a: A.refs.nivel - c.nivel.amarillo, b: A.refs.nivel + c.nivel.amarillo };
+        if (k === "nivel") banda = { a: 0, b: c.nivel.amarillo };
+        if (k === "turb") banda = { a: 0, b: c.turb.amarillo };
         if (k === "cev") umbrales.push({ v: 1.45, t: "límite 1.45 V" });
         if (k === "rssi") umbrales.push({ v: c.rssiDebil, t: `débil ${c.rssiDebil} dBm` }, { v: -70, t: "−70" });
         if (S.extras) umbrales.push(...S.extras.lineasReferencia(k));
@@ -828,8 +830,8 @@
     if (!cuerpo) cont.replaceChildren(cuerpo = h("div", { class: "hist-cuerpo" }));
     S.tablas.historial(cuerpo, {
       sistemas: sistemasVista(),
-      filas: { 1: E.analisis[1] ? E.analisis[1].F : [], 2: E.analisis[2] ? E.analisis[2].F : [] },
-      comparar: E.vista === "comp",
+      filas: { 2: E.analisis[2] ? E.analisis[2].F : [] },
+      comparar: false,
       agregado: E.modo !== "crudo",
     });
   }
@@ -837,9 +839,9 @@
   /* ---------------- Ajustes simplificados ---------------- */
   async function abrirConfig() {
     const dlg = $("#dlg-config"), f = $("#form-config"), c = cfg();
-    for (const s of [1, 2]) for (const k of ["nombre", "id", "clave"]) f[`c${s}_${k}`].value = c.canales[s][k] || "";
+    for (const k of ["nombre", "id", "clave"]) f[`c2_${k}`].value = c.canales[2][k] || "";
     f.demo.checked = S.demo.activo;
-    $("#config-error").textContent = ""; $("#probar-1").textContent = ""; $("#probar-2").textContent = "";
+    $("#config-error").textContent = ""; $("#probar-2").textContent = "";
     dlg.showModal();
     const r = await S.cache.resumen();
     $("#cache-info").textContent = `Caché local: ${r.bloques} bloques guardados${r.usado != null ? ` · ${(r.usado / 1048576).toFixed(1)} MB` : ""}`;
@@ -847,17 +849,17 @@
 
   function leerFormConfig() {
     const f = $("#form-config"), c = cfg();
-    for (const s of [1, 2]) for (const k of ["nombre", "id", "clave"]) c.canales[s][k] = f[`c${s}_${k}`].value.trim();
-    for (const s of [1, 2]) if (c.canales[s].id && !/^\d+$/.test(c.canales[s].id)) throw new Error(`El Channel ID del Sistema ${s} debe ser numérico.`);
+    for (const k of ["nombre", "id", "clave"]) c.canales[2][k] = f[`c2_${k}`].value.trim();
+    if (c.canales[2].id && !/^\d+$/.test(c.canales[2].id)) throw new Error("El Channel ID del sistema debe ser numérico.");
     return c;
   }
 
   function cambiarDemo(on) {
     S.demo.activo = on; U.guardar("sdrt2_demo", on);
     if (on) U.guardar("sdrt2_demo_aviso_oculto", false);
-    E.pulso = { 1: null, 2: null }; E.meta = { 1: {}, 2: {} }; E.errores = { 1: null, 2: null };
+    E.pulso = { 2: null }; E.meta = { 2: {} }; E.errores = { 2: null };
     S.ts.olvidarAbiertos(); S.graficas.destruirTodas(); E.claveGraf = "";
-    toast(on ? "Datos de ejemplo activados" : "Conectado a los canales reales");
+    toast(on ? "Datos de ejemplo activados" : "Conectado al canal real");
     cargar();
   }
 
@@ -889,7 +891,7 @@
   let timer = null;
   async function tic() {
     if (!E.enVivo || document.hidden) return;
-    try { await Promise.all([1, 2].map((s) => pulsar(s))); } catch (_) { /* nada */ }
+    try { await Promise.all([2].map((s) => pulsar(s))); } catch (_) { /* nada */ }
     const agregado = E.modo !== "crudo";
     if (E.r && S.calcularRango(E.rango).vivo && !E.cargando && (!agregado || Date.now() - E.ultimaCarga > 5 * 60e3)) await cargar({ silencioso: true });
     else { pintarVivoGlobal(); pintarPanelVivo(); }
@@ -1071,7 +1073,7 @@
       S.guardarConfig(c);
       reiniciarTimer();
       if (demo !== S.demo.activo) cambiarDemo(demo);
-      else { E.pulso = { 1: null, 2: null }; S.ts.olvidarAbiertos(); toast("Canales guardados"); cargar(); }
+      else { E.pulso = { 2: null }; S.ts.olvidarAbiertos(); toast("Canal guardado"); cargar(); }
     });
     $("#cfg-restaurar").addEventListener("click", () => {
       S.restaurarConfig();

@@ -5,7 +5,7 @@ window.SDRT = window.SDRT || {};
 (function (S) {
   "use strict";
 
-  S.VERSION = "2.6.0";
+  S.VERSION = "3.0.0";
   /* Servidor del proyecto (carpeta servidor-ia/, publicado gratis en Render).
      Resguarda la clave de Gemini y las Read API Keys de ThingSpeak: nunca van en el frontend. */
   S.API_BASE = "https://sdrt-asistente-laguna.onrender.com";
@@ -17,21 +17,23 @@ window.SDRT = window.SDRT || {};
      Aparecerá en el PDF junto a los autores originales. */
   S.COLABORADORES = [];
 
-  /* Valores por defecto aplicados automáticamente al recibir datos del ESP32.
-     Solo los canales (ID/API Key/nombre) se personalizan en localStorage. */
+  /* Valores por defecto alineados con firmware/Codigo_General_Maestro/Codigo_General_Maestro.ino:
+     - ThingSpeak (4 campos): Field 1 = Turbidez (NTU), Field 2 = Nivel (cm), Field 3 = CE (µS/cm), Field 4 = pH
+     - Envío cada 20 s · Nivel máx. seguro 750 cm (alerta 75 % = 562.5 cm, fondo 800 cm) · Turbidez máx. 100 NTU
+     Solo el canal (ID/API Key/nombre) se personaliza en localStorage. */
+  S.SISTEMA_ID = 2;
   S.CONFIG_BASE = {
     canales: {
-      1: { nombre: "Sistema 1 · Conductividad", id: "3594066", clave: "" },
-      2: { nombre: "Sistema 2 · Multisensor", id: "3594101", clave: "" },
+      2: { nombre: "Sistema Multisensor", id: "3594101", clave: "" },
     },
-    intervaloS: 16,     // el ESP32 envía cada 16 s (ThingSpeak gratis: mínimo 15 s)
+    intervaloS: 20,     // el ESP32 envía cada 20 s (INTERVALO_ENVIO = 20000 ms)
     huecoS: 60,         // interrupción si no llega nada en 60 s
     enLineaS: 60,       // en línea si el último envío tiene < 60 s
-    rssiDebil: -80,     // señal WiFi débil por debajo de -80 dBm
+    rssiDebil: -80,     // referencia de señal WiFi débil
     ce: { amarillo: 10, rojo: 25, refModo: "auto", refFija: 250, minValida: 5 },
     ph: { verdeMin: 6.5, verdeMax: 8.5, amarilloMin: 6.0, amarilloMax: 9.0 },
-    nivel: { amarillo: 3, rojo: 6, refModo: "auto", refFija: 50 },
-    turb: { amarillo: 15, rojo: 40, alerta: false },
+    nivel: { amarillo: 562.5, rojo: 750, maxFondo: 800, refModo: "absoluto", refFija: 50 },
+    turb: { amarillo: 75, rojo: 100, alerta: true },
     temp: { alfa: 2, vigenciaH: 12 },
   };
 
@@ -40,6 +42,7 @@ window.SDRT = window.SDRT || {};
   function mezclar(base, extra) {
     const out = Array.isArray(base) ? base.slice() : { ...base };
     for (const [k, v] of Object.entries(extra || {})) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
       out[k] = v && typeof v === "object" && !Array.isArray(v) && base[k] && typeof base[k] === "object"
         ? mezclar(base[k], v) : v;
     }
@@ -62,20 +65,17 @@ window.SDRT = window.SDRT || {};
   };
   S.restaurarConfig = function () { try { localStorage.removeItem(CLAVE_CFG); } catch (_) { /* nada */ } };
 
-  /* Mapeo de campos idéntico en ambos canales */
+  /* Mapeo de campos del código general del maestro (Codigo_General_Maestro.ino) */
   S.VARS = {
-    ce:    { campo: 1, nombre: "Conductividad eléctrica", corto: "CE", unidad: "µS/cm", dec: 1 },
-    cev:   { campo: 2, nombre: "Voltaje CE", corto: "V CE", unidad: "V", dec: 3 },
-    turb:  { campo: 3, nombre: "Turbidez", corto: "Turbidez", unidad: "V", dec: 3, nota: "señal relativa, sin calibrar" },
+    turb:  { campo: 1, nombre: "Turbidez", corto: "Turbidez", unidad: "NTU", dec: 1 },
+    nivel: { campo: 2, nombre: "Nivel del agua", corto: "Nivel", unidad: "cm", dec: 1 },
+    ce:    { campo: 3, nombre: "Conductividad eléctrica", corto: "CE", unidad: "µS/cm", dec: 1 },
     ph:    { campo: 4, nombre: "pH", corto: "pH", unidad: "", dec: 2 },
-    nivel: { campo: 5, nombre: "Nivel del agua", corto: "Nivel", unidad: "cm", dec: 1 },
-    est:   { campo: 6, nombre: "Estado global", corto: "Estado", unidad: "", dec: 0 },
-    rssi:  { campo: 7, nombre: "Señal WiFi (RSSI)", corto: "RSSI", unidad: "dBm", dec: 0 },
-    seq:   { campo: 8, nombre: "N.º de lectura", corto: "Seq", unidad: "", dec: 0 },
+    est:   { campo: null, nombre: "Estado global", corto: "Estado", unidad: "", dec: 0 },
     ce25:  { campo: null, nombre: "CE a 25 °C", corto: "CE 25 °C", unidad: "µS/cm", dec: 1 },
   };
   /* Variables que se grafican y se resumen, en orden de lectura */
-  S.VARS_MEDIDAS = ["ce", "ph", "nivel", "turb", "cev", "rssi"];
+  S.VARS_MEDIDAS = ["ce", "ph", "nivel", "turb"];
   S.ESTADOS = {
     0: { nombre: "Normal", color: "Verde" },
     1: { nombre: "Alerta", color: "Amarillo" },

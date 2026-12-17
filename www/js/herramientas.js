@@ -10,7 +10,7 @@
   const T = (S.herramientas = {});
   const $ = (s) => document.querySelector(s);
   const cfg = () => S.config();
-  const nomS = (s) => cfg().canales[s].nombre || `Sistema ${s}`;
+  const nomS = (s) => (cfg().canales[s] && cfg().canales[s].nombre) || "Sistema Multisensor";
   const num = (el) => { const v = parseFloat(String(($(el) || {}).value || "").replace(",", ".")); return isFinite(v) ? v : null; };
   const aLocal = (t) => new Date(t - new Date(t).getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
 
@@ -173,8 +173,8 @@
       ? "Un aumento de pH es compatible con fotosíntesis activa (consumo de CO₂ y desplazamiento del equilibrio de carbonatos hacia CO₃²⁻)."
       : "Una disminución de pH es compatible con respiración y descomposición de materia orgánica (liberación de CO₂), o con aporte de agua de lluvia (pH ≈ 5.6 por el CO₂ atmosférico).");
     if (r.k === "turb") return base + (r.dif > 0
-      ? "Mayor voltaje indica agua más clara: menos sólidos suspendidos, por ejemplo por sedimentación."
-      : "Menor voltaje indica agua más turbia: más sólidos suspendidos, por ejemplo por escorrentía, resuspensión de sedimentos o proliferación de algas.");
+      ? "Mayor turbidez (NTU) indica agua más turbia: más sólidos suspendidos, por ejemplo por escorrentía, resuspensión de sedimentos o proliferación de algas."
+      : "Menor turbidez (NTU) indica agua más clara: menos sólidos suspendidos, por ejemplo por sedimentación.");
     if (r.k === "nivel") return base + (r.dif > 0 ? "El aumento de nivel indica aporte de agua (lluvia o escurrimiento); conviene revisarlo junto con la conductividad (dilución)." : "La disminución de nivel indica evaporación, infiltración o extracción; puede acompañarse de un aumento de conductividad (concentración).");
     return base;
   }
@@ -278,7 +278,7 @@
     // Estado por sensor
     const est = $("#ch-estado");
     const pares = [];
-    for (const s of [1, 2]) for (const v of ["ce", "ph"]) if (T.registros().some((r) => r.s === s && r.var === v)) pares.push([s, v]);
+    for (const s of [2]) for (const v of ["ce", "ph"]) if (T.registros().some((r) => r.s === s && r.var === v)) pares.push([s, v]);
     est.replaceChildren(...(pares.length ? pares.map(([s, v]) => {
       const e = T.estadoCal(s, v);
       const deriva = e.deriva != null ? ` Deriva: ${e.deriva > 0 ? "+" : ""}${U.fmt(e.deriva, 3)} ${TOL[v].rel ? "%" : "pH"} por día.` : "";
@@ -308,10 +308,10 @@
     $("#ch-graf-caja").hidden = !ver.length || !window.Chart;
     if (!ver.length || !window.Chart) return;
     const tol = TOL[varG].v, cals = T.registros().filter((r) => r.tipo === "calibracion" && r.var === varG);
-    const colores = { 1: "#2e7d5b", 2: "#db2777" };
+    const colores = { 2: "#2e7d5b" };
     grafDeriva = new Chart(canvas, {
       type: "line",
-      data: { datasets: [1, 2].filter((s) => ver.some((r) => r.s === s)).map((s) => ({ label: nomS(s), data: ver.filter((r) => r.s === s).map((r) => ({ x: r.t, y: errorDe(r) })),
+      data: { datasets: [2].filter((s) => ver.some((r) => r.s === s)).map((s) => ({ label: nomS(s), data: ver.filter((r) => r.s === s).map((r) => ({ x: r.t, y: errorDe(r) })),
         borderColor: colores[s], backgroundColor: colores[s], pointRadius: 4, tension: 0, borderWidth: 1.5 })) },
       options: { maintainAspectRatio: false, animation: false, parsing: false,
         scales: { x: { type: "time", min: Math.min(...ver.map((r) => r.t), ...cals.map((r) => r.t)) - 864e5, max: Math.max(Date.now(), ...ver.map((r) => r.t)) + 864e5,
@@ -362,7 +362,7 @@
           .map((x) => ({
             id: x.id.slice(0, 40),
             t: Number(x.t),
-            s: [1, 2].includes(Number(x.s)) ? Number(x.s) : 1,
+            s: 2,
             var: ["ce", "ph"].includes(x.var) ? x.var : "ce",
             tipo: x.tipo === "cal" ? "cal" : "ver",
             patron: isFinite(Number(x.patron)) ? Number(x.patron) : undefined,
@@ -384,11 +384,11 @@
     document.querySelectorAll(".pop-panel").forEach((p) => p.classList.add("oculto"));
     $("#btn-herr").setAttribute("aria-expanded", "false");
     if (id === "dlg-cmp") {
-      const E = S.app && S.app.estado;
-      $("#cmp-sis").value = E && E.vista !== "comp" ? E.vista : "1";
+      $("#cmp-sis").value = "2";
       if (!$("#cmp-a0").value) presetPeriodos("dias");
     }
     if (id === "dlg-calhist") { $("#ch-fecha").value = aLocal(Date.now()); pintarHistorial(); }
+    if (id === "dlg-curvas" && S.curvas) { S.curvas.abrir(); return; }
     if (id === "dlg-calc" && S.calc) S.calc.abrir();
     $("#" + id).showModal();
   }

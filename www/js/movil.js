@@ -28,9 +28,10 @@
     if (FS && SH) {
       U.guardarNativo = async function (nombre, blob) {
         try {
+          const limpio = String(nombre || "archivo").replace(/[\\/:*?"<>|]+/g, "_");
           const data = await aBase64(blob);
-          const r = await FS.writeFile({ path: nombre, data, directory: "CACHE" });
-          await SH.share({ title: nombre, url: r.uri, dialogTitle: "Guardar o enviar " + nombre });
+          const r = await FS.writeFile({ path: "compartir/" + limpio, data, directory: "CACHE", recursive: true });
+          await SH.share({ title: limpio, url: r.uri, dialogTitle: "Guardar o enviar " + limpio });
         } catch (e) {
           // Cancelar el menú de compartir no es un error
           if (!/cancel/i.test(String(e && (e.message || e)))) toast("No se pudo guardar el archivo: " + (e.message || e), 6000);

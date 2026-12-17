@@ -21,11 +21,11 @@
   const BLE_NETS   = "beb5483e-36e1-4688-b7f5-ea07361b26aa";
 
   const HOTSPOT = { ssid: "SDRT-Internet", pass: "lagunasdrt" };
-  const RED_NODO = { 1: "SDRT-1-Conductividad", 2: "SDRT-2-Multisensor" };
+  const RED_NODO = { 2: "SDRT-2-Multisensor" };
   const EN_LINEA_MS = 90e3;
   const CLAVE_MEM = "sdrt2_wifi_mem";
 
-  let sis = 1, temporizador = null, abiertoEn = 0;
+  let sis = 2, temporizador = null, abiertoEn = 0;
   let bleDev = null, bleCmd = null, bleStatus = null, bleNets = null;
   let ultRedes = [];
 
@@ -33,7 +33,9 @@
   const dec = new TextDecoder();
 
   function leerMem() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_MEM) || "{}"); } catch (_) { return {}; }
+    // Limpia cualquier copia heredada en localStorage para no persistir contraseñas WiFi en disco
+    try { localStorage.removeItem(CLAVE_MEM); } catch (_) { /* nada */ }
+    try { return JSON.parse(sessionStorage.getItem(CLAVE_MEM) || "{}"); } catch (_) { return {}; }
   }
   function guardarMem(ssid, pass) {
     if (!ssid) return;
@@ -42,7 +44,7 @@
       m.ultima = { ssid, pass: pass || "" };
       m.redes = m.redes || {};
       m.redes[ssid] = pass || "";
-      localStorage.setItem(CLAVE_MEM, JSON.stringify(m));
+      sessionStorage.setItem(CLAVE_MEM, JSON.stringify(m));
     } catch (_) { /* nada */ }
   }
 
@@ -115,18 +117,8 @@
   function aplicarEstadoBle(texto) {
     try {
       const d = JSON.parse(texto);
-      if (d.s === 1 || d.s === 2) {
-        sis = d.s;
-        $$("#cn-sis button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.sis === sis)));
-      }
       if (d.c) {
         estadoBle(`Conectado a "${d.ssid}" (IP ${d.ip}, ${d.rssi} dBm). Ya está enviando datos a ThingSpeak.`, true);
-        const btnOtro = $("#cn-enviar-otro");
-        if (btnOtro) {
-          const otro = sis === 1 ? 2 : 1;
-          btnOtro.textContent = `Enviar esta misma red al Sistema ${otro}`;
-          btnOtro.hidden = false;
-        }
         revisar();
       } else if (d.st === "conectando") {
         estadoBle(`Conectando el nodo a "${d.ssid}"… espera unos segundos.`);
@@ -223,7 +215,9 @@
     const ssid = ($("#cn-ssid").value || "").trim();
     const pass = $("#cn-pass").value || "";
     if (!ssid) { estadoBle("Escribe o elige el nombre de la red WiFi."); $("#cn-ssid").focus(); return; }
-    if (pass.length > 0 && pass.length < 8) { estadoBle("La contraseña WiFi debe tener al menos 8 caracteres (o déjala vacía si es red abierta)."); return; }
+    if (ssid.length > 32) { estadoBle("El nombre de la red WiFi no puede exceder 32 caracteres."); return; }
+    if (pass.length > 0 && (pass.length < 8 || pass.length > 63)) { estadoBle("La contraseña WiFi debe tener entre 8 y 63 caracteres (o déjala vacía si es red abierta)."); return; }
+    if (/[\t\r\n]/.test(ssid + pass)) { estadoBle("El nombre o la contraseña tienen caracteres no permitidos."); return; }
     const btn = $("#cn-ble-conectar");
     try {
       if (btn) { btn.disabled = true; btn.textContent = "Enviando al nodo…"; }
@@ -238,21 +232,16 @@
   }
 
   function pintar() {
-    const nombre = (S.config().canales[sis] || {}).nombre || `Sistema ${sis}`;
+    const nombre = (S.config().canales[2] || {}).nombre || "Sistema Multisensor";
     const elNom = $("#cn-sis-nombre"); if (elNom) elNom.textContent = nombre;
-    const elRed = $("#cn-red-nodo"); if (elRed) elRed.textContent = RED_NODO[sis];
-    $$("#cn-sis button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.sis === sis)));
+    const elRed = $("#cn-red-nodo"); if (elRed) elRed.textContent = RED_NODO[2];
+    $$("#cn-sis button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.sis === 2)));
     const datos = $("#cn-hotspot");
     if (datos) datos.replaceChildren(dato("Nombre de la red", HOTSPOT.ssid), dato("Contraseña", HOTSPOT.pass));
     const btn = $("#cn-ble-buscar");
-    if (btn && !bleCmd) btn.textContent = `Buscar nodo SDRT-${sis} por Bluetooth`;
+    if (btn && !bleCmd) btn.textContent = "Buscar nodo SDRT-2 por Bluetooth";
     const btnOtro = $("#cn-enviar-otro");
-    const ult = leerMem().ultima;
-    if (btnOtro) {
-      const otro = sis === 1 ? 2 : 1;
-      btnOtro.hidden = !(ult && ult.ssid);
-      btnOtro.textContent = `Enviar "${ult ? ult.ssid : ""}" al Sistema ${otro}`;
-    }
+    if (btnOtro) btnOtro.hidden = true;
   }
 
   async function revisar() {
@@ -274,9 +263,8 @@
   }
 
   S.conectar = {
-    abrir(s) {
-      const E = S.app && S.app.estado;
-      sis = s || (E && E.vista !== "comp" ? Number(E.vista) : 1) || 1;
+    abrir() {
+      sis = 2;
       abiertoEn = Date.now();
       pintar();
       estado("esp", "Revisando estado en ThingSpeak…");
@@ -335,11 +323,11 @@
       });
     }
 
-    // Apertura automática al escanear el QR de la etiqueta (?conectar=1 o ?conectar=2)
+    // Apertura automática al escanear el QR de la etiqueta (?conectar=2)
     try {
       const q = new URLSearchParams(location.search).get("conectar");
       if (q === "1" || q === "2") {
-        setTimeout(() => S.conectar.abrir(Number(q)), 350);
+        setTimeout(() => S.conectar.abrir(2), 350);
       }
     } catch (_) { /* nada */ }
   }

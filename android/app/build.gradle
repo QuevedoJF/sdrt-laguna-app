@@ -34,9 +34,6 @@ android {
     }
     buildTypes {
         debug {
-            if (signingConfigs.findByName('sdrt') != null) {
-                signingConfig signingConfigs.sdrt
-            }
         }
         release {
             if (signingConfigs.findByName('sdrt') != null) {

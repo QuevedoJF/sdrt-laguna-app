@@ -11,11 +11,10 @@ Remove-Item -Path $destino -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $destino | Out-Null
 Copy-Item -Path "$origen\*" -Destination $destino -Recurse -Force
 
-# Excluir archivos de escritorio (~3 MB) que no se usan en la app Android ni en GitHub Pages
-# (se conservan sistema1.bin y sistema2.bin porque GitHub Pages los sirve para OTA sin cable)
+# Excluir archivos de escritorio que no se usan en la app Android ni en GitHub Pages
+# (se conserva sistema2.bin porque GitHub Pages lo sirve para OTA sin cable)
 $excluir = @(
   "LEEME.md",
-  "firmware\sistema1.js",
   "firmware\sistema2.js"
 )
 foreach ($rel in $excluir) {

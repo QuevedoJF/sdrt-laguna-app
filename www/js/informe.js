@@ -216,14 +216,14 @@
     ],
     turb: [
       "La turbidez es la pérdida de transparencia del agua causada por partículas en suspensión (arcillas, limos, materia orgánica, microorganismos y algas). Estas partículas dispersan y absorben la luz.",
-      "El sensor utilizado emite luz y mide la que llega al detector: cuantas más partículas hay, menos luz llega y menor es el voltaje de salida. Mientras no se calibre con patrones (por ejemplo formazina) no se puede expresar en NTU, por lo que en este informe se analiza como señal relativa: sirve para identificar cambios y tendencias, no para compararse con límites normativos.",
+      "El sensor óptico TS-300B emite luz y estima la turbidez en unidades NTU (0 a 1000 NTU): valores más altos indican agua más turbia. El sistema marca alerta a partir de 75 NTU y estado crítico a partir de 100 NTU.",
     ],
   };
   const METODO = [
-    ["Conductividad eléctrica", "Sensor de conductividad de dos electrodos (tipo DFRobot/TDS) conectado al convertidor analógico-digital del ESP32", "Se aplica una señal alterna entre dos electrodos y se mide la conductancia; con la constante de celda se convierte a µS/cm. Calibrado con solución patrón de 1413 µS/cm.", "µS/cm"],
-    ["pH", "Electrodo combinado de vidrio con módulo acondicionador PH-4502C", "La membrana de vidrio genera un potencial proporcional al pH (ecuación de Nernst, aprox. -59.16 mV por unidad de pH a 25 °C). Se calibra con soluciones amortiguadoras.", "unidades de pH"],
-    ["Nivel del agua", "Sensor ultrasónico JSN-SR04T", "Mide el tiempo de vuelo de un pulso ultrasónico hasta la superficie del agua; la distancia depende de la velocidad del sonido (aprox. 331.3 + 0.606·T m/s).", "cm"],
-    ["Turbidez", "Sensor óptico (emisor y fotodetector)", "Mide la luz transmitida a través del agua; más partículas suspendidas producen menor voltaje. Sin calibrar a NTU.", "V (señal relativa)"],
+    ["Conductividad eléctrica", "Sensor de conductividad TDS Meter V1.0 de DFRobot conectado al ADC del ESP32", "Mide el voltaje proporcional a los sólidos disueltos y estima la conductividad eléctrica en µS/cm (rango 0–2000 µS/cm).", "µS/cm"],
+    ["pH", "Electrodo combinado de vidrio con módulo acondicionador PH-4502C", "La membrana de vidrio genera un potencial proporcional al pH (rango 0–14).", "unidades de pH"],
+    ["Nivel del agua", "Sensor ultrasónico AJ-SR04M", "Mide el tiempo de vuelo de un pulso ultrasónico hasta la superficie del agua y calcula el nivel respecto a una altura de 800 cm al fondo.", "cm"],
+    ["Turbidez", "Sensor óptico TS-300B (emisor y fotodetector)", "Mide la atenuación de luz en el agua y la convierte a NTU (0–1000 NTU); valores más altos indican mayor turbidez.", "NTU"],
     ["Temperatura del agua", "Termómetro (registro manual)", "Se usa para corregir la CE a 25 °C con un coeficiente lineal.", "°C"],
   ];
   const GLOSARIO = [
@@ -446,7 +446,7 @@
       "Se consideran interrupciones los lapsos en los que no llegó ninguna lectura durante más del triple del intervalo esperado; en esos lapsos las gráficas se cortan y no se interpolan valores.",
       `La referencia de CE y de nivel es la mediana de las primeras lecturas válidas (valor habitual del sitio). Si no hay suficientes lecturas se usan ${cfg.ce.refFija} µS/cm y ${cfg.nivel.refFija} cm.`,
       `La CE se corrige a 25 °C con CE25 = CE / [1 + ${cfg.temp.alfa / 100}·(T - 25)], usando la temperatura del agua medida con termómetro (vigente ${cfg.temp.vigenciaH} h).`,
-      "Control de calidad: se excluyen de las estadísticas las lecturas imposibles (CE menor a " + cfg.ce.minValida + " µS/cm, pH fuera de 1 a 13, turbidez menor a 0.05 V), que indican sensor fuera del agua, seco o desconectado, y, con lecturas crudas, los picos aislados detectados con el filtro de Hampel (lectura que se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas, 1.4826·MAD). Un cambio real que se sostiene no se excluye. Las lecturas excluidas se conservan en el anexo de lecturas.",
+      "Control de calidad: se excluyen de las estadísticas las lecturas imposibles (CE menor a " + cfg.ce.minValida + " µS/cm, pH fuera de 1 a 13, turbidez fuera de 0 a 1000 NTU), que indican sensor fuera del agua, seco o desconectado, y, con lecturas crudas, los picos aislados detectados con el filtro de Hampel (lectura que se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas, 1.4826·MAD). Un cambio real que se sostiene no se excluye. Las lecturas excluidas se conservan en el anexo de lecturas.",
       "Las estadísticas se calculan sobre todas las lecturas válidas del periodo. El intervalo de confianza de la media supone lecturas independientes; como las lecturas consecutivas están correlacionadas, debe tomarse como una estimación optimista.",
     ]);
     subseccion("Criterios de clasificación");
@@ -455,8 +455,8 @@
       body: [
         ["CE", `Dentro de ±${cfg.ce.amarillo} % de la referencia`, `Entre ±${cfg.ce.amarillo} % y ±${cfg.ce.rojo} %`, `Más de ±${cfg.ce.rojo} %`],
         ["pH", `${cfg.ph.verdeMin} a ${cfg.ph.verdeMax}`, `${cfg.ph.amarilloMin}-${cfg.ph.verdeMin} o ${cfg.ph.verdeMax}-${cfg.ph.amarilloMax}`, `< ${cfg.ph.amarilloMin} o > ${cfg.ph.amarilloMax}`],
-        ["Nivel", `Dentro de ±${cfg.nivel.amarillo} cm de la referencia`, `Entre ±${cfg.nivel.amarillo} y ±${cfg.nivel.rojo} cm`, `Más de ±${cfg.nivel.rojo} cm`],
-        ["Turbidez", "Sin clasificación (sensor sin calibrar)", "—", "—"],
+        ["Nivel", `< ${cfg.nivel.amarillo} cm`, `${cfg.nivel.amarillo} a ${cfg.nivel.rojo} cm`, `≥ ${cfg.nivel.rojo} cm (máx. seguro)`],
+        ["Turbidez", `< ${cfg.turb.amarillo} NTU`, `${cfg.turb.amarillo} a ${cfg.turb.rojo} NTU`, `≥ ${cfg.turb.rojo} NTU`],
       ].map((f) => f.map(pt)),
       columnStyles: { 0: { cellWidth: 26, fontStyle: "bold" } },
     }, "Rangos usados para clasificar cada lectura.");
@@ -590,7 +590,7 @@
       const conK = sistemas.filter((s) => R[s][k]);
       if (!conK.length) continue;
       const v = S.VARS[k], u = v.unidad ? " " + v.unidad : "", dec = v.dec;
-      subseccion(`${NOMBRE[k]}${k === "turb" ? ", señal relativa" : ""}${v.unidad ? ` (${v.unidad})` : ""}`);
+      subseccion(`${NOMBRE[k]}${v.unidad ? ` (${v.unidad})` : ""}`);
 
       apartado("Fundamento");
       for (const p of FUNDAMENTO[k]) parrafo(p);
@@ -757,7 +757,7 @@
         } else if (k === "nivel") {
           parrafo(`${pre}El nivel varió ${U.fmt(r.d.rango, 1)} cm en el periodo${A.refs.nivel != null ? ` respecto a una referencia de ${U.fmt(A.refs.nivel, 1)} cm` : ""}. ${r.d.rango < 1 ? "Una variación menor a 1 cm se encuentra dentro de la resolución práctica del sensor ultrasónico y del oleaje superficial, por lo que el nivel puede considerarse constante." : "Este cambio puede deberse a lluvia, escurrimiento, evaporación o extracción, y debe considerarse al interpretar la CE (dilución o concentración de sales)."}`);
         } else if (k === "turb") {
-          parrafo(`${pre}La señal de turbidez ${Math.abs(r.fin - r.ini) <= r.d.de * 0.5 ? "se mantuvo estable" : r.fin > r.ini ? "aumentó (el agua se aclaró)" : "disminuyó (el agua se enturbió)"} durante el periodo. Al tratarse de un voltaje sin calibrar, no se compara con límites en NTU; se recomienda calibrar el sensor con patrones de formazina para obtener valores absolutos.`);
+          parrafo(`${pre}La turbidez ${Math.abs(r.fin - r.ini) <= r.d.de * 0.5 ? "se mantuvo estable" : r.fin > r.ini ? "aumentó (el agua se enturbió)" : "disminuyó (el agua se aclaró)"} durante el periodo, con media de ${U.fmt(r.d.media, 1)} NTU y máximo de ${U.fmt(r.d.max, 1)} NTU (umbral crítico del sistema: ${cfg.turb.rojo} NTU).`);
         }
       }
 
@@ -784,14 +784,13 @@
 
     /* ======================= 5. RELACIÓN ENTRE VARIABLES ======================= */
     // [a, b, signo esperado (+1 directa, -1 inversa, 0 sin expectativa), explicación]
-    // Ojo: la turbidez es un VOLTAJE que sube cuando el agua está más CLARA, así que más partículas = menor voltaje.
     const pares = [
       ["ce", "nivel", -1, "Al subir el nivel por lluvia o escurrimiento se espera dilución de las sales y menor CE (relación inversa)."],
       ["ce", "ph", 1, "La disolución de carbonatos y bicarbonatos aumenta a la vez la CE y el pH (relación directa)."],
-      ["ce", "turb", -1, "Un aporte de sedimentos suele traer también sales disueltas: más partículas (menor voltaje de turbidez) con mayor CE, es decir, relación inversa con la señal del sensor."],
-      ["ph", "turb", -1, "La proliferación de algas enturbia el agua (menor voltaje) y eleva el pH por fotosíntesis, por lo que se esperaría una relación inversa con la señal del sensor."],
+      ["ce", "turb", 1, "Un aporte de sedimentos suele traer también sales disueltas: mayor turbidez (NTU) junto con mayor CE (relación directa)."],
+      ["ph", "turb", 1, "La proliferación de algas enturbia el agua (más NTU) y eleva el pH por fotosíntesis (relación directa)."],
       ["ph", "nivel", 0, "No se espera una relación directa; cambios de nivel pueden alterar la mezcla y el equilibrio de carbonatos en cualquier sentido."],
-      ["nivel", "turb", -1, "Las crecidas pueden resuspender sedimentos (menor voltaje de turbidez), lo que daría una relación inversa."],
+      ["nivel", "turb", 1, "Las crecidas pueden resuspender sedimentos y elevar la turbidez en NTU (relación directa)."],
     ];
     const sisCorr = sistemas.filter((s) => Object.keys(R[s]).length >= 2);
     if (sisCorr.length) {
@@ -922,7 +921,7 @@
           filasQ.push([...(varios ? [nomS(s)] : []), NOMBRE[k], tot.toLocaleString("es-MX"), x.imposibles.toLocaleString("es-MX"), x.picos.toLocaleString("es-MX"), `${U.fmt((100 * exc) / tot, 2)} %`, String(fallas.length), fallas.length ? U.duracion(fallas.reduce((a, q) => a + Math.max(q.fin - q.ini, A0(s)), 0)) : "—"]);
         }
       }
-      parrafo(`Criterios: lectura imposible si la CE es menor a ${cfg.ce.minValida} µS/cm, el pH está fuera de 1 a 13 o la turbidez es menor a 0.05 V; pico aislado si, con lecturas crudas, se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas (1.4826·MAD) y de un mínimo por parámetro (CE: 10 µS/cm o 5 %; pH: 0.3; turbidez: 0.15 V; nivel: 2 cm). Se considera episodio de posible falla de sensor cuando hay 4 o más lecturas imposibles seguidas. El nodo aplica en campo el mismo criterio de lecturas imposibles y avisa por Telegram si duran más de 1 minuto.${ctx.modo !== "crudo" ? " Este informe usa promedios, por lo que no se buscaron picos aislados." : ""}`, { tam: 10 });
+      parrafo(`Criterios: lectura imposible si la CE es menor a ${cfg.ce.minValida} µS/cm, el pH está fuera de 1 a 13 o la turbidez está fuera de 0 a 1000 NTU; pico aislado si, con lecturas crudas, se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas (1.4826·MAD) y de un mínimo por parámetro (CE: 10 µS/cm o 5 %; pH: 0.3; turbidez: 25 NTU; nivel: 5 cm). Se considera episodio de posible falla de sensor cuando hay 4 o más lecturas imposibles seguidas.${ctx.modo !== "crudo" ? " Este informe usa promedios, por lo que no se buscaron picos aislados." : ""}`, { tam: 10 });
       if (filasQ.length) tabla({
         head: [[...(varios ? ["Equipo"] : []), "Parámetro", "Lecturas", "Imposibles", "Picos aislados", "Excluidas", "Episodios de falla", "Tiempo en falla"]],
         body: filasQ.map((f) => f.map(pt)),
@@ -1009,7 +1008,7 @@
     if (sistemas.some((s) => Object.values(ctx.analisis[s].anomalas || {}).some((x) => x.rachas.some((q) => q.n >= 4)))) rec.push("Revisar los sensores que presentaron episodios de lecturas imposibles (sonda fuera del agua, electrodo seco o sucio, cable flojo) antes del siguiente periodo de monitoreo.");
     if (sistemas.some((s) => !(ctx.analisis[s].mantenimiento || []).some((m) => m.tipo === "limpieza")) && finReal - r0.inicio > S.MANT.diasLimpieza * 864e5) rec.push(`Limpiar los electrodos al menos cada ${S.MANT.diasLimpieza} días y registrarlo con /limpio en el bot de Telegram, para que quede documentado; en este periodo no se registró ninguna limpieza en al menos un equipo.`);
     if (sistemas.some((s) => R[s].ce) && !temps.length) rec.push("Registrar la temperatura del agua durante el monitoreo para poder corregir la conductividad a 25 °C.");
-    if (sistemas.some((s) => R[s].turb)) rec.push("Calibrar el sensor de turbidez con patrones de formazina para expresar los resultados en NTU.");
+    if (sistemas.some((s) => R[s].turb)) rec.push("Verificar periódicamente la calibración del sensor de turbidez TS-300B con agua limpia y patrones de formazina.");
     if (lineasEv.some((l) => l.grupo)) rec.push("Revisar los umbrales de las variables que oscilaron alrededor del límite de alerta; podría añadirse una histéresis o un tiempo mínimo antes de cambiar de estado.");
     if (sistemas.some((s) => Object.values(R[s]).some((r) => r && r.atip.length > r.d.n * 0.01))) rec.push("Revisar la limpieza de los electrodos y la instalación de los sensores, ya que se encontraron valores atípicos en más del 1 % de las lecturas.");
     if (ctx.sistemas.some((s) => { const r = resumenSistema(ctx, s); return r.pct != null && r.pct < 95; })) rec.push("Mejorar la continuidad de la transmisión (alimentación eléctrica estable y señal WiFi), ya que se perdieron lecturas.");
@@ -1034,7 +1033,7 @@
     subseccion("Limitaciones");
     vinetas([
       "Las estimaciones de SDT y de fuerza iónica son aproximaciones empíricas; no sustituyen la determinación gravimétrica ni el análisis de iones.",
-      "La turbidez se reporta como voltaje relativo y no es comparable con valores en NTU.",
+      "La conversión a NTU del sensor óptico TS-300B es una aproximación lineal; para fines normativos conviene validarla contra un turbidímetro de laboratorio.",
       "Los sensores de bajo costo pueden desviarse con el tiempo (deriva) y con la acumulación de suciedad; los resultados dependen de la última calibración.",
       "Las lecturas consecutivas no son independientes, por lo que los intervalos de confianza y las pruebas t son orientativos.",
       "El control de calidad excluye valores imposibles y picos aislados, pero no detecta una deriva lenta del sensor ni un error de calibración constante; para eso se requieren las verificaciones con patrón.",
@@ -1069,7 +1068,7 @@
       const paso = Math.max(1, Math.ceil(F.length / MAXF));
       if (varios) subseccion(nomS(s));
       parrafo(`${paso > 1 ? `Por su extensión se incluye una de cada ${paso} lecturas (${Math.ceil(F.length / paso).toLocaleString("es-MX")} de ${F.length.toLocaleString("es-MX")}). El archivo de Excel contiene todas.` : `Se incluyen las ${F.length.toLocaleString("es-MX")} lecturas del periodo.`} Los valores marcados con * son lecturas anómalas, excluidas de la estadística.`, { tam: 9.5, col: GRIS });
-      const cols = [["t", "Fecha y hora"], ...[["ce", "CE (µS/cm)"], ["ce25", "CE25 (µS/cm)"], ["ph", "pH"], ["nivel", "Nivel (cm)"], ["turb", "Turb. (V)"]].filter(([k]) => A.presentes[k]), ["est", "Estado"]];
+      const cols = [["t", "Fecha y hora"], ...[["ce", "CE (µS/cm)"], ["ce25", "CE25 (µS/cm)"], ["ph", "pH"], ["nivel", "Nivel (cm)"], ["turb", "Turb. (NTU)"]].filter(([k]) => A.presentes[k]), ["est", "Estado"]];
       const filas = [];
       for (let i = 0; i < F.length; i += paso) {
         const f = F[i];
@@ -1120,10 +1119,11 @@
         ["CE: alerta / crítico", `±${cfg.ce.amarillo} % / ±${cfg.ce.rojo} % de la referencia`],
         ["CE: referencia de respaldo / mínima válida", `${cfg.ce.refFija} µS/cm / ${cfg.ce.minValida} µS/cm`],
         ["pH: normal / alerta", `${cfg.ph.verdeMin}-${cfg.ph.verdeMax} / ${cfg.ph.amarilloMin}-${cfg.ph.amarilloMax}`],
-        ["Nivel: alerta / crítico", `±${cfg.nivel.amarillo} cm / ±${cfg.nivel.rojo} cm (respaldo ${cfg.nivel.refFija} cm)`],
+        ["Nivel: alerta / crítico", `≥ ${cfg.nivel.amarillo} cm / ≥ ${cfg.nivel.rojo} cm (fondo ${cfg.nivel.maxFondo || 800} cm)`],
+        ["Turbidez: alerta / crítico", `≥ ${cfg.turb.amarillo} NTU / ≥ ${cfg.turb.rojo} NTU`],
         ["Coeficiente de temperatura de la CE", `${cfg.temp.alfa} %/°C (vigencia de la temperatura ${cfg.temp.vigenciaH} h)`],
-        ["Control de calidad: lecturas imposibles", `CE < ${cfg.ce.minValida} µS/cm · pH < 1 o > 13 · turbidez < 0.05 V`],
-        ["Control de calidad: picos aislados", "Hampel, ventana ±7 lecturas, 3·1.4826·MAD (mín. CE 10 µS/cm o 5 %, pH 0.3, turbidez 0.15 V, nivel 2 cm)"],
+        ["Control de calidad: lecturas imposibles", `CE < ${cfg.ce.minValida} µS/cm · pH < 1 o > 13 · turbidez < 0 o > 1000 NTU`],
+        ["Control de calidad: picos aislados", "Hampel, ventana ±7 lecturas, 3·1.4826·MAD (mín. CE 10 µS/cm o 5 %, pH 0.3, turbidez 25 NTU, nivel 5 cm)"],
         ["Mantenimiento recomendado", `Recalibrar cada ${S.MANT.diasRecal} días · limpiar electrodos cada ${S.MANT.diasLimpieza} días`],
         ["Temporadas", S.TEMPORADAS.map((x) => `${x.nombre}: ${x.txt}`).join(" · ")],
         ["Resolución del informe", NOMBRE_MODO[ctx.modo]],
