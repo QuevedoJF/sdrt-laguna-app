@@ -549,34 +549,53 @@ Toda documentación rigurosa —y especialmente la base de conocimiento de un as
 
 ---
 
-## Capítulo 13. Expediente Técnico del Drive del Maestro (Hardware, Calibración, Códigos, Datasheets y Evidencia de Laboratorio)
+## Capítulo 13. Expediente Técnico del Drive del Proyecto (Hardware, Calibración, Códigos, Datasheets y Evidencia de Laboratorio)
 
-Esta sección consolida la documentación completa del Drive del asesor del proyecto (**Manuel Miguel Hernández Gómez**, Instituto Tecnológico de Villahermosa), incluyendo documentos Word, hojas de cálculo Excel, diagramas, códigos Arduino/ESP32, hojas de datos (datasheets) y evidencia fotográfica de laboratorio.
+Esta sección consolida la documentación completa del Drive técnico del proyecto (Instituto Tecnológico de Villahermosa), incluyendo documentos Word, hojas de cálculo Excel, diagramas, códigos Arduino/ESP32, hojas de datos (datasheets) y evidencia fotográfica de laboratorio.
 
 ### 13.1. Componentes eléctricos y hojas de datos (`Caracteristicas de los componentes electricos.docx` y carpeta `Datasheet/`)
 
-| Componente | Especificaciones clave (Drive del maestro / Datasheets PDF) | Rol en el Nodo SDRT |
+| Componente | Especificaciones clave (Drive técnico / Datasheets PDF) | Rol en el Nodo SDRT |
 | :--- | :--- | :--- |
-| **ESP32-DevKitC V4 / ESP32-WROOM-32D** | CPU Dual-Core Xtensa LX6 hasta 240 MHz, 520 KB SRAM, 4 MB Flash, Wi-Fi 2.4 GHz, Bluetooth Clásico y BLE, hasta 30 GPIO a 3.3 V, ADC 12 bits, 2 DAC (GPIO 25 y 26), UART/I²C/SPI/I²S/CAN, alimentación Micro-USB o VIN 5 V, modo Deep Sleep y actualización OTA. | Microcontrolador principal del nodo. |
-| **Sensor de turbidez TS-300B** | Principio óptico infrarrojo, rango 0–1000 NTU, alimentación 5 V DC, salida analógica 0–5 V (reducida de 4.5 V a ~2.98 V con divisor 5.1 kΩ serie / 10 kΩ a GND), operación -20 °C a 90 °C. | Conectado a **GPIO 34** (ThingSpeak Field 1, NTU). |
-| **Sensor TDS Meter V1.0 (DFRobot)** | Alimentación 3.3–5.5 V, salida analógica 0–2.3 V directa (sin divisor), rango 0–1000 ppm (escala temporal 0–2000 µS/cm), sonda impermeable. Referencia TDS: 0–50 muy pura, 50–150 excelente, 150–300 buena, 300–500 aceptable, 500–1000 alta concentración de sales, >1000 no recomendada para consumo. | Conectado a **GPIO 36 (VP)** (ThingSpeak Field 3, µS/cm). |
-| **Sensor de pH PH-4502C / PH014 + electrodo E201C-BNC** | Alimentación 5 V DC, rango pH 0–14, precisión aprox. ±0.1 pH, consumo ~10 mA, salida analógica 0–5 V (reducida a ≤3.0 V con divisor 10 kΩ serie / 15 kΩ a GND, factor 1.6667), salida digital con potenciómetro, conector BNC, 0–60 °C. | Conectado a **GPIO 39 (VN)** (ThingSpeak Field 4, pH). |
-| **Regulador Buck LM2596** | Convertidor DC-DC reductor (Step-Down), entrada 4–35 V DC, salida ajustable 1.25–28 V (calibrada a 5.00 V), hasta 3 A, eficiencia hasta 92 %, 150 kHz, protección térmica. | Regula el paquete de baterías 2×18650 (6.0–8.4 V) a 5.00 V estables para VIN y sensores. |
-| **Regulador AMS1117-3.3** | Regulador lineal de 5 V a 3.3 V estable, corriente de 800 mA a 1 A. | Regulación auxiliar de 3.3 V. |
-| **Convertidor lógico TXS0108E** | Convertidor bidireccional de 8 canales (3.3 V ↔ 5 V), push-pull y open-drain sin pin de dirección. | Adecuación de niveles digitales 3.3 V / 5 V (documentado en datasheets). |
-| **Sensor ultrasónico JSN-SR04T / AJ-SR04M** | 5 V, 25–450 cm, ±3 mm, 40 kHz, <50°, 30 mA, cable 2.5 m, pines TRIG (GPIO 25) y ECHO (GPIO 35). | **Retirado del prototipo final** (ver 13.3); GPIO 35 se reasignó al monitor de batería 2×18650 (divisor 20 kΩ / 10 kΩ). |
+| **ESP32-DevKitC V4 / ESP32-WROOM-32D** | CPU Dual-Core Xtensa LX6 hasta 240 MHz, 520 KB SRAM, 4 MB Flash, Wi-Fi 2.4 GHz, Bluetooth Clásico y BLE, hasta 30 GPIO a 3.3 V, ADC 12 bits, 2 DAC reales (GPIO 25 y 26), UART/I²C/SPI/I²S/CAN (TWAI), sensor Hall integrado, alimentación Micro-USB o VIN 5 V, modo Deep Sleep, OTA, compatible con FreeRTOS, Arduino IDE, PlatformIO, ESP-IDF y MicroPython. Datasheet `ESP32-WROOM-32D` v2.7 (estado NRND) y `ESP32-kits Documentation.pdf` (DevKitC V4). | Microcontrolador principal del nodo. |
+| **Sensor de turbidez TS-300B (`AR-TS-300B`)** | Modelo `AR-TS-300B` (AORONG Tianjin, Rev 1.1, 2018-07-11), principio óptico infrarrojo (LED IR pico **940 nm**, fototransistor pico **880 nm**), rango **0–1000 ± 30 NTU**, alimentación 5 V DC, salida analógica 0–5 V (reducida de 4.5 V a ~2.9 V con divisor 5.1 kΩ serie / 10 kΩ a GND), operación -20 °C a 90 °C, PCB 2 capas con recubrimiento conformal antihumedad, carcasa PP/PA66. | Conectado a **GPIO 34** (ThingSpeak Field 1, NTU). |
+| **Sensor TDS Meter V1.0 (DFRobot `SEN0244`)** | Modelo **SEN0244**, alimentación 3.3–5.5 V, salida analógica 0–2.3 V directa (sin divisor), rango 0–1000 ppm (escala temporal 0–2000 µS/cm), sonda impermeable. Referencia TDS: 0–50 muy pura, 50–150 excelente, 150–300 buena, 300–500 aceptable, 500–1000 alta concentración de sales, >1000 no recomendada para consumo. | Conectado a **GPIO 36 (VP)** (ThingSpeak Field 3, µS/cm). |
+| **Sensor de pH PH-4502C / PH014 + electrodo E201C-BNC** | Alimentación 5 V DC, rango pH 0–14, precisión aprox. ±0.1 pH, consumo ~10 mA, salida analógica `PO` 0–5 V (reducida a ≤3.0 V con divisor 10 kΩ serie / 15 kΩ a GND, factor 1.6667), pinout `TO` (temperatura), `DO` (salida digital 3.3 V con LED rojo de límite), `PO`, 2×`GND`, `VCC`. Dos potenciómetros: **POT 1** (azul cercano al BNC) ajusta offset a **2.50 V** en cortocircuito BNC (pH 7); **POT 2** ajusta el umbral digital `DO`. Conector BNC, 0–60 °C. | Conectado a **GPIO 39 (VN)** (ThingSpeak Field 4, pH). |
+| **Regulador Buck LM2596** | Convertidor DC-DC reductor (Step-Down), entrada 4–35 V DC, versiones fijas (3.3/5/12 V) y salida ajustable 1.25–28 V (calibrada a 5.00 V), hasta 3 A, eficiencia hasta 92 %, 150 kHz, protección térmica y limitación de corriente. | Regula el paquete de baterías 2×18650 (6.0–8.4 V) a 5.00 V estables para VIN y sensores. |
+| **Regulador LM1117 / AMS1117-3.3** | Regulador lineal LDO (TI `SNOS412Q`), entrada 5 V a salida estable 3.3 V (existen versiones 1.8/2.5/3.3/5 V y ajustable), corriente 800 mA–1 A, protección térmica y límite de corriente, encapsulados SOT-223 / WSON. | Regulación auxiliar de 3.3 V. |
+| **Convertidor lógico TXS0108E** | Convertidor bidireccional de 8 canales (TI `SCES642L`), puerto A 1.4–3.6 V, puerto B 1.65–5.5 V (`VCCA ≤ VCCB`), hasta 110 Mbps (push-pull) y 1.2 Mbps (open-drain) sin pin de dirección ni secuencia de encendido. | Adecuación de niveles digitales 3.3 V / 5 V (documentado en datasheets). |
+| **Sensor ultrasónico JSN-SR04T / AJ-SR04M** | 3–5.5 V (5 V nominal), rango 25–450 cm (manual AJ-SR04M: zona ciega 20 cm, alcance máx. 8 m), ±3 mm, 40 kHz, <50°, 30 mA, cable 2.5 m, -10 a 70 °C. 5 modos por resistencia `R19`: abierto = pulso HR-04 (<2 mA), 300 kΩ = bajo consumo (<40 µA), 120 kΩ = serial automático, 47 kΩ = serial bajo consumo (<20 µA), 0 kΩ = ASCII. Pines TRIG (GPIO 25) y ECHO (GPIO 35/26). | **Retirado del prototipo final** (ver 13.3); GPIO 35 se reasignó al monitor de batería 2×18650 (divisor 20 kΩ / 10 kΩ). |
 | **Semáforo LED y Buzzer SFM-20B** | LEDs difusos 5 mm con resistencias 120–220 Ω (GPIO 13 verde, GPIO 14 amarillo, GPIO 27 rojo) y zumbador piezoeléctrico SFM-20B 3–24 V DC en GPIO 33. | Alerta visual y acústica local en el nodo. |
 
 *Carpeta `Datasheet/` del Drive (9 PDFs técnicos)*: `ESP32-kits Documentation.pdf`, `ESP32-WROOM-32D datasheet.pdf`, `Modulo txs0108e.pdf`, `Regulador lm1117.pdf`, `Regulador LM2596.PDF`, `SENSOR JSN-SR04T con modulo AJ-SR04M.pdf`, `SENSOR PH-4502C.pdf`, `SENSOR TDS Meter V1.0 de DFRobot.pdf` y `SENSOR TS-300B.pdf`.
 
 ### 13.2. Lista de compras y materiales (`Compras requeridas.docx`)
 
-Los 19 rubros presupuestados y adquiridos (Mercado Libre) para la construcción y pruebas del prototipo son:
-1. ESP32-DevKitC V4 con ESP32-WROOM-32D (1 pza) y placa de expansión breakout GPIO 30 pines verde (1 pza).
-2. Sensores: Turbidez TS-300B (1), TDS Meter V1.0 de DFRobot (1), pH PH014/PH-4502C (1) y ultrasónico JSN-SR04T (1, posteriormente retirado).
-3. Alimentación y regulación: pilas de litio 18650 con portapilas (1 paq.), cargador 18650 2S-2A entrada USB-C (1), regulador Buck LM2596 3 A (1), regulador AMS1117-3.3 V 800 mA (1 paq.) y convertidor lógico TXS0108E (1).
-4. Indicadores y cableado: LEDs difusos 5 mm (paq. 100 pzas), buzzer piezoeléctrico SFM-20B (2 pzas), protoboard genérica (1), cables Dupont jumpers 240 pzas (10 y 20 cm), cable 22 AWG 3 pines (10 m y rollo 50 pies PVC negro) y 10 conectores de aviación GX16 macho-hembra de 3 pines.
-5. Reactivo patrón: solución de calibración de conductividad eléctrica **1,413 µS/cm a 25 °C** (frasco de 500 mL).
+Los 19 rubros presupuestados y adquiridos (18 en Mercado Libre y 1 solución de calibración en Hanna Instruments México) con sus enlaces de compra registrados en `Compras requeridas.docx` son:
+
+| # | Componente | Cantidad | Enlace de compra |
+| :-: | :--- | :--- | :--- |
+| 1 | ESP32-DevKitC V4 con ESP32-WROOM-32D | 1 unidad | https://articulo.mercadolibre.com.mx/MLM-1469129674 |
+| 2 | Sensor de turbidez TS-300B detector de partículas suspendidas | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU701077701?pdp_filters=item_id:MLM1888964985 |
+| 3 | Protoboard genérica para prototipos electrónicos | 1 unidad | https://articulo.mercadolibre.com.mx/MLM-5868273946 |
+| 4 | 240 pzs cables jumpers Dupont (20 cm y 10 cm, H-H, M-M, H-M) | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU3098144143?pdp_filters=item_id:MLM3617645726 |
+| 5 | Pilas de litio 18650 junto con portapilas | 1 paquete | https://www.mercadolibre.com.mx/up/MLMU4083885977?pdp_filters=item_id:MLM5497110286 |
+| 6 | Módulo regulador AMS1117-3.3 de 5 V a 3.3 V 800 mA | 1 paquete | https://www.mercadolibre.com.mx/up/MLMU725410432?pdp_filters=item_id:MLM798721993 |
+| 7 | Regulador de bajada ajustable LM2596 de 1.25–35 V 3 A | 1 unidad | https://www.mercadolibre.com.mx/p/MLM2039933017?pdp_filters=item_id:MLM555468846 |
+| 8 | Módulo sensor de distancia ultrasónico JSN-SR04T *(posteriormente retirado)* | 1 unidad | https://www.mercadolibre.com.mx/p/MLM61627252?pdp_filters=item_id:MLM2539520115 |
+| 9 | Sensor TDS Meter V1.0 de DFRobot analógico de conductividad del agua | 1 unidad | https://www.mercadolibre.com.mx/p/MLM56387511?pdp_filters=item_id:MLM2535982145 |
+| 10 | Sensor de pH PH014 (PH-4502C) Arduino/PIC/Raspberry genérico | 1 unidad | https://www.mercadolibre.com.mx/p/MLM39449381?pdp_filters=item_id:MLM3332719210 |
+| 11 | Paquete de LEDs diodo emisor de luz 100 pzs difuso 5 mm Dipmecatronica | 1 paquete | https://www.mercadolibre.com.mx/p/MLM47020036?pdp_filters=item_id:MLM3590961554 |
+| 12 | 2 piezas SFM-20B 3–24 V DC buzzer zumbador piezoeléctrico | 1 paquete | https://www.mercadolibre.com.mx/p/MLM2064980378?pdp_filters=item_id:MLM2230308710 |
+| 13 | 10 m cable eléctrico 22 AWG 3 pines para tira LED conector RGB | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU4219254652?pdp_filters=item_id:MLM3077867579 |
+| 14 | Solución de calibración de CE **1,413 µS/cm a 25 °C**, frasco de 500 mL (HI7031L, Hanna Instruments México) | 1 unidad | https://hannainst.com.mx/soluci%C3%B3n-de-calibraci%C3%B3n-de-ce-1-413-%C2%B5s-3-cm-valor-hi7031l |
+| 15 | Placa de expansión ESP32 GPIO 30 pines breakout verde | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU4886684221?pdp_filters=item_id:MLM3377939727 |
+| 16 | TXS0108E convertidor de nivel lógico bidireccional 5 V a 3.3 V | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU3672512217?pdp_filters=item_id:MLM4514378260 |
+| 17 | Cargador para batería ion de litio 18650 2S-2A entrada USB-C | 1 unidad | https://www.mercadolibre.com.mx/up/MLMU570744324?pdp_filters=item_id:MLM2050569637 |
+| 18 | Cable de 3 conductores calibre 22 AWG, 50 pies, PVC negro | 1 unidad | https://www.mercadolibre.com.mx/p/MLM2073225065?pdp_filters=item_id:MLM2843313805 |
+| 19 | 10 piezas conector de aviación GX16 (macho-hembra) 3 pines | 1 unidad | https://articulo.mercadolibre.com.mx/MLM-4687697884 |
+
+*Nota de `Compras requeridas.docx`*: las columnas `Precio` y `Est.` de la tabla en Word están en blanco (no se capturaron importes en el archivo). Además, al final del documento se listan 12 **Componentes para la simulación**: ESP32-DevKitC V4 con ESP32-WROOM-32D, sensor de turbidez TS-300B, protoboard genérica, cables Dupont jumpers, pilas de litio con portapilas, módulo regulador AMS1117-3.3 V (paq. 2 pzas), regulador LM2596 (1.25–35 V, 3 A), sensor ultrasónico JSN-SR04T, sensor analógico de conductividad del agua, sensor de pH PH014, paquete de LEDs difusos 5 mm (100 pzas) y buzzer piezoeléctrico SFM-20B (paq. 2 pzas).
 
 ### 13.3. Correcciones, adecuaciones, circuito e instalación (`Correcciones y adecuaciones.docx`, `Diagrama por partes en cirkit designer.rtf`, `Instalacion Arduino IDE y libreria.rtf`)
 
@@ -585,49 +604,61 @@ Los 19 rubros presupuestados y adquiridos (Mercado Libre) para la construcción 
   2. **Eliminación definitiva del sensor ultrasónico** JSN-SR04T / AJ-SR04M porque presentó fallas operativas y no resultó útil para el prototipo.
   3. Consolidación de todo el circuito en **un solo protoboard**.
   4. Pruebas con alimentación externa de 3 V para adecuar la señal analógica del sensor de turbidez y mejora integral del código de programación.
-- **Diagrama de circuito (Cirkit Designer)**: proyecto documentado por *Manuel Miguel Hernández Gómez* en `https://app.cirkitdesigner.com/project/241d4d22-20be-4de0-b56b-2f6336f09419`.
-- **Instalación de Arduino IDE**: descargar desde la página oficial, ejecutar como administrador, aceptar drivers, ir a *Herramientas → Placa → Gestor de placas* e instalar **`esp32 by Espressif Systems`**, y validar la placa cargando el ejemplo `Blink` cambiando `LED_BUILTIN` por el **pin 22**.
+- **Diagrama de circuito (Cirkit Designer)**: proyecto documentado en https://app.cirkitdesigner.com/project/241d4d22-20be-4de0-b56b-2f6336f09419.
+- **Instalación de Arduino IDE (`Instalacion Arduino IDE y libreria.rtf`)**: (1) buscar Arduino IDE en su página oficial, (2) descargar según el sistema operativo, (3) ejecutar el instalador como administrador, (4) aceptar y dar siguiente, (5) terminar, (6) abrir el programa, (7) aceptar permisos y drivers, (8) instalar la librería para ESP32 en *Herramientas → Placa → Gestor de placas* buscando **`esp32 by Espressif Systems`**, y validar ejecutando *Archivo → Ejemplos → Básicos → `Blink`* cambiando `LED_BUILTIN` por el **pin 22**.
 
 ### 13.4. Protocolo de calibración y formatos (`Protocolo de Calibración.docx`, `Plantilla calibracion.xlsx`, `Plantilla validacion.xlsx`)
 
-El protocolo oficial del maestro establece:
-- **Condiciones previas**: verificar conexiones, comprobar alimentación regulada de **5 V**, conectar ESP32 por USB, abrir Arduino IDE con Monitor Serial a **115200 baudios**, cargar el código `calibracion`, esperar estabilización y tener listos los formatos de registro (impresos o Excel).
+El protocolo oficial del proyecto establece:
+- **Condiciones previas**: verificar conexiones, encender fuente y comprobar alimentación regulada de **5 V**, conectar ESP32 por USB, abrir Arduino IDE con Monitor Serial a **115200 baudios**, cargar el código `calibracion`, esperar estabilización y tener listos los formatos de registro (impresos o Excel).
 - **Patrones de referencia**: soluciones tampón (*buffers*) para pH (4, 7 y 10), patrones de **formazina** para turbidez, soluciones patrón de conductividad/TDS (agua desionizada, 141.3, 706.5 y 1413 µS/cm) y cinta métrica para el antiguo ultrasónico.
-- **Procedimiento por solución**: (1) enjuagar sonda con agua destilada/desionizada, (2) sumergir y mantener inmóvil, (3) verificar lecturas cada 1 s y reporte estadístico cada 60 s (mediana de 60 muestras, desviación estándar y estado *Aceptable / No aceptable*), (4) esperar estabilización (3–5 min en pH; menos en los demás), (5) registrar **3 reportes consecutivos** en estado *Aceptable*, (6) retirar, enjuagar con agua destilada y secar suavemente sin frotar la membrana sensible antes de pasar al siguiente patrón.
-- **Validación (`Plantilla validacion.xlsx`)**: agrega una columna adicional para contrastar la mediana del sensor contra la lectura de un **instrumento de laboratorio certificado** (µS/cm, pH y NTU de laboratorio).
+- **Procedimiento por solución**: (1) enjuagar sonda con agua destilada/desionizada, (2) sumergir y mantener inmóvil, (3) verificar lecturas cada 1 s y reporte estadístico cada 60 s (mediana de 60 muestras, desviación estándar y estado *Aceptable / No aceptable*), (4) esperar estabilización (3–5 min en pH; menos en los demás), (5) registrar **3 reportes consecutivos** en estado *Aceptable*, (6) retirar, enjuagar con agua destilada y secar suavemente sin frotar la membrana sensible antes de pasar al siguiente patrón, (7) al finalizar, enjuagar y guardar.
+- **Plantillas (`Plantilla calibracion.xlsx` y `Plantilla validacion.xlsx`)**: 4 hojas cada una (`TDS`, `pH`, `Turbidez`, `Ultrasonico`) con 10 filas numeradas. `Plantilla validacion.xlsx` agrega una columna extra para contrastar la mediana del sensor contra un **instrumento de laboratorio certificado** (µS/cm, pH y NTU de laboratorio).
 
 ### 13.5. Resultados experimentales de calibración (`Resultados calibracion.xlsx` y `Correcciones y adecuaciones.docx`)
 
+En `Resultados calibracion.xlsx` se capturaron **12 réplicas de TDS** y **9 réplicas de pH** (todas en estado *aceptable* y con observación `"ninguna"`). Las hojas `Turbidez` y `Ultrasonico` del archivo Excel están vacías (sin réplicas registradas aún).
+
 **A) Calibración real del Sensor TDS / Conductividad (DFRobot V1.0, GPIO 36) — 12 réplicas aceptables (mediana de 60 muestras/min):**
 
-| Patrón de CE | Lecturas del sensor (µS/cm) | Voltaje mediano (V) | Desv. Std (V) | Estado |
+| Patrón de CE | Lecturas del sensor (µS/cm) | Voltaje mediano (V) | Desv. Std exacta por réplica (V) | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Agua desionizada (0 µS/cm) | 0.0 / 0.0 / 0.0 | 0.000 / 0.000 / 0.000 | 0.0000 | Aceptable |
-| 141.3 µS/cm | 93.0 / 93.0 / 91.6 | 0.107 / 0.107 / 0.105 | 0.0005 – 0.0008 | Aceptable |
-| 706.5 µS/cm | 662.7 / 664.9 / 670.0 | 0.762 / 0.765 / 0.770 | 0.0012 – 0.0041 | Aceptable |
-| 1413 µS/cm | 1397.4 / 1399.6 / 1399.6 | 1.607 / 1.610 / 1.610 | 0.0012 – 0.0018 | Aceptable |
+| Agua desionizada (0 µS/cm) | 0.0 / 0.0 / 0.0 | 0.000 / 0.000 / 0.000 | 0.0000 / 0.0000 / 0.0000 | Aceptable |
+| 141.3 µS/cm | 93.0 / 93.0 / 91.6 | 0.107 / 0.107 / 0.105 | 0.0005 / 0.0006 / 0.0008 | Aceptable |
+| 706.5 µS/cm | 662.7 / 664.9 / 670.0 | 0.762 / 0.765 / 0.770 | 0.0041 / 0.0012 / 0.0017 | Aceptable |
+| 1413 µS/cm | 1397.4 / 1399.6 / 1399.6 | 1.607 / 1.610 / 1.610 | 0.0018 / 0.0012 / 0.0015 | Aceptable |
 
 **B) Calibración real del Sensor de pH (PH-4502C / E201C-BNC, GPIO 39) — 9 réplicas aceptables (mediana de 60 muestras/min):**
 
-| Solución tampón (Buffer) | Lecturas del sensor (pH) | Voltaje mediano (V) | Desv. Std (V) | Estado |
+| Solución tampón (Buffer) | Lecturas del sensor (pH) | Voltaje mediano (V) | Desv. Std exacta por réplica (V) | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Buffer pH 4 | 3.91 / 3.92 / 3.91 | 3.056 / 3.054 / 3.057 | 0.0051 – 0.0057 | Aceptable |
-| Buffer pH 7 | 6.86 / 6.88 / 6.87 | 2.526 / 2.521 / 2.524 | 0.0035 – 0.0049 | Aceptable |
-| Buffer pH 10 | 10.07 / 10.40 / 10.11 | 1.947 / 1.953 / 1.940 | 0.0033 – 0.0060 | Aceptable |
+| Buffer pH 4 | 3.91 / 3.92 / 3.91 | 3.056 / 3.054 / 3.057 | 0.0053 / 0.0051 / 0.0057 | Aceptable |
+| Buffer pH 7 | 6.86 / 6.88 / 6.87 | 2.526 / 2.521 / 2.524 | 0.0049 / 0.0035 / 0.0044 | Aceptable |
+| Buffer pH 10 | 10.07 / 10.40 / 10.11 | 1.947 / 1.953 / 1.940 | 0.0060 / 0.0060 / 0.0033 | Aceptable |
 
 **C) Puntos propuestos para calibración de Turbidez (TS-300B, GPIO 34, según `Correcciones y adecuaciones.docx`):**
 - `2.6 V → 12 NTU` · `2.1 V → 55 NTU` · `1.9 V → 80 NTU` · `1.5 V → 140 NTU` · `1.0 V → 200 NTU` · `0.5 V → 300 NTU` (a menor voltaje, mayor turbidez).
 
-### 13.6. Evolución y constantes de los códigos del Drive (`Codigos/*.docx`)
+### 13.6. Evolución y constantes de los códigos del Drive (`Codigos/*.docx` y `Codigos/Otros/*.docx`)
 
-- **`calibracion.docx`**: lee cada segundo los sensores y cada 60 segundos calcula mediana, desviación estándar y estado (*Aceptable / No aceptable*) sobre arreglos de `NUM_MUESTRAS = 60`. Constantes: `VREF_ESP32 = 3.30`, `FACTOR_ADC = 1.037`, `DIVISOR_PH_FACTOR = 1.6667`, `PH_PUNTO_NEUTRO_VOLTAJE = 2.50`, `PH_PENDIENTE_AJUSTE = 0.18`, `OFFSET_PH = 0.0`.
-- **Sketches individuales (`sensorph.docx`, `sensortds.docx`, `sensorturbidez.docx`, `sensorultrasonico.docx`)**: usan resolución ADC de 12 bits con atenuación `ADC_11db` y filtro de mediana de **21 muestras** (`obtenerMedianaFiltro(pin, 21)`, intervalo de 150 µs entre lecturas). En `sensortds.docx` se parte de la escala lineal temporal `0.0 V = 0 µS/cm` a `2.3 V = 2000 µS/cm` antes de ajustar la curva calibrada.
-- **`codigogeneral.docx` y `Otros/Código corregido.docx` (Versión 4)**: integran Wi-Fi en modo estación (`WIFI_STA`) con reconexión automática, envío a ThingSpeak cada 20 s, monitor serial cada 3 s, semáforo LED (verde/amarillo/rojo), buzzer en GPIO 33, umbral `UMBRAL_TURBIDEZ_MAX = 100.0 NTU`, filtrado por promedio de 30 lecturas y conversión cúbica calibrada de voltaje a NTU.
+- **`calibracion.docx`**: lee cada segundo (`INTERVALO = 1000 ms`) con filtro de mediana de 21 muestras y cada 60 s (`NUM_MUESTRAS = 60`) calcula mediana, desviación estándar y estado: **`ACEPTABLE`** si `Std <= 50` pulsos (ultrasónico) o **`Std <= 0.01 V`** (turbidez, EC/TDS y pH). Constantes: `VREF_ESP32 = 3.30`, `FACTOR_ADC = 1.037`, `DIVISOR_PH_FACTOR = 1.6667`, `PH_PUNTO_NEUTRO_VOLTAJE = 2.50`, `PH_PENDIENTE_AJUSTE = 0.18`, `OFFSET_PH = 0.0`. *(Nota técnica: en ese Word la línea `ec = constrain(0.0, 2000.0);` omitió el primer argumento `ec`).*
+- **Sketches individuales (`sensorph.docx`, `sensortds.docx`, `sensorturbidez.docx`, `sensorultrasonico.docx`)**: usan resolución ADC de 12 bits con atenuación `ADC_11db` y filtro de mediana de **21 muestras** (`obtenerMedianaFiltro(pin, 21)`, intervalo 150 µs). Escalas temporales: turbidez `(2.9 - V) * (1000.0 / 2.9)` (`2.9 V = 0 NTU`, `0 V = 1000 NTU`), TDS/CE `V * (2000.0 / 2.3)` (`0 V = 0 µS/cm`, `2.3 V = 2000 µS/cm`), ultrasónico `pulso * 0.0343 / 2.0` (`TRIG = 25`, `ECHO = 35`, timeout `70000 µs`).
+- **`codigogeneral.docx`**: integra Wi-Fi (`WIFI_STA`, reconexión cada 60 s), ThingSpeak cada 20 s (Field 1 turbidez, Field 2 nivel, Field 3 EC, Field 4 pH), monitor serial cada 1 s, divisores documentados en comentarios (`PIN_TURB = 34` 4.5 V → 2.9 V con 10 kΩ y 5.1 kΩ; `PIN_PH = 39` y `PIN_ECHO = 35` 5 V → 3 V con 10 kΩ y 15 kΩ), `ALTURA_SENSOR_AL_FONDO = 800.0 cm`, `NIVEL_MAXIMO_SEGURO = 750.0 cm`, `UMBRAL_TURBIDEZ_MAX = 100.0 NTU`, alerta de nivel a 75 % del máximo seguro y buzzer de 80 ms cada 500 ms en estado crítico.
+- **`Otros/Código corregido.docx` (Versión 4)**: versión con `PIN_ECHO = 26`, `ALTURA_SENSOR_AL_FONDO = 250.0 cm`, `NIVEL_MAXIMO_SEGURO = 200.0 cm`, umbrales `UMBRAL_NIVEL_ALERTA = 60.0 %`, `UMBRAL_NIVEL_CRITICO = 80.0 %`, `UMBRAL_TURBIDEZ_MAX = 100.0 NTU`, monitor serial cada 3 s, promedio de 30 lecturas y **ecuación cúbica de turbidez** con 4 coeficientes (`COEF_A = -8.739`, `COEF_B = 72.525`, `COEF_C = -314.707`, `COEF_D = 413.282`, acotada 0–300 NTU) más fórmula cúbica DFRobot de TDS `(133.42*V³ - 255.86*V² + 857.39*V) * 0.5`.
+- **`Otros/varios códigos previos.docx`**: recopila la evolución histórica desde **Versión 1.0** (código base de producción solo con turbidez y ultrasónico) hasta **Versión 5** (modificación de pines) y **Versión 6** (incorporación de los sensores de conductividad TDS y pH).
 
-### 13.7. Evidencia fotográfica de laboratorio (`Fotos/Calibracion/` y `Fotos/Fronteras/`)
+### 13.7. Evidencia fotográfica de laboratorio (`Fotos/Fronteras/` y `Fotos/Calibracion/`)
 
-- **Pruebas de frontera (`Fotos/Fronteras/`, 5 fotos del 2 de octubre de 2026)**: verificación en banco del módulo y electrodo **PH-4502C** con multímetro de gancho **ANENG ST182** (lectura registrada de `1.846 V` con LEDs indicador verde y rojo encendidos sobre tapete antiestático azul y protoboard).
-- **Jornada de calibración (`Fotos/Calibracion/`, 23 fotos del 27 de octubre de 2026)**: montaje completo de laboratorio en el ITVH con soporte universal y pinza sujetando la sonda de pH, vasos de precipitados con soluciones patrón, copia impresa del *Protocolo de Calibración*, protoboard con ESP32, portapilas azul 2×18650, regulador LM2596, sensores TS-300B, TDS y buzzer conectados por USB a dos laptops para captura en Monitor Serial y registro en Excel.
+- **Pruebas de frontera (`Fotos/Fronteras/`, 5 fotos del 2 de octubre de 2026)** — mediciones en banco con multímetro de gancho **ANENG ST182** sobre tapete antiestático azul:
+  1. **pH PH-4502C (salida directa del módulo, sonda en solución de almacenamiento)**: **`1.846 V`** DC (LEDs verde y rojo encendidos).
+  2. **pH PH-4502C (después del divisor resistivo 10 kΩ/15 kΩ en protoboard hacia ESP32)**: **`1.114 V`** DC (relación `1.846 / 1.114 ≈ 1.657`, confirmando el factor `1.6667`).
+  3. **TDS Meter V1.0 DFRobot (punta en cortocircuito con caimán para voltaje máximo de frontera)**: **`2.422 V`** DC (LED azul encendido en la placa).
+  4. **Turbidez TS-300B (haz óptico bloqueado / frontera de turbidez máxima)**: **`0.442 V`** DC (LED rojo encendido en el módulo acondicionador).
+  5. **Turbidez TS-300B (haz óptico libre / frontera de agua limpia o aire tras divisor)**: **`2.938 V`** DC.
+- **Jornada de calibración (`Fotos/Calibracion/`, 23 fotos del 27 de octubre de 2026)**:
+  - **Montaje**: laboratorio con soporte universal y pinza sujetando las sondas, protoboard con ESP32, portapilas azul 2×18650, regulador LM2596, sensores TS-300B (`Vcc=5V, Vsal=2.9V, Pin=34`), TDS (`Vs=2.3V, PIN=36, Correlación +`), pH y buzzer conectados por USB a dos laptops, copia impresa del *Protocolo de Calibración*, guantes de nitrilo negros, vaso KIMAX de 600 mL y jeringa BD rotulada `"Agua d"` para enjuague.
+  - **Soluciones patrón usadas**: conductividad comercial **YINMIK 1413 µS/cm** (`50 mL @ 25 °C / 77 °F`) diluida con jeringa BD en viales de tapa azul a **1413**, **706.5** (1:2) y **141.3 µS/cm** (1:10); buffers comerciales **YINMIK pH 4.00** (etiqueta roja), **pH 7.00** (etiqueta verde, `±0.02 pH @ 25 °C`) y vaso rotulado **Solución pH 10**.
+  - **Agua desionizada empleada**: marca **Golden Bell Reactivos** (*Materiales y Abastos Especializados, S.A. de C.V.*, garrafón de 20 L, código `30330`, lote `26041677`, fabricación `ABR-26`, caducidad `ABR-28`), con especificaciones de etiqueta: conductancia específica `@ 25 °C < 1 µS/cm`, TDS `< 1 ppm`, CO₂ `< 1 ppm`, dureza `0.0 ppm`, metales pesados (Pb) `< 0.01 ppm`, NH₃ `< 0.01 ppm`, SiO₂ `< 0.01 ppm`, SO₄ `< 0.1 ppm`, Cl `< 0.1 ppm` y pH `5.0 a 7.0`.
 
 ---
 

@@ -135,10 +135,23 @@
   const PALETA_IA = ["#2e7d5b", "#38bdf8", "#f59e0b", "#ef4444", "#a78bfa", "#14b8a6", "#f97316", "#ec4899"];
 
   function formatearEnLinea(s) {
-    return U.esc(s)
+    const enlaces = [];
+    const guardarEnlace = (url, etiqueta) => {
+      const i = enlaces.length;
+      enlaces.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${etiqueta}</a>`);
+      return `\u0000L${i}\u0000`;
+    };
+    const out = U.esc(s)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, texto, url) => guardarEnlace(url, texto))
+      .replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_, pre, url) => {
+        const limpio = url.replace(/[.,;:!?]+$/, "");
+        const cola = url.slice(limpio.length);
+        return pre + guardarEnlace(limpio, limpio) + cola;
+      })
       .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<i>$2</i>");
+    return out.replace(/\u0000L(\d+)\u0000/g, (_, idx) => enlaces[Number(idx)] || "");
   }
 
   function dividirFilaTabla(linea) {

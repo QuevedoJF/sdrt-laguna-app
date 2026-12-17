@@ -369,7 +369,6 @@ describe("Endpoints HTTP, Rate Limit, Proxy ThingSpeak y Alertas", () => {
       });
       assert.equal(resp.status, 200);
       for (const dato of [
-        "Manuel Miguel Hernández Gómez",
         "Resultados calibracion.xlsx",
         "ANENG ST182",
         "LM2596",
