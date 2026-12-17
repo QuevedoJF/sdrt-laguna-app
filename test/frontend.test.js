@@ -238,9 +238,10 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
   });
 
   it("TC-F-08: index.html y docs incluyen curvas de calibración y diagrama con 2×18650 + LM2596 sin ultrasónico", () => {
-    // Given: index.html sincronizado en www y archivo standalone en docs/
+    // Given: index.html sincronizado en www y (en monorepo local) archivo standalone en docs/
     const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
-    const diagHtml = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "Diagrama_Conexiones_Maestro.html"), "utf8");
+    const diagPath = path.join(__dirname, "..", "..", "docs", "Diagrama_Conexiones_Maestro.html");
+    const diagHtml = fs.existsSync(diagPath) ? fs.readFileSync(diagPath, "utf8") : null;
     // When / Then: verificamos diálogos, botones en menú, pines activos, 2x18650 + LM2596 y ausencia del ultrasónico
     assert.match(indexHtml, /id="dlg-curvas"/);
     assert.match(indexHtml, /id="dlg-diagrama"/);
@@ -248,12 +249,14 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.match(indexHtml, /data-herr="dlg-diagrama"/);
     for (const token of ["GPIO 34", "GPIO 35", "GPIO 36", "GPIO 39", "GPIO 13", "GPIO 14", "GPIO 27", "GPIO 33", "18650", "LM2596"]) {
       assert.ok(indexHtml.includes(token), `Falta ${token} en el diagrama de index.html`);
-      assert.ok(diagHtml.includes(token), `Falta ${token} en docs/Diagrama_Conexiones_Maestro.html`);
+      if (diagHtml) assert.ok(diagHtml.includes(token), `Falta ${token} en docs/Diagrama_Conexiones_Maestro.html`);
     }
     assert.ok(!indexHtml.includes("AJ-SR04M"), "index.html no debe contener AJ-SR04M");
     assert.ok(!indexHtml.includes("GPIO 25"), "index.html no debe contener GPIO 25");
-    assert.ok(!diagHtml.includes("AJ-SR04M"), "Diagrama_Conexiones_Maestro.html no debe contener AJ-SR04M");
-    assert.ok(!diagHtml.includes("GPIO 25"), "Diagrama_Conexiones_Maestro.html no debe contener GPIO 25");
+    if (diagHtml) {
+      assert.ok(!diagHtml.includes("AJ-SR04M"), "Diagrama_Conexiones_Maestro.html no debe contener AJ-SR04M");
+      assert.ok(!diagHtml.includes("GPIO 25"), "Diagrama_Conexiones_Maestro.html no debe contener GPIO 25");
+    }
   });
 
   it("TC-F-09: alertas-fondo.js no envía notificaciones si el sensor lleva horas apagado, y sí avisa en eventos recientes", async () => {
