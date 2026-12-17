@@ -651,7 +651,7 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarVersiones); else iniciarVersiones();
 
   /* ======================= Enlace con la página ======================= */
-  X.alPintar = (E) => { pintarPanelNotas(E); pintarDiario(E); pintarPantalla(); };
+  X.alPintar = (E) => { pintarPanelNotas(E); pintarDiario(E); pintarPantalla(); if (S.mapa && S.mapa.alPintar) S.mapa.alPintar(E); };
 
   function iniciar() {
     const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };

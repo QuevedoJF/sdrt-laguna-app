@@ -328,4 +328,29 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(!css.includes("#btn-tema { display: none !important; }"), "El botón de tema debe permanecer accesible en pantallas chicas");
     assert.ok(css.includes(".marca-barra"), "Debe incluir cabecera visual .marca-barra");
   });
+
+  it("TC-F-11: mapa GPS de la Laguna de las Ilusiones proyecta coordenadas, calcula distancias y cumple CSP", () => {
+    const ctx = cargarEnSandbox(["js/mapa.js"]);
+    const M = ctx.window.SDRT.mapa;
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+    const manifest = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "AndroidManifest.xml"), "utf8");
+
+    // Proyección Web Mercator ida y vuelta exacta
+    const p = M.latLngAMundo(M.CENTRO_LAGUNA.lat, M.CENTRO_LAGUNA.lng, 15);
+    const vuelta = M.mundoALatLng(p.x, p.y, 15);
+    assert.ok(Math.abs(vuelta.lat - M.CENTRO_LAGUNA.lat) < 1e-6);
+    assert.ok(Math.abs(vuelta.lng - M.CENTRO_LAGUNA.lng) < 1e-6);
+
+    // Distancia y rumbo entre Parque Tomás Garrido y Vaso Bonanza (~1.6–1.7 km al NE)
+    const d = M.haversineMetros(M.PUNTOS_LAGUNA[0], M.PUNTOS_LAGUNA[4]);
+    assert.ok(d > 1400 && d < 1900, `Distancia inesperada: ${d}`);
+    assert.equal(M.rumboTexto(M.PUNTOS_LAGUNA[0], M.PUNTOS_LAGUNA[4]), "NE");
+
+    // Integración HTML, CSP y permisos Android (solo primer plano)
+    assert.match(indexHtml, /id="p-mapa"/);
+    assert.match(indexHtml, /tile\.openstreetmap\.org/);
+    assert.match(indexHtml, /server\.arcgisonline\.com/);
+    assert.ok(manifest.includes('android.permission.ACCESS_FINE_LOCATION" />'));
+    assert.ok(manifest.includes('ACCESS_BACKGROUND_LOCATION" tools:node="remove"'));
+  });
 });

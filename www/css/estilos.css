@@ -1350,6 +1350,150 @@ dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, 
   .lienzo-curva { height: 270px; }
 }
 
+/* ================= Mapa GPS · Laguna de las Ilusiones ================= */
+.mapa-capas { display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--papel-2); border: 1px solid var(--filete); }
+.mapa-capas .btn { border: 0; background: transparent; color: var(--tinta-2); padding: 5px 12px; }
+.mapa-capas .btn[aria-pressed="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 3px rgba(11, 33, 26, .12); }
+:root[data-tema="oscuro"] .mapa-capas .btn[aria-pressed="true"] { background: #226f54; color: #ffffff; }
+
+.mapa-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) 310px;
+  background: var(--papel); border: 1px solid var(--filete);
+  border-radius: var(--radio); box-shadow: var(--sombra-card); overflow: hidden;
+}
+.mapa-visor {
+  position: relative; height: 420px; overflow: hidden;
+  background-color: #d8ece2;
+  background-image:
+    linear-gradient(to right, rgba(20, 82, 59, .08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 82, 59, .08) 1px, transparent 1px);
+  background-size: 36px 36px;
+  cursor: grab; user-select: none; touch-action: none;
+}
+:root[data-tema="oscuro"] .mapa-visor { background-color: #0b241c; }
+.mapa-visor:active { cursor: grabbing; }
+.mapa-visor.modo-mover { cursor: crosshair; }
+
+.mapa-tiles, .mapa-pines { position: absolute; inset: 0; pointer-events: none; }
+.mapa-tile { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; display: block; }
+.mapa-tile.err { opacity: 0; }
+
+.mapa-hud {
+  position: absolute; left: 12px; top: 12px; z-index: 4; max-width: calc(100% - 76px);
+  padding: 8px 12px; border-radius: 12px;
+  background: var(--barra-glass); border: 1px solid var(--filete);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(11, 33, 26, .16);
+  display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--tinta);
+}
+.mapa-hud-cab { display: flex; align-items: center; gap: 8px; }
+.mapa-hud-vals { font-size: 12px; color: var(--tinta-2); }
+.mapa-badge { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--neutro-fondo); color: var(--tinta-2); }
+.mapa-badge.e0 { background: var(--bien-fondo); color: var(--bien-texto); }
+.mapa-badge.e1 { background: var(--aviso-fondo); color: var(--aviso-texto); }
+.mapa-badge.e2 { background: var(--alerta-fondo); color: var(--alerta-texto); }
+
+.mapa-controles {
+  position: absolute; right: 12px; top: 12px; z-index: 4;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.mapa-ctrl {
+  width: 38px; height: 38px; border-radius: 10px;
+  border: 1px solid var(--filete); background: var(--barra-glass); color: var(--tinta);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px rgba(11, 33, 26, .16);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; line-height: 1;
+}
+.mapa-ctrl:hover { border-color: var(--azul-vivo); background: var(--papel); }
+.mapa-ctrl[aria-pressed="true"] { background: #226f54; border-color: #226f54; color: #ffffff; }
+.mapa-ctrl svg.ic { width: 17px; height: 17px; }
+
+.mapa-credito {
+  position: absolute; right: 8px; bottom: 6px; z-index: 4;
+  padding: 2px 7px; border-radius: 6px;
+  background: rgba(7, 29, 22, .62); color: #eefcf5; font-size: 10.5px; pointer-events: none;
+}
+
+.mapa-poi {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-left: -6px; margin-top: -12px; padding: 3px 8px 3px 6px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .85);
+  background: rgba(11, 33, 26, .78); color: #ffffff;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .26);
+}
+.mapa-poi i { width: 7px; height: 7px; border-radius: 50%; background: #5ebe97; flex: 0 0 auto; }
+.mapa-poi:hover { background: #14523b; }
+
+.mapa-yo { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.mapa-yo-halo {
+  position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(37, 99, 235, .24); border: 1.5px solid rgba(37, 99, 235, .5);
+}
+.mapa-yo-pto {
+  position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+  background: #2563eb; border: 2.5px solid #ffffff; box-shadow: 0 2px 8px rgba(37, 99, 235, .55);
+}
+
+.mapa-nodo {
+  position: absolute; left: 0; top: 0; z-index: 4; pointer-events: auto;
+  border: 0; background: transparent; padding: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-left: -10px; margin-top: -10px;
+}
+.mapa-nodo-pin {
+  position: relative; width: 20px; height: 20px; border-radius: 50%;
+  background: #10b981; border: 3px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+.mapa-nodo.e1 .mapa-nodo-pin { background: #f59e0b; }
+.mapa-nodo.e2 .mapa-nodo-pin { background: #ef4444; }
+.mapa-nodo.off .mapa-nodo-pin { background: #64748b; }
+.mapa-nodo-pulso {
+  position: absolute; left: -6px; top: -6px; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(16, 185, 129, .38); animation: pulso 2.2s ease-out infinite;
+}
+.mapa-nodo.e1 .mapa-nodo-pulso { background: rgba(245, 158, 11, .38); }
+.mapa-nodo.e2 .mapa-nodo-pulso { background: rgba(239, 68, 68, .42); }
+.mapa-nodo.off .mapa-nodo-pulso { display: none; }
+.mapa-nodo-etq {
+  padding: 3px 9px; border-radius: 8px; background: #14523b; color: #ffffff;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .28);
+}
+
+.mapa-panel {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 16px; border-left: 1px solid var(--rejilla); background: var(--papel-2);
+}
+.mapa-info-bloque { display: flex; flex-direction: column; gap: 6px; }
+.mapa-info-bloque b { font-size: 15px; color: var(--tinta); }
+.mapa-info-bloque .nota { margin: 0; }
+.mapa-etq { font-size: 11.5px; font-weight: 700; color: var(--tinta-3); }
+.mapa-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mapa-acciones a.btn { text-decoration: none; }
+.mapa-acciones .btn[aria-pressed="true"] { background: var(--aviso-fondo); border-color: var(--aviso-borde); color: var(--aviso-texto); }
+.mapa-puntos { display: flex; flex-wrap: wrap; gap: 6px; }
+.mapa-chip {
+  border: 1px solid var(--filete); background: var(--papel); color: var(--tinta-2);
+  border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 500;
+  transition: border-color .14s, color .14s, background-color .14s;
+}
+.mapa-chip:hover { border-color: var(--azul-vivo); color: var(--tinta); background: var(--papel-hover); }
+
+@media (max-width: 960px) {
+  .mapa-card { grid-template-columns: 1fr; }
+  .mapa-visor { height: 350px; }
+  .mapa-panel { border-left: 0; border-top: 1px solid var(--rejilla); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .mapa-visor { height: 300px; }
+  .mapa-panel { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+  .mapa-ctrl { width: 42px; height: 42px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

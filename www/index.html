@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost https://localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sdrt-asistente-laguna.onrender.com https://api.thingspeak.com https://api.github.com https://quevedojf.github.io https://api.telegram.org http://192.168.4.1; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor://localhost https://localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://sdrt-asistente-laguna.onrender.com https://api.thingspeak.com https://api.github.com https://quevedojf.github.io https://api.telegram.org http://192.168.4.1; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>Nodo SDRT · Laguna de las Ilusiones</title>
 <meta name="description" content="Monitoreo en tiempo real e histórico de calidad del agua de la Laguna de las Ilusiones (ThingSpeak).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23174d38'/%3E%3Cstop offset='100%25' stop-color='%235ebe97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 6c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z' fill='%23ffffff'/%3E%3C/svg%3E">
@@ -76,6 +76,8 @@
   <symbol id="i-baja" viewBox="0 0 16 16"><path d="M3 5l5 5 5-5"/></symbol>
   <symbol id="i-estable" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
   <symbol id="i-orden" viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></symbol>
+  <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></symbol>
 </svg>
 
 <a class="saltar" href="#principal">Saltar al contenido</a>
@@ -210,6 +212,50 @@
       <div class="graficas" id="graficas"></div>
     </section>
   </div>
+
+  <section class="bloque" id="p-mapa" aria-label="Mapa GPS de la Laguna de las Ilusiones">
+    <div class="bloque-cab">
+      <div>
+        <h2>Mapa GPS · Laguna de las Ilusiones</h2>
+        <p class="bloque-sub">Ubicación en vivo del nodo sensor, vista satelital y distancia desde tu GPS</p>
+      </div>
+      <div class="mapa-capas" role="group" aria-label="Tipo de mapa">
+        <button type="button" class="btn chico" data-mapa-capa="satelite" aria-pressed="true">Satélite</button>
+        <button type="button" class="btn chico" data-mapa-capa="mapa" aria-pressed="false">Mapa</button>
+      </div>
+    </div>
+    <div class="mapa-card">
+      <div class="mapa-visor" id="mapa-visor" role="region" aria-label="Mapa interactivo de la Laguna de las Ilusiones">
+        <div class="mapa-tiles" id="mapa-tiles" aria-hidden="true"></div>
+        <div class="mapa-pines" id="mapa-pines"></div>
+        <div class="mapa-hud" id="mapa-hud" aria-live="polite"></div>
+        <div class="mapa-controles" aria-label="Controles del mapa">
+          <button type="button" class="mapa-ctrl" id="mapa-zoom-in" title="Acercar" aria-label="Acercar">+</button>
+          <button type="button" class="mapa-ctrl" id="mapa-zoom-out" title="Alejar" aria-label="Alejar">−</button>
+          <button type="button" class="mapa-ctrl" id="mapa-centrar-nodo" title="Centrar en el nodo" aria-label="Centrar en el nodo"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg></button>
+          <button type="button" class="mapa-ctrl" id="mapa-btn-gps" title="Activar mi ubicación GPS" aria-label="Mi ubicación GPS" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg></button>
+        </div>
+        <div class="mapa-credito" id="mapa-credito"></div>
+      </div>
+      <div class="mapa-panel">
+        <div class="mapa-info-bloque">
+          <span class="mapa-etq">Ubicación del Nodo SDRT</span>
+          <b class="num" id="mapa-nodo-coords">18.00650° N, 92.93080° O</b>
+          <p class="nota" id="mapa-gps-estado">Activa el GPS para ver tu ubicación en la laguna y la distancia al nodo.</p>
+          <div class="mapa-acciones">
+            <button type="button" class="btn chico prim" id="mapa-btn-fijar-gps" disabled>Fijar nodo en mi GPS</button>
+            <button type="button" class="btn chico" id="mapa-btn-mover" aria-pressed="false">Mover nodo en mapa</button>
+            <button type="button" class="btn chico" id="mapa-ver-laguna">Ver toda la laguna</button>
+            <a class="btn chico" id="mapa-lnk-gmaps" href="https://www.google.com/maps/search/?api=1&query=18.006500,-92.930800" target="_blank" rel="noopener">Abrir en Maps</a>
+          </div>
+        </div>
+        <div class="mapa-info-bloque">
+          <span class="mapa-etq">Zonas de la Laguna de las Ilusiones</span>
+          <div class="mapa-puntos" id="mapa-puntos"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="bloque oculto" id="p-datos" aria-label="Datos del periodo">
     <div class="bloque-cab">
@@ -501,6 +547,7 @@
 <script defer src="js/conectar.js?v=16.0"></script>
 <script defer src="js/movil.js?v=16.0"></script>
 <script defer src="js/asistente.js?v=16.0"></script>
+<script defer src="js/mapa.js?v=1.0"></script>
 <script defer src="js/app.js?v=16.0"></script>
 <script defer src="js/nodo-usb.js?v=16.0"></script>
 <!-- Notas de campo -->
