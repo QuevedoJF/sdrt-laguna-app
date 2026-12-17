@@ -863,8 +863,8 @@ legend { font-weight: 600; padding: 0 6px; font-size: 13px; color: var(--tinta);
   .pop-panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; min-width: 0; max-height: 76vh; overflow-y: auto; }
 
   main { padding: 10px 12px 84px; gap: 12px; }
-  /* Quitar backdrop-filter en móvil para que .pop-panel (position:fixed) se ancle al viewport y no se corte arriba */
-  .vista-barra { position: static; padding: 9px 10px; border-radius: 14px; gap: 8px; background-color: var(--papel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Quitar backdrop-filter y z-index en móvil para que .pop-panel (position:fixed) quede sobre el fondo oscuro y se puedan tocar todas las opciones */
+  .vista-barra { position: static; z-index: auto; padding: 9px 10px; border-radius: 14px; gap: 8px; background-color: var(--papel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .marca-barra { width: 100%; justify-content: flex-start; gap: 8px; flex-wrap: nowrap; }
   .marca-ico { width: 32px; height: 32px; border-radius: 9px; }
   .marca-tit { font-size: 13.5px; }
@@ -1246,7 +1246,8 @@ body::after {
 /* Menús que salen desde abajo: fondo oscuro detrás (tocarlo cierra el menú) */
 @media (max-width: 640px) {
   body:has(.pop-panel:not(.oculto))::before { content: ""; position: fixed; inset: 0; background: rgba(7, 12, 23, .45); z-index: 60; }
-  .pop-panel { z-index: 61; }
+  body:has(.pop-panel:not(.oculto)) .ia-fab { opacity: 0; pointer-events: none; }
+  .pop-panel { z-index: 65; }
   /* Sin zoom automático del navegador al escribir (sin deformar selects compactos) */
   input, textarea, select:not(.sel-mini) { font-size: 16px !important; }
   .filtro-mini select { font-size: 13px !important; }

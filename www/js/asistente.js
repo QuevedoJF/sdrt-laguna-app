@@ -426,7 +426,11 @@
     }
   }
 
-  const limpiarMd = (s) => String(s || "").replace(/`([^`]+)`/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2");
+  const limpiarMd = (s) => String(s || "")
+    .replace(/`([^`]+)`/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2")
+    .replace(/→/g, "->").replace(/↔/g, "<->").replace(/−/g, "-").replace(/≥/g, ">=").replace(/≤/g, "<=")
+    .replace(/≈/g, "aprox.").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/²/g, "2").replace(/³/g, "3")
+    .replace(/[ΩΩ]/g, "Ohm").replace(/ρ/g, "r").replace(/[^\x09\x0a\x0d\x20-\xff]/g, "");
 
   async function exportarChatPdf() {
     if (!mensajes.length) return;
@@ -471,13 +475,14 @@
         asegurar(14);
         if (m.rol === "usuario") {
           doc.setFillColor(226, 245, 236);
-          const lns = doc.splitTextToSize(m.texto, ANCHO - 8);
-          const alto = Math.max(10, lns.length * 4.6 + 6);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(9.8);
+          const lns = doc.splitTextToSize(limpiarMd(m.texto), ANCHO - 8);
+          const alto = Math.max(12, lns.length * 4.6 + 9.5);
           asegurar(alto + 4);
           doc.roundedRect(M, y - 3.5, ANCHO, alto, 2, 2, "F");
-          textoPdf("Pregunta:", { tam: 8.5, bold: true, col: [20, 82, 59], indent: 3, sp: 4 });
+          textoPdf("Pregunta:", { tam: 8.5, bold: true, col: [20, 82, 59], indent: 3, sp: 4.2 });
           textoPdf(m.texto, { tam: 9.8, bold: false, col: [11, 33, 26], indent: 3, sp: 4.6 });
-          y += 4;
+          y += 5;
           continue;
         }
 
@@ -507,14 +512,30 @@
             y = doc.lastAutoTable.finalY + 5;
           } else if (b.tipo === "grafica") {
             const cv = canvases[idxCanvas++];
+            try {
+              const specG = JSON.parse(b.raw);
+              if (specG && specG.titulo) textoPdf(specG.titulo, { tam: 9.5, bold: true, col: [20, 82, 59], sp: 4.5 });
+            } catch (_) { /* sin título */ }
             if (cv) {
               try {
-                const img = cv.toDataURL("image/png");
-                const altoImg = Math.min(82, Math.max(52, (cv.height / (cv.width || 1)) * ANCHO));
+                const tmp = document.createElement("canvas");
+                tmp.width = cv.width || 640;
+                tmp.height = cv.height || 360;
+                const tctx = tmp.getContext("2d");
+                const oscuro = document.documentElement.getAttribute("data-tema") === "oscuro";
+                tctx.fillStyle = oscuro ? "#0f241c" : "#ffffff";
+                tctx.fillRect(0, 0, tmp.width, tmp.height);
+                tctx.drawImage(cv, 0, 0);
+                const img = tmp.toDataURL("image/png");
+                const ratio = (tmp.width || 1) / (tmp.height || 1);
+                let wImg = ANCHO;
+                let altoImg = wImg / ratio;
+                if (altoImg > 86) { altoImg = 86; wImg = Math.min(ANCHO, altoImg * ratio); }
+                const xImg = M + (ANCHO - wImg) / 2;
                 asegurar(altoImg + 6);
                 doc.setDrawColor(207, 228, 217);
-                doc.rect(M, y, ANCHO, altoImg);
-                doc.addImage(img, "PNG", M + 0.5, y + 0.5, ANCHO - 1, altoImg - 1, undefined, "FAST");
+                doc.rect(xImg, y, wImg, altoImg);
+                doc.addImage(img, "PNG", xImg + 0.5, y + 0.5, wImg - 1, altoImg - 1, undefined, "FAST");
                 y += altoImg + 5;
               } catch (_) { /* ignorar si falla canvas */ }
             }

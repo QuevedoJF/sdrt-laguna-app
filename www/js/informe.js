@@ -15,7 +15,8 @@
   const pt = (s) => String(s ?? "")
     .replace(/→/g, "->").replace(/↔/g, "<->").replace(/−/g, "-").replace(/≥/g, ">=").replace(/≤/g, "<=")
     .replace(/≈/g, "aprox.").replace(/[✓✔]/g, "").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/₂₅/g, "25")
-    .replace(/⁺/g, "+").replace(/⁻/g, "-").replace(/²/g, "2").replace(/³/g, "3").replace(/√/g, "raíz de ");
+    .replace(/⁺/g, "+").replace(/⁻/g, "-").replace(/²/g, "2").replace(/³/g, "3").replace(/√/g, "raíz de ")
+    .replace(/[ΩΩ]/g, "Ohm").replace(/ρ/g, "r").replace(/[^\x09\x0a\x0d\x20-\xff]/g, "");
 
   const VERDE = [23, 77, 56], TINTA = [7, 29, 22], GRIS = [88, 122, 108], FILETE = [205, 224, 214], SUAVE = [243, 249, 246];
   const ROJO = [153, 27, 27], AMBAR = [146, 64, 14];
@@ -480,7 +481,14 @@
       for (const p of pois) {
         const x = px(p.lng), y = py(p.lat);
         g.fillStyle = "#174d38"; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#1e3a2f"; g.fillText(p.nombre, x + 8, y + 4);
+        g.fillStyle = "#1e3a2f";
+        if (/La Venta/i.test(p.nombre)) {
+          g.textAlign = "right"; g.fillText(p.nombre, x - 8, y + 4); g.textAlign = "left";
+        } else if (/Mirador/i.test(p.nombre)) {
+          g.fillText(p.nombre, x + 8, y - 4);
+        } else {
+          g.fillText(p.nombre, x + 8, y + 4);
+        }
       }
 
       // Marcador del Nodo SDRT
