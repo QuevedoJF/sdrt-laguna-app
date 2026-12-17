@@ -862,7 +862,8 @@ legend { font-weight: 600; padding: 0 6px; font-size: 13px; color: var(--tinta);
   .pop-panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; min-width: 0; max-height: 76vh; overflow-y: auto; }
 
   main { padding: 10px 12px 84px; gap: 12px; }
-  .vista-barra { position: static; padding: 9px 10px; border-radius: 14px; gap: 8px; }
+  /* Quitar backdrop-filter en móvil para que .pop-panel (position:fixed) se ancle al viewport y no se corte arriba */
+  .vista-barra { position: static; padding: 9px 10px; border-radius: 14px; gap: 8px; background-color: var(--papel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .marca-barra { width: 100%; justify-content: flex-start; gap: 8px; flex-wrap: nowrap; }
   .marca-ico { width: 32px; height: 32px; border-radius: 9px; }
   .marca-tit { font-size: 13.5px; }
