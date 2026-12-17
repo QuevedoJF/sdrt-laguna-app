@@ -343,4 +343,48 @@ describe("Endpoints HTTP, Rate Limit, Proxy ThingSpeak y Alertas", () => {
     const filtrado = filtrarSalidaSegura("La clave es SECRET_KEY_12345678", { GEMINI_API_KEY: "SECRET_KEY_12345678" });
     assert.ok(!filtrado.includes("SECRET_KEY_12345678"));
   });
+
+  it("TC-S-05: conocimiento.md real inyecta en systemInstruction todo el Drive del maestro, Laguna 2024-2026 y concisión", async () => {
+    let sistemaEnviado = "";
+    const srv = crearServidor({
+      env: { GEMINI_API_KEY: "fake-key-test-123456" },
+      log: () => {},
+      fetch: async (url, init) => {
+        const body = JSON.parse(init.body);
+        sistemaEnviado = body.systemInstruction.parts[0].text;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ candidates: [{ content: { parts: [{ text: "Respuesta concisa verificada." }] } }] }),
+        };
+      },
+    });
+    await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+    const port = srv.address().port;
+    try {
+      const resp = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://quevedojf.github.io" },
+        body: JSON.stringify({ mensajes: [{ rol: "usuario", texto: "¿Qué multímetro se usó en las fotos?" }] }),
+      });
+      assert.equal(resp.status, 200);
+      for (const dato of [
+        "Manuel Miguel Hernández Gómez",
+        "Resultados calibracion.xlsx",
+        "ANENG ST182",
+        "LM2596",
+        "TS-300B",
+        "PH-4502C",
+        "1.607",
+        "2.524",
+        "18.0086",
+        "240,000",
+        "directo, preciso y conciso",
+      ]) {
+        assert.ok(sistemaEnviado.includes(dato), `Falta en systemInstruction de la IA: ${dato}`);
+      }
+    } finally {
+      await new Promise((r) => srv.close(r));
+    }
+  });
 });

@@ -27,7 +27,7 @@
     { k: "turb", t: "Turbidez (NTU)", fmt: (f) => U.fmt(f.turb, 1) },
     { k: "ph", t: "pH", fmt: (f) => U.fmt(f.ph, 2) },
     { k: "bat", t: "Batería (%)", fmt: (f) => U.fmt(f.bat, 0) },
-    { k: "vbat", t: "V Pila (V)", fmt: (f) => U.fmt(f.vbat, 2) },
+    { k: "vbat", t: "V Pila (V)", fmt: (f) => (f.vbat != null && f.vbat >= 0 && f.vbat <= 10 ? U.fmt(f.vbat, 2) : "—") },
     { k: "est", t: "Estado", html: (f) => chipEstado(f.est), izq: true },
     { k: "rssi", t: "RSSI (dBm)", fmt: (f) => (f.rssi == null ? "—" : f.rssi) },
     { k: "seq", t: "Seq", fmt: (f) => (f.seq == null ? "—" : f.seq) },
@@ -100,12 +100,13 @@
     const filas = filtrar();
     hist.filtradas = filas;
     const cols = columnasVisibles();
-    const total = filas.length, paginas = Math.max(1, Math.ceil(total / hist.porPagina));
+    const porPag = esCel() ? 20 : hist.porPagina;
+    const total = filas.length, paginas = Math.max(1, Math.ceil(total / porPag));
     hist.pagina = Math.min(hist.pagina, paginas);
-    const ini = (hist.pagina - 1) * hist.porPagina;
-    const vista = filas.slice(ini, ini + hist.porPagina);
+    const ini = (hist.pagina - 1) * porPag;
+    const vista = filas.slice(ini, ini + porPag);
     m.resumen.textContent = total
-      ? `${total.toLocaleString("es-MX")} lecturas${hist.datos.agregado ? " (promedios)" : ""} · mostrando ${(ini + 1).toLocaleString("es-MX")}–${Math.min(total, ini + hist.porPagina).toLocaleString("es-MX")}`
+      ? `${total.toLocaleString("es-MX")} lecturas${hist.datos.agregado ? " (promedios)" : ""} · mostrando ${(ini + 1).toLocaleString("es-MX")}–${Math.min(total, ini + porPag).toLocaleString("es-MX")}`
       : "Ninguna lectura coincide con los filtros.";
 
     const thead = h("thead", {}, h("tr", {}, ...cols.map((c) => {
@@ -118,10 +119,10 @@
     const tbody = h("tbody");
     const trozos = [];
     for (const r of vista) {
-      trozos.push("<tr>" + cols.map((c) => `<td class="${c.izq ? "izq" : ""}">${c.html ? c.html(r) : U.esc(c.fmt(r))}</td>`).join("") + "</tr>");
+      trozos.push("<tr>" + cols.map((c) => `<td class="${c.izq ? "izq" : ""} td-${c.k}" data-etq="${U.esc(c.t)}">${c.html ? c.html(r) : U.esc(c.fmt(r))}</td>`).join("") + "</tr>");
     }
     tbody.innerHTML = trozos.join("");
-    m.tabla.replaceChildren(h("table", { class: "num" }, thead, tbody));
+    m.tabla.replaceChildren(h("table", { class: "tabla-hist num" }, thead, tbody));
 
     const ir = (p) => () => { hist.pagina = p; pintarHistorial(); m.tabla.scrollTop = 0; };
     m.pie.classList.toggle("oculto", paginas <= 1);

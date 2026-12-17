@@ -183,13 +183,13 @@
       h("thead", {}, h("tr", {}, h("th", {}, "Día"), varios ? h("th", {}, "Sistema") : null, h("th", {}, "Estado"), h("th", { class: "num" }, "Lecturas"), h("th", { class: "num" }, "Cobertura"),
         h("th", { class: "num" }, "Tiempo en alerta"), ...cols.map(([, t]) => h("th", { class: "num" }, t)))),
       h("tbody", {}, ...cuerpo.map((r) => h("tr", {},
-        h("td", {}, new Date(r.dia).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
-        varios ? h("td", {}, `Sistema ${r.s}`) : null,
-        h("td", {}, r.peor == null ? "—" : h("span", { class: "chip chico e" + r.peor, html: `${U.icono(r.peor)}<span>${S.ESTADOS[r.peor].nombre}</span>` })),
-        h("td", { class: "num" }, r.n.toLocaleString("es-MX")),
-        h("td", { class: "num" }, `${U.fmt(r.cob, 0)} %`),
-        h("td", { class: "num" }, r.alerta == null ? "—" : `${U.fmt(r.alerta, 1)} %`),
-        ...cols.map(([k]) => h("td", { class: "num" }, r[k]))))));
+        h("td", { class: "td-t", "data-etq": "Día" }, new Date(r.dia).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", year: "numeric" })),
+        varios ? h("td", { "data-etq": "Sistema" }, `Sistema ${r.s}`) : null,
+        h("td", { class: "td-est", "data-etq": "Estado" }, r.peor == null ? "—" : h("span", { class: "chip chico e" + r.peor, html: `${U.icono(r.peor)}<span>${S.ESTADOS[r.peor].nombre}</span>` })),
+        h("td", { class: "num", "data-etq": "Lecturas" }, r.n.toLocaleString("es-MX")),
+        h("td", { class: "num", "data-etq": "Cobertura" }, `${U.fmt(r.cob, 0)} %`),
+        h("td", { class: "num", "data-etq": "Tiempo en alerta" }, r.alerta == null ? "—" : `${U.fmt(r.alerta, 1)} %`),
+        ...cols.map(([k, t]) => h("td", { class: "num", "data-etq": t }, r[k]))))));
     cont.replaceChildren(
       h("p", { class: "nota" }, "Un renglón por día del periodo elegido. “Estado” es el peor que se registró ese día. Para ver varios días, elija 7 días, 4 semanas o un mes en el selector de periodo."),
       h("div", { class: "tabla-scroll" }, tabla));

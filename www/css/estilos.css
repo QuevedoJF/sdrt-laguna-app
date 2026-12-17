@@ -659,6 +659,7 @@ table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13
 th, td { text-align: right; padding: 9px 11px; border-bottom: 1px solid var(--rejilla); white-space: nowrap; }
 th.izq, td.izq { text-align: left; }
 th { position: sticky; top: 0; background-color: var(--papel-2); color: var(--tinta-2); font-weight: 600; z-index: 2; font-size: 12px; }
+tbody tr:nth-child(even) { background-color: rgba(148, 163, 184, .05); }
 tbody tr:hover { background-color: var(--papel-2); }
 th .orden { background: transparent; border: 0; padding: 0; font-weight: 600; color: inherit; display: inline-flex; gap: 5px; align-items: center; }
 th .orden.activo { color: var(--tinta); }
@@ -1128,10 +1129,39 @@ body::after {
   .tabla-stats.con-sis td.td-var { grid-column: 1 / -1; }
   .tarjeta-tabla .tabla-scroll { max-height: none; }
 
-  /* Historial y resumen diario en celular: sin trampa de scroll vertical (la página desliza fluido; las tablas solo horizontal) */
+  /* Historial y resumen diario en celular: tarjetas limpias con etiqueta por dato (cero scroll horizontal y cero números huérfanos) */
   .tabla-scroll { max-height: none !important; overflow-x: auto; overflow-y: visible !important; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+  .tabla-scroll:has(.tabla-hist), .tabla-scroll:has(.tabla-diaria) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .tabla-hist thead, .tabla-diaria thead { display: none; }
+  .tabla-hist, .tabla-hist tbody, .tabla-diaria, .tabla-diaria tbody { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 100% !important; }
+  .tabla-hist tr, .tabla-diaria tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px;
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--papel); border: 1px solid var(--filete); box-shadow: var(--sombra-card);
+  }
+  .tabla-hist tr:nth-child(even), .tabla-diaria tr:nth-child(even) { background: var(--papel); }
+  .tabla-hist td, .tabla-diaria td {
+    display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 0;
+    border-radius: 9px; background: var(--papel-2);
+    text-align: left !important; white-space: normal; font-size: 14px; font-weight: 700; color: var(--tinta);
+  }
+  .tabla-hist td[data-etq]::before, .tabla-diaria td[data-etq]::before {
+    content: attr(data-etq); font-size: 11px; font-weight: 500; color: var(--tinta-3); line-height: 1.2;
+  }
+  .tabla-hist td.td-t, .tabla-diaria td.td-t {
+    grid-column: 1; background: transparent; padding: 0 0 6px; border-bottom: 1px solid var(--rejilla); border-radius: 0;
+    font-size: 13px; font-weight: 700; color: var(--tinta); justify-content: center;
+  }
+  .tabla-hist td.td-t::before, .tabla-diaria td.td-t::before { display: none; }
+  .tabla-hist td.td-est, .tabla-diaria td.td-est {
+    grid-column: 2; order: -1; background: transparent; padding: 0 0 6px; border-bottom: 1px solid var(--rejilla); border-radius: 0;
+    align-items: flex-end; justify-content: center;
+  }
+  .tabla-hist td.td-t { order: -2; }
+  .tabla-hist td.td-est::before, .tabla-diaria td.td-est::before { display: none; }
+  .tabla-diaria td.td-t { order: -2; }
   .tabla-scroll table { min-width: max-content; }
-  .tabla-scroll .tabla-stats { min-width: 100%; }
+  .tabla-scroll .tabla-stats, .tabla-scroll .tabla-hist, .tabla-scroll .tabla-diaria { min-width: 100%; }
   .tabla-scroll table td:first-child { position: static; box-shadow: none; }
   .tabla-scroll table thead th { position: static; background-color: var(--papel-2); }
   .bitacora { max-height: none; overflow-y: visible; }
