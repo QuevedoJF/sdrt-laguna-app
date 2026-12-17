@@ -546,3 +546,107 @@ Toda documentación rigurosa —y especialmente la base de conocimiento de un as
 - El Tabasqueño (1 de julio de 2025). Rescate en marcha: Las Ilusiones, el espejo agrietado de Villahermosa. https://eltabasqueno.com/rescate-en-marcha-las-ilusiones-el-espejo-agrietado-de-villahermosa/
 - Quadratín (6 de diciembre de 2026). Resguarda laguna de Las Ilusiones cerca de mil cocodrilos, la mayoría crías. https://sanluispotosi.quadratin.com.mx/nacional/resguarda-laguna-de-las-ilusiones-cerca-de-mil-cocodrilos-la-mayoria-crias/
 - TV Azteca (noviembre de 2021). Peces muertos en la Laguna de las Ilusiones, Tabasco. https://www.tvazteca.com/aztecanoticias/peces-laguna-de-las-ilusiones-tabasco-eb
+
+---
+
+## Capítulo 13. Expediente Técnico del Drive del Maestro (Hardware, Calibración, Códigos, Datasheets y Evidencia de Laboratorio)
+
+Esta sección consolida la documentación completa del Drive del asesor del proyecto (**Manuel Miguel Hernández Gómez**, Instituto Tecnológico de Villahermosa), incluyendo documentos Word, hojas de cálculo Excel, diagramas, códigos Arduino/ESP32, hojas de datos (datasheets) y evidencia fotográfica de laboratorio.
+
+### 13.1. Componentes eléctricos y hojas de datos (`Caracteristicas de los componentes electricos.docx` y carpeta `Datasheet/`)
+
+| Componente | Especificaciones clave (Drive del maestro / Datasheets PDF) | Rol en el Nodo SDRT |
+| :--- | :--- | :--- |
+| **ESP32-DevKitC V4 / ESP32-WROOM-32D** | CPU Dual-Core Xtensa LX6 hasta 240 MHz, 520 KB SRAM, 4 MB Flash, Wi-Fi 2.4 GHz, Bluetooth Clásico y BLE, hasta 30 GPIO a 3.3 V, ADC 12 bits, 2 DAC (GPIO 25 y 26), UART/I²C/SPI/I²S/CAN, alimentación Micro-USB o VIN 5 V, modo Deep Sleep y actualización OTA. | Microcontrolador principal del nodo. |
+| **Sensor de turbidez TS-300B** | Principio óptico infrarrojo, rango 0–1000 NTU, alimentación 5 V DC, salida analógica 0–5 V (reducida de 4.5 V a ~2.98 V con divisor 5.1 kΩ serie / 10 kΩ a GND), operación -20 °C a 90 °C. | Conectado a **GPIO 34** (ThingSpeak Field 1, NTU). |
+| **Sensor TDS Meter V1.0 (DFRobot)** | Alimentación 3.3–5.5 V, salida analógica 0–2.3 V directa (sin divisor), rango 0–1000 ppm (escala temporal 0–2000 µS/cm), sonda impermeable. Referencia TDS: 0–50 muy pura, 50–150 excelente, 150–300 buena, 300–500 aceptable, 500–1000 alta concentración de sales, >1000 no recomendada para consumo. | Conectado a **GPIO 36 (VP)** (ThingSpeak Field 3, µS/cm). |
+| **Sensor de pH PH-4502C / PH014 + electrodo E201C-BNC** | Alimentación 5 V DC, rango pH 0–14, precisión aprox. ±0.1 pH, consumo ~10 mA, salida analógica 0–5 V (reducida a ≤3.0 V con divisor 10 kΩ serie / 15 kΩ a GND, factor 1.6667), salida digital con potenciómetro, conector BNC, 0–60 °C. | Conectado a **GPIO 39 (VN)** (ThingSpeak Field 4, pH). |
+| **Regulador Buck LM2596** | Convertidor DC-DC reductor (Step-Down), entrada 4–35 V DC, salida ajustable 1.25–28 V (calibrada a 5.00 V), hasta 3 A, eficiencia hasta 92 %, 150 kHz, protección térmica. | Regula el paquete de baterías 2×18650 (6.0–8.4 V) a 5.00 V estables para VIN y sensores. |
+| **Regulador AMS1117-3.3** | Regulador lineal de 5 V a 3.3 V estable, corriente de 800 mA a 1 A. | Regulación auxiliar de 3.3 V. |
+| **Convertidor lógico TXS0108E** | Convertidor bidireccional de 8 canales (3.3 V ↔ 5 V), push-pull y open-drain sin pin de dirección. | Adecuación de niveles digitales 3.3 V / 5 V (documentado en datasheets). |
+| **Sensor ultrasónico JSN-SR04T / AJ-SR04M** | 5 V, 25–450 cm, ±3 mm, 40 kHz, <50°, 30 mA, cable 2.5 m, pines TRIG (GPIO 25) y ECHO (GPIO 35). | **Retirado del prototipo final** (ver 13.3); GPIO 35 se reasignó al monitor de batería 2×18650 (divisor 20 kΩ / 10 kΩ). |
+| **Semáforo LED y Buzzer SFM-20B** | LEDs difusos 5 mm con resistencias 120–220 Ω (GPIO 13 verde, GPIO 14 amarillo, GPIO 27 rojo) y zumbador piezoeléctrico SFM-20B 3–24 V DC en GPIO 33. | Alerta visual y acústica local en el nodo. |
+
+*Carpeta `Datasheet/` del Drive (9 PDFs técnicos)*: `ESP32-kits Documentation.pdf`, `ESP32-WROOM-32D datasheet.pdf`, `Modulo txs0108e.pdf`, `Regulador lm1117.pdf`, `Regulador LM2596.PDF`, `SENSOR JSN-SR04T con modulo AJ-SR04M.pdf`, `SENSOR PH-4502C.pdf`, `SENSOR TDS Meter V1.0 de DFRobot.pdf` y `SENSOR TS-300B.pdf`.
+
+### 13.2. Lista de compras y materiales (`Compras requeridas.docx`)
+
+Los 19 rubros presupuestados y adquiridos (Mercado Libre) para la construcción y pruebas del prototipo son:
+1. ESP32-DevKitC V4 con ESP32-WROOM-32D (1 pza) y placa de expansión breakout GPIO 30 pines verde (1 pza).
+2. Sensores: Turbidez TS-300B (1), TDS Meter V1.0 de DFRobot (1), pH PH014/PH-4502C (1) y ultrasónico JSN-SR04T (1, posteriormente retirado).
+3. Alimentación y regulación: pilas de litio 18650 con portapilas (1 paq.), cargador 18650 2S-2A entrada USB-C (1), regulador Buck LM2596 3 A (1), regulador AMS1117-3.3 V 800 mA (1 paq.) y convertidor lógico TXS0108E (1).
+4. Indicadores y cableado: LEDs difusos 5 mm (paq. 100 pzas), buzzer piezoeléctrico SFM-20B (2 pzas), protoboard genérica (1), cables Dupont jumpers 240 pzas (10 y 20 cm), cable 22 AWG 3 pines (10 m y rollo 50 pies PVC negro) y 10 conectores de aviación GX16 macho-hembra de 3 pines.
+5. Reactivo patrón: solución de calibración de conductividad eléctrica **1,413 µS/cm a 25 °C** (frasco de 500 mL).
+
+### 13.3. Correcciones, adecuaciones, circuito e instalación (`Correcciones y adecuaciones.docx`, `Diagrama por partes en cirkit designer.rtf`, `Instalacion Arduino IDE y libreria.rtf`)
+
+- **Adecuaciones técnicas realizadas**:
+  1. Revisión y corrección de conexiones en el sensor de turbidez TS-300B.
+  2. **Eliminación definitiva del sensor ultrasónico** JSN-SR04T / AJ-SR04M porque presentó fallas operativas y no resultó útil para el prototipo.
+  3. Consolidación de todo el circuito en **un solo protoboard**.
+  4. Pruebas con alimentación externa de 3 V para adecuar la señal analógica del sensor de turbidez y mejora integral del código de programación.
+- **Diagrama de circuito (Cirkit Designer)**: proyecto documentado por *Manuel Miguel Hernández Gómez* en `https://app.cirkitdesigner.com/project/241d4d22-20be-4de0-b56b-2f6336f09419`.
+- **Instalación de Arduino IDE**: descargar desde la página oficial, ejecutar como administrador, aceptar drivers, ir a *Herramientas → Placa → Gestor de placas* e instalar **`esp32 by Espressif Systems`**, y validar la placa cargando el ejemplo `Blink` cambiando `LED_BUILTIN` por el **pin 22**.
+
+### 13.4. Protocolo de calibración y formatos (`Protocolo de Calibración.docx`, `Plantilla calibracion.xlsx`, `Plantilla validacion.xlsx`)
+
+El protocolo oficial del maestro establece:
+- **Condiciones previas**: verificar conexiones, comprobar alimentación regulada de **5 V**, conectar ESP32 por USB, abrir Arduino IDE con Monitor Serial a **115200 baudios**, cargar el código `calibracion`, esperar estabilización y tener listos los formatos de registro (impresos o Excel).
+- **Patrones de referencia**: soluciones tampón (*buffers*) para pH (4, 7 y 10), patrones de **formazina** para turbidez, soluciones patrón de conductividad/TDS (agua desionizada, 141.3, 706.5 y 1413 µS/cm) y cinta métrica para el antiguo ultrasónico.
+- **Procedimiento por solución**: (1) enjuagar sonda con agua destilada/desionizada, (2) sumergir y mantener inmóvil, (3) verificar lecturas cada 1 s y reporte estadístico cada 60 s (mediana de 60 muestras, desviación estándar y estado *Aceptable / No aceptable*), (4) esperar estabilización (3–5 min en pH; menos en los demás), (5) registrar **3 reportes consecutivos** en estado *Aceptable*, (6) retirar, enjuagar con agua destilada y secar suavemente sin frotar la membrana sensible antes de pasar al siguiente patrón.
+- **Validación (`Plantilla validacion.xlsx`)**: agrega una columna adicional para contrastar la mediana del sensor contra la lectura de un **instrumento de laboratorio certificado** (µS/cm, pH y NTU de laboratorio).
+
+### 13.5. Resultados experimentales de calibración (`Resultados calibracion.xlsx` y `Correcciones y adecuaciones.docx`)
+
+**A) Calibración real del Sensor TDS / Conductividad (DFRobot V1.0, GPIO 36) — 12 réplicas aceptables (mediana de 60 muestras/min):**
+
+| Patrón de CE | Lecturas del sensor (µS/cm) | Voltaje mediano (V) | Desv. Std (V) | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| Agua desionizada (0 µS/cm) | 0.0 / 0.0 / 0.0 | 0.000 / 0.000 / 0.000 | 0.0000 | Aceptable |
+| 141.3 µS/cm | 93.0 / 93.0 / 91.6 | 0.107 / 0.107 / 0.105 | 0.0005 – 0.0008 | Aceptable |
+| 706.5 µS/cm | 662.7 / 664.9 / 670.0 | 0.762 / 0.765 / 0.770 | 0.0012 – 0.0041 | Aceptable |
+| 1413 µS/cm | 1397.4 / 1399.6 / 1399.6 | 1.607 / 1.610 / 1.610 | 0.0012 – 0.0018 | Aceptable |
+
+**B) Calibración real del Sensor de pH (PH-4502C / E201C-BNC, GPIO 39) — 9 réplicas aceptables (mediana de 60 muestras/min):**
+
+| Solución tampón (Buffer) | Lecturas del sensor (pH) | Voltaje mediano (V) | Desv. Std (V) | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| Buffer pH 4 | 3.91 / 3.92 / 3.91 | 3.056 / 3.054 / 3.057 | 0.0051 – 0.0057 | Aceptable |
+| Buffer pH 7 | 6.86 / 6.88 / 6.87 | 2.526 / 2.521 / 2.524 | 0.0035 – 0.0049 | Aceptable |
+| Buffer pH 10 | 10.07 / 10.40 / 10.11 | 1.947 / 1.953 / 1.940 | 0.0033 – 0.0060 | Aceptable |
+
+**C) Puntos propuestos para calibración de Turbidez (TS-300B, GPIO 34, según `Correcciones y adecuaciones.docx`):**
+- `2.6 V → 12 NTU` · `2.1 V → 55 NTU` · `1.9 V → 80 NTU` · `1.5 V → 140 NTU` · `1.0 V → 200 NTU` · `0.5 V → 300 NTU` (a menor voltaje, mayor turbidez).
+
+### 13.6. Evolución y constantes de los códigos del Drive (`Codigos/*.docx`)
+
+- **`calibracion.docx`**: lee cada segundo los sensores y cada 60 segundos calcula mediana, desviación estándar y estado (*Aceptable / No aceptable*) sobre arreglos de `NUM_MUESTRAS = 60`. Constantes: `VREF_ESP32 = 3.30`, `FACTOR_ADC = 1.037`, `DIVISOR_PH_FACTOR = 1.6667`, `PH_PUNTO_NEUTRO_VOLTAJE = 2.50`, `PH_PENDIENTE_AJUSTE = 0.18`, `OFFSET_PH = 0.0`.
+- **Sketches individuales (`sensorph.docx`, `sensortds.docx`, `sensorturbidez.docx`, `sensorultrasonico.docx`)**: usan resolución ADC de 12 bits con atenuación `ADC_11db` y filtro de mediana de **21 muestras** (`obtenerMedianaFiltro(pin, 21)`, intervalo de 150 µs entre lecturas). En `sensortds.docx` se parte de la escala lineal temporal `0.0 V = 0 µS/cm` a `2.3 V = 2000 µS/cm` antes de ajustar la curva calibrada.
+- **`codigogeneral.docx` y `Otros/Código corregido.docx` (Versión 4)**: integran Wi-Fi en modo estación (`WIFI_STA`) con reconexión automática, envío a ThingSpeak cada 20 s, monitor serial cada 3 s, semáforo LED (verde/amarillo/rojo), buzzer en GPIO 33, umbral `UMBRAL_TURBIDEZ_MAX = 100.0 NTU`, filtrado por promedio de 30 lecturas y conversión cúbica calibrada de voltaje a NTU.
+
+### 13.7. Evidencia fotográfica de laboratorio (`Fotos/Calibracion/` y `Fotos/Fronteras/`)
+
+- **Pruebas de frontera (`Fotos/Fronteras/`, 5 fotos del 2 de octubre de 2026)**: verificación en banco del módulo y electrodo **PH-4502C** con multímetro de gancho **ANENG ST182** (lectura registrada de `1.846 V` con LEDs indicador verde y rojo encendidos sobre tapete antiestático azul y protoboard).
+- **Jornada de calibración (`Fotos/Calibracion/`, 23 fotos del 27 de octubre de 2026)**: montaje completo de laboratorio en el ITVH con soporte universal y pinza sujetando la sonda de pH, vasos de precipitados con soluciones patrón, copia impresa del *Protocolo de Calibración*, protoboard con ESP32, portapilas azul 2×18650, regulador LM2596, sensores TS-300B, TDS y buzzer conectados por USB a dos laptops para captura en Monitor Serial y registro en Excel.
+
+---
+
+## Capítulo 14. Cartografía GPS, Sectores y Síntesis Ambiental Reciente (2024–2026)
+
+### 14.1. Coordenadas GPS de referencia de la Laguna de las Ilusiones (integradas en el Mapa GPS de la app)
+
+| Zona / Punto de referencia | Coordenadas GPS aproximadas | Relevancia ambiental y operativa |
+| :--- | :--- | :--- |
+| **Centro / Espejo principal (referencia Nodo SDRT)** | `18.0065° N, 92.9308° O` | Ubicación base del Nodo SDRT en la app (reubicable por GPS del celular o tocando el mapa). |
+| **Parque Tomás Garrido Canabal** | `18.0029° N, 92.9316° O` | Malecón turístico; monitoreos recientes (2025–2026) han mostrado ligeras mejorías puntuales de oxígeno frente al parque. |
+| **Mirador de las Águilas** | `18.0020° N, 92.9344° O` | Margen sur-oeste y punto de observación frecuente de cocodrilos y aves acuáticas. |
+| **Parque-Museo La Venta** | `18.0017° N, 92.9355° O` | Orilla oeste colindante con cárcamo histórico y episodios aislados de mortandad de peces en zonas confinadas. |
+| **Vaso Cencali** | `18.0086° N, 92.9383° O` | Brazo noroeste (zona Mujer Ceiba); uno de los sectores más vulnerables a descargas clandestinas y picos de coliformes fecales. |
+| **Vaso Bonanza / Zona Norte (ITVH)** | `18.0152° N, 92.9225° O` | Sector norte cercano al Instituto Tecnológico de Villahermosa y zona de conexión urbana. |
+
+### 14.2. Actualización ambiental y biológica 2024–2026 (SEMADES y DACBiol-UJAT)
+
+- **Calidad bacteriológica (2025–2026, SEMADES)**: se documentaron picos de hasta **240,000 coliformes fecales por 100 mL** en puntos críticos como el **Vaso Cencali** (frente a la *Mujer Ceiba*), frente a la UJAT y en inmediaciones de Tierra Colorada (muy por encima del umbral de 10,000 NMP/100 mL de agua fuertemente contaminada), coexistiendo con repuntes puntuales favorables de oxígeno frente al Parque Tomás Garrido Canabal y el Fraccionamiento Electricista tras jornadas de inspección y clausura de descargas irregulares.
+- **Censo de cocodrilo de pantano (*Crocodylus moreletii*, 2026, DACBiol-UJAT)**: el monitoreo biológico registró **cerca de 1,000 ejemplares** en toda la laguna; entre el **80 % y 85 % son crías menores de 2 años** (≤ 30 cm) y menos de 60 ejemplares superan los 2 metros, lo que evidencia un ciclo reproductivo activo regulado por mortalidad natural. Las autoridades han instalado plataformas y asoleaderos flotantes para reducir interacciones con peatones.
+- **Presiones urbanas y saneamiento**: persisten denuncias de rellenos ilegales en márgenes (como en Prados de Villahermosa), proliferación de microalgas y cianobacterias por exceso de nitrógeno y fósforo, y proyectos institucionales de saneamiento mediante conducción de agua limpia (dilución/reflujo), desazolve y clausura de tuberías clandestinas.
+
