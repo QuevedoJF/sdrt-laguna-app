@@ -1130,16 +1130,22 @@
   }
   function creditos() {
     const a = U.autoria();
-    const texto = a.pie;
+    const autores = [...a.autores, ...(S.COLABORADORES || [])];
     const asegurar = () => {
       let el = document.getElementById("cr-sdrt");
       const pie = U.$(".pie-in") || document.body;
-      if (!el || !pie.contains(el)) { el = h("p", { id: "cr-sdrt", class: "creditos" }); pie.appendChild(el); }
-      if (el.textContent !== texto) el.textContent = texto;
+      if (!el || !pie.contains(el)) {
+        el = h("div", { id: "cr-sdrt", class: "creditos" });
+        pie.appendChild(el);
+      }
+      el.replaceChildren(
+        h("span", { class: "creditos-tit" }, `${a.proyecto} (${a.anio})`),
+        h("ul", { class: "creditos-lista" }, ...autores.map((nom) => h("li", {}, nom)))
+      );
       el.title = `${a.proyecto}, ${a.anio}`;
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.4 || parseFloat(cs.fontSize) < 9)
-        el.setAttribute("style", "display:block!important;visibility:visible!important;opacity:.6!important;font-size:10.5px!important");
+        el.setAttribute("style", "display:block!important;visibility:visible!important;opacity:.85!important;font-size:11.5px!important");
     };
     asegurar();
     let m = U.$('meta[name="author"]');
