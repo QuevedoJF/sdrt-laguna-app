@@ -172,12 +172,12 @@
           const m = v.reduce((a, b) => a + b, 0) / v.length, d = S.VARS[k].dec;
           return `${U.fmt(m, d)} (${U.fmt(Math.min(...v), d)}–${U.fmt(Math.max(...v), d)})`;
         };
-        cuerpo.push({ s, dia, n: filas.length, cob, ce: res("ce"), ph: res("ph"), turb: res("turb"), nivel: res("nivel"), alerta, peor,
-          hay: { ce: A.presentes.ce, ph: A.presentes.ph, turb: A.presentes.turb, nivel: A.presentes.nivel } });
+        cuerpo.push({ s, dia, n: filas.length, cob, ce: res("ce"), ph: res("ph"), turb: res("turb"), bat: res("bat"), alerta, peor,
+          hay: { ce: A.presentes.ce, ph: A.presentes.ph, turb: A.presentes.turb, bat: A.presentes.bat } });
       }
     }
     const hay = (k) => cuerpo.some((r) => r.hay[k]);
-    const cols = [["ce", "CE media (mín–máx), µS/cm"], ["ph", "pH medio (mín–máx)"], ["turb", "Turbidez media, NTU"], ["nivel", "Nivel medio, cm"]].filter(([k]) => hay(k));
+    const cols = [["ce", "CE media (mín–máx), µS/cm"], ["ph", "pH medio (mín–máx)"], ["turb", "Turbidez media, NTU"], ["bat", "Batería media, %"]].filter(([k]) => hay(k));
     const varios = sis.length > 1;
     const tabla = h("table", { class: "tabla tabla-diaria" },
       h("thead", {}, h("tr", {}, h("th", {}, "Día"), varios ? h("th", {}, "Sistema") : null, h("th", {}, "Estado"), h("th", { class: "num" }, "Lecturas"), h("th", { class: "num" }, "Cobertura"),
@@ -335,7 +335,7 @@
   setInterval(vigilar, 30000);
 
   /* ======================= 6. Pantalla grande ======================= */
-  const VARS_GRANDES = [["ce", "Conductividad", "µS/cm", 0], ["ph", "pH", "", 2], ["turb", "Turbidez", "NTU", 1], ["nivel", "Nivel", "cm", 1]];
+  const VARS_GRANDES = [["ce", "Conductividad", "µS/cm", 0], ["ph", "pH", "", 2], ["turb", "Turbidez", "NTU", 1], ["bat", "Batería", "%", 0]];
   function pintarPantalla() {
     const cont = $("#pantalla");
     if (!cont || cont.hidden) return;

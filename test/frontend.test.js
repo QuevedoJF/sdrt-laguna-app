@@ -61,17 +61,21 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     // When: se inspeccionan los canales y variables base
     const canales = ctx.window.SDRT.CONFIG_BASE.canales;
     const vars = ctx.window.SDRT.VARS;
-    // Then: no existe canal 1, canal 2 tiene clave vacía, y el mapeo coincide con los 4 campos del maestro
+    // Then: no existe canal 1, canal 2 tiene clave vacía, y el mapeo coincide con 3 sensores + batería 2x18650
     assert.equal(canales[1], undefined);
     assert.equal(canales[2].clave, "");
     assert.equal(vars.turb.campo, 1);
     assert.equal(vars.turb.unidad, "NTU");
-    assert.equal(vars.nivel.campo, 2);
+    assert.equal(vars.bat.campo, 2);
+    assert.equal(vars.bat.unidad, "%");
     assert.equal(vars.ce.campo, 3);
     assert.equal(vars.ph.campo, 4);
+    assert.equal(vars.vbat.campo, 5);
+    assert.equal(vars.nivel, undefined);
     assert.ok(!runner.includes("USCN5VAXYV4HT3RO"));
     assert.ok(!runner.includes("6TKRPOF55DXXIC8E"));
     assert.ok(!runner.includes("3594066"));
+    assert.ok(!runner.includes("AJ-SR04M"));
   });
 
   it("TC-F-02: existen privacidad.html, terminos.html, CSP y aviso de IA en index.html", () => {
@@ -209,7 +213,7 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(!pathsXml.includes('path="."'), "file_paths.xml no debe exponer la raíz completa");
   });
 
-  it("TC-F-07: curvas.js define los 4 sensores del maestro y calcula regresión lineal, R² y casos frontera", () => {
+  it("TC-F-07: curvas.js define los 3 sensores activos del maestro y calcula regresión lineal, R² y casos frontera", () => {
     // Given: módulo curvas.js cargado en sandbox
     const ctx = cargarEnSandbox(["js/curvas.js"]);
     const { SENSORES, regresionLineal, calidadR2 } = ctx.window.SDRT.curvas;
@@ -221,8 +225,8 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     ]);
     const reg1pto = regresionLineal([{ x: 2.5, y: 7.0 }]);
     const regConstX = regresionLineal([{ x: 2.5, y: 4.0 }, { x: 2.5, y: 7.0 }]);
-    // Then: existen los 4 sensores, la pendiente/intercepto/R² son exactos y los casos borde devuelven null
-    assert.deepEqual(Object.keys(SENSORES).sort(), ["ce", "nivel", "ph", "turb"]);
+    // Then: existen los 3 sensores (sin ultrasónico), la pendiente/intercepto/R² son exactos y los casos borde devuelven null
+    assert.deepEqual(Object.keys(SENSORES).sort(), ["ce", "ph", "turb"]);
     assert.ok(regPh && Math.abs(regPh.m - (-1 / 0.18)) < 1e-6);
     assert.ok(Math.abs(regPh.r2 - 1) < 1e-9);
     assert.ok(regPh.rmse < 1e-9);
@@ -233,18 +237,22 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.equal(regConstX, null);
   });
 
-  it("TC-F-08: index.html y docs incluyen diálogos de curvas de calibración y diagrama de conexiones del maestro", () => {
+  it("TC-F-08: index.html y docs incluyen curvas de calibración y diagrama con 2×18650 + LM2596 sin ultrasónico", () => {
     // Given: index.html sincronizado en www y archivo standalone en docs/
     const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
     const diagHtml = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "Diagrama_Conexiones_Maestro.html"), "utf8");
-    // When / Then: verificamos diálogos, botones en menú y pines exactos de Codigo_General_Maestro.ino
+    // When / Then: verificamos diálogos, botones en menú, pines activos, 2x18650 + LM2596 y ausencia del ultrasónico
     assert.match(indexHtml, /id="dlg-curvas"/);
     assert.match(indexHtml, /id="dlg-diagrama"/);
     assert.match(indexHtml, /data-herr="dlg-curvas"/);
     assert.match(indexHtml, /data-herr="dlg-diagrama"/);
-    for (const pin of ["GPIO 34", "GPIO 36", "GPIO 39", "GPIO 25", "GPIO 35", "GPIO 13", "GPIO 14", "GPIO 27", "GPIO 33"]) {
-      assert.ok(indexHtml.includes(pin), `Falta ${pin} en el diagrama de index.html`);
-      assert.ok(diagHtml.includes(pin), `Falta ${pin} en docs/Diagrama_Conexiones_Maestro.html`);
+    for (const token of ["GPIO 34", "GPIO 35", "GPIO 36", "GPIO 39", "GPIO 13", "GPIO 14", "GPIO 27", "GPIO 33", "18650", "LM2596"]) {
+      assert.ok(indexHtml.includes(token), `Falta ${token} en el diagrama de index.html`);
+      assert.ok(diagHtml.includes(token), `Falta ${token} en docs/Diagrama_Conexiones_Maestro.html`);
     }
+    assert.ok(!indexHtml.includes("AJ-SR04M"), "index.html no debe contener AJ-SR04M");
+    assert.ok(!indexHtml.includes("GPIO 25"), "index.html no debe contener GPIO 25");
+    assert.ok(!diagHtml.includes("AJ-SR04M"), "Diagrama_Conexiones_Maestro.html no debe contener AJ-SR04M");
+    assert.ok(!diagHtml.includes("GPIO 25"), "Diagrama_Conexiones_Maestro.html no debe contener GPIO 25");
   });
 });

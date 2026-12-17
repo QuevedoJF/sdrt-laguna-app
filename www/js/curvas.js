@@ -4,7 +4,6 @@
      - pH (PH-4502C, GPIO 39)
      - Conductividad / CE (TDS DFRobot V1.0, GPIO 36)
      - Turbidez (TS-300B, GPIO 34)
-     - Nivel ultrasónico (AJ-SR04M, TRIG 25 / ECHO 35)
    ========================================================================= */
 (function (S) {
   "use strict";
@@ -33,9 +32,9 @@
         { etiqueta: "Buffer alcalino", y: 10.00, x: "" },
       ],
       ejemplo: [
-        { etiqueta: "Buffer pH 4.00", y: 4.00, x: 3.04 },
-        { etiqueta: "Buffer pH 7.00", y: 7.00, x: 2.50 },
-        { etiqueta: "Buffer pH 10.00", y: 10.00, x: 1.96 },
+        { etiqueta: "Buffer pH 4.00 (lab)", y: 4.00, x: 3.056 },
+        { etiqueta: "Buffer pH 7.00 (lab)", y: 7.00, x: 2.524 },
+        { etiqueta: "Buffer pH 10.00 (lab)", y: 10.00, x: 1.947 },
       ],
       varVivo: "ph",
       rango: [0, 14],
@@ -56,15 +55,15 @@
       ],
       buffers: [
         { etiqueta: "Agua destilada", y: 0, x: "" },
-        { etiqueta: "Patrón 84 µS/cm", y: 84, x: "" },
+        { etiqueta: "Patrón 141.3 µS/cm", y: 141.3, x: "" },
+        { etiqueta: "Patrón 706.5 µS/cm", y: 706.5, x: "" },
         { etiqueta: "Patrón KCl 1413 µS/cm", y: 1413, x: "" },
-        { etiqueta: "Patrón 2764 µS/cm", y: 2764, x: "" },
       ],
       ejemplo: [
-        { etiqueta: "Agua destilada", y: 0, x: 0.01 },
-        { etiqueta: "Patrón 84 µS/cm", y: 84, x: 0.095 },
-        { etiqueta: "Patrón KCl 1413 µS/cm", y: 1413, x: 1.59 },
-        { etiqueta: "Patrón 2764 µS/cm", y: 2764, x: 3.05 },
+        { etiqueta: "Agua destilada (lab)", y: 0, x: 0.000 },
+        { etiqueta: "Patrón 141.3 µS/cm (lab)", y: 141.3, x: 0.106 },
+        { etiqueta: "Patrón 706.5 µS/cm (lab)", y: 706.5, x: 0.766 },
+        { etiqueta: "Patrón KCl 1413 µS/cm (lab)", y: 1413, x: 1.609 },
       ],
       varVivo: "ce",
       rango: [0, 5000],
@@ -90,10 +89,12 @@
         { etiqueta: "Patrón 400 NTU", y: 400, x: "" },
       ],
       ejemplo: [
-        { etiqueta: "Agua clara (0 NTU)", y: 0, x: 2.88 },
-        { etiqueta: "Patrón 20 NTU", y: 20, x: 2.81 },
-        { etiqueta: "Patrón 100 NTU", y: 100, x: 2.58 },
-        { etiqueta: "Patrón 400 NTU", y: 400, x: 1.72 },
+        { etiqueta: "Muestra 12 NTU (ref)", y: 12, x: 2.60 },
+        { etiqueta: "Muestra 55 NTU (ref)", y: 55, x: 2.10 },
+        { etiqueta: "Muestra 80 NTU (ref)", y: 80, x: 1.90 },
+        { etiqueta: "Muestra 140 NTU (ref)", y: 140, x: 1.50 },
+        { etiqueta: "Muestra 200 NTU (ref)", y: 200, x: 1.00 },
+        { etiqueta: "Muestra 300 NTU (ref)", y: 300, x: 0.50 },
       ],
       varVivo: "turb",
       rango: [0, 1000],
@@ -101,37 +102,8 @@
         ? `// TS-300B calibrado con patrones de turbidez (en medirTurbidez() usando voltaje):\nfloat ntu = (${m.toFixed(4)}f * voltaje) ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(4)}f;\nreturn constrain(ntu, 0.0, 1000.0);`
         : `// Corrección sobre lectura de turbidez en medirTurbidez():\nfloat ntuCal = (${m.toFixed(4)}f * ntu) ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(4)}f;\nreturn constrain(ntuCal, 0.0, 1000.0);`,
     },
-    nivel: {
-      id: "nivel",
-      nombre: "Nivel del agua",
-      modelo: "AJ-SR04M · TRIG 25 / ECHO 35 (divisor 10k/15k)",
-      unidadY: "cm",
-      decY: 1,
-      decX: 1,
-      modos: [
-        { id: "lectura", nombre: "Nivel reportado por ESP32 (cm)", uX: "cm", decX: 1, teorica: (x) => x, etqTeo: "Recta ideal 1:1 (y = x)" },
-        { id: "distancia", nombre: "Distancia medida al agua (cm)", uX: "cm", decX: 1, teorica: (x) => Math.max(0, 800 - x), etqTeo: "Fórmula actual ESP32 (800 − dist)" },
-      ],
-      buffers: [
-        { etiqueta: "Referencia 50 cm", y: 50, x: "" },
-        { etiqueta: "Referencia 100 cm", y: 100, x: "" },
-        { etiqueta: "Referencia 200 cm", y: 200, x: "" },
-        { etiqueta: "Referencia 400 cm", y: 400, x: "" },
-      ],
-      ejemplo: [
-        { etiqueta: "Referencia 50 cm", y: 50, x: 49.2 },
-        { etiqueta: "Referencia 100 cm", y: 100, x: 99.6 },
-        { etiqueta: "Referencia 200 cm", y: 200, x: 201.1 },
-        { etiqueta: "Referencia 400 cm", y: 400, x: 401.8 },
-      ],
-      varVivo: "nivel",
-      rango: [0, 800],
-      codigo: (m, b, modo) => modo === "distancia"
-        ? `// AJ-SR04M calibrado desde distancia (en calcularNivel(distancia)):\nfloat nivel = (${m.toFixed(4)}f * distancia) ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(4)}f;\nreturn max(0.0f, nivel);`
-        : `// Corrección sobre nivel calculado en calcularNivel():\nfloat nivelCal = (${m.toFixed(4)}f * nivel) ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(4)}f;\nreturn max(0.0f, nivelCal);`,
-    },
   };
-  const ORDEN = ["ph", "ce", "turb", "nivel"];
+  const ORDEN = ["ph", "ce", "turb"];
   C.SENSORES = SENSORES;
 
   /* ======================= Matemática: mínimos cuadrados ======================= */
@@ -467,7 +439,7 @@
   function usarLecturaActual() {
     const def = SENSORES[sensorActivo], st = estado[sensorActivo], md = modoActual(sensorActivo);
     if (md.id === "voltaje") {
-      msg("El código puro del maestro envía a ThingSpeak el valor ya convertido (pH, µS/cm, NTU, cm). Cambia el eje X a «Lectura del ESP32» para rellenar desde ThingSpeak, o anota el voltaje del Monitor Serie.", "mal");
+      msg("El código del maestro envía a ThingSpeak el valor ya convertido (pH, µS/cm, NTU). Cambia el eje X a «Lectura del ESP32» para rellenar desde ThingSpeak, o anota el voltaje del Monitor Serie.", "mal");
       return;
     }
     const E = S.app && S.app.estado;
@@ -637,7 +609,7 @@
       estado[sensorActivo].puntos = SENSORES[sensorActivo].ejemplo.map((p) => ({ ...p }));
       guardarEstado();
       pintarTodo();
-      msg("Ejemplo cargado para visualizar la curva (sustituye con tus mediciones reales de laboratorio).", "ok");
+      msg("Datos de calibración del laboratorio cargados (puedes editar o añadir tus propias mediciones).", "ok");
     });
     on("#curva-vivo", "click", usarLecturaActual);
     on("#curva-png", "click", descargarPng);

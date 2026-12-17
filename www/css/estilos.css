@@ -440,13 +440,13 @@ main {
 .kpi-ico svg.ic { width: 16px; height: 16px; }
 .kpi-ico-ce { background-color: #d6f7e8; color: #2e7d5b; }
 .kpi-ico-ph { background-color: #ccfbf1; color: #0f766e; }
-.kpi-ico-nivel { background-color: #cffafe; color: #0e7490; }
+.kpi-ico-bat { background-color: #dcfce7; color: #15803d; }
 .kpi-ico-turb { background-color: #fef3c7; color: #b45309; }
 .kpi-ico-cev { background-color: #e2e8f0; color: #334155; }
 .kpi-ico-rssi { background-color: #d1fae5; color: #059669; }
 :root[data-tema="oscuro"] .kpi-ico-ce { background-color: rgba(14, 165, 233, .18); color: #38bdf8; }
 :root[data-tema="oscuro"] .kpi-ico-ph { background-color: rgba(20, 184, 166, .18); color: #5eead4; }
-:root[data-tema="oscuro"] .kpi-ico-nivel { background-color: rgba(6, 182, 212, .18); color: #22d3ee; }
+:root[data-tema="oscuro"] .kpi-ico-bat { background-color: rgba(34, 197, 94, .18); color: #4ade80; }
 :root[data-tema="oscuro"] .kpi-ico-turb { background-color: rgba(245, 158, 11, .18); color: #fbbf24; }
 :root[data-tema="oscuro"] .kpi-ico-cev { background-color: rgba(148, 163, 184, .18); color: #cbd5e1; }
 :root[data-tema="oscuro"] .kpi-ico-rssi { background-color: rgba(16, 185, 129, .18); color: #34d399; }
@@ -736,6 +736,10 @@ th .flecha svg { width: 12px; height: 12px; fill: none; stroke: currentColor; st
 #kpis.recien > *, #vivo-panel.recien > * { animation: destello-nuevo 1.4s ease-out; }
 @media (prefers-reduced-motion: reduce) { #kpis.recien > *, #vivo-panel.recien > * { animation: none; } }
 .nodo-m .proxima { color: var(--azul-vivo); }
+.nodo-m b.bat-baja.e1 { color: #b45309; }
+.nodo-m b.bat-baja.e2 { color: #b91c1c; }
+:root[data-tema="oscuro"] .nodo-m b.bat-baja.e1 { color: #fbbf24; }
+:root[data-tema="oscuro"] .nodo-m b.bat-baja.e2 { color: #f87171; }
 .vivo-toggle {
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--filete); background-color: var(--papel-2); color: var(--tinta-2);

@@ -79,17 +79,18 @@ addEventListener("revisar", async function (resolve, reject) {
 
       var t = Date.parse(u.created_at);
       var edad = Date.now() - t;
-      // Mapeo de 4 campos del código del maestro (Codigo_General_Maestro.ino):
-      // field1 = Turbidez (NTU), field2 = Nivel (cm), field3 = CE (µS/cm), field4 = pH
-      var turb = num(u.field1), nivel = num(u.field2), ce = num(u.field3), ph = num(u.field4);
+      // Mapeo de campos del código del maestro (Codigo_General_Maestro.ino):
+      // field1 = Turbidez (NTU), field2 = Batería (%), field3 = CE (µS/cm), field4 = pH, field5 = Voltaje batería (V)
+      var turb = num(u.field1), bat = num(u.field2), ce = num(u.field3), ph = num(u.field4), vbat = num(u.field5);
+      var batConectada = bat != null && (vbat == null || vbat >= 4.5);
       var est = num(u.field6) == null ? null : Math.round(num(u.field6));
       var causas = [];
-      if (est == null && (turb != null || nivel != null || ph != null)) {
+      if (est == null && (turb != null || batConectada || ph != null)) {
         est = 0;
-        if (nivel != null && nivel >= 750) { est = 2; causas.push("Nivel crítico"); }
-        else if (nivel != null && nivel >= 562.5) { est = Math.max(est, 1); causas.push("Nivel alerta"); }
         if (turb != null && turb >= 100) { est = 2; causas.push("Turbidez crítica"); }
         else if (turb != null && turb >= 75) { est = Math.max(est, 1); causas.push("Turbidez alerta"); }
+        if (batConectada && bat <= 10) { est = 2; causas.push("Batería crítica (" + fmt(bat, 0) + " %)"); }
+        else if (batConectada && bat <= 20) { est = Math.max(est, 1); causas.push("Batería baja (" + fmt(bat, 0) + " %)"); }
         if (ph != null && (ph < 6.0 || ph > 9.0)) { est = 2; causas.push("pH crítico"); }
         else if (ph != null && (ph < 6.5 || ph > 8.5)) { est = Math.max(est, 1); causas.push("pH alerta"); }
       }
@@ -100,7 +101,7 @@ addEventListener("revisar", async function (resolve, reject) {
         if (est != null && m.est != null && est !== m.est && t !== m.t) {
           if (est >= 1) {
             var cuerpo = (turb != null ? "Turbidez " + fmt(turb, 1) + " NTU. " : "") +
-              (nivel != null ? "Nivel " + fmt(nivel, 1) + " cm. " : "") +
+              (bat != null ? "Batería " + fmt(bat, 0) + " %" + (vbat != null ? " (" + fmt(vbat, 2) + " V)" : "") + ". " : "") +
               (ce != null ? "CE " + fmt(ce, 0) + " µS/cm. " : "") +
               (ph != null ? "pH " + fmt(ph, 2) + ". " : "") +
               (u.status ? "Causa: " + u.status : (causas.length ? "Causa: " + causas.join(", ") : ""));

@@ -19,12 +19,12 @@
 
   /* ---------------- Datos comunes ---------------- */
   function encabezadoFilas() {
-    return ["Sistema", "Fecha y hora (local)", "Fecha UTC", "Entrada", "Turbidez (NTU)", "Nivel (cm)", "CE (µS/cm)", "CE 25 °C (µS/cm)", "Temp. agua (°C)",
+    return ["Sistema", "Fecha y hora (local)", "Fecha UTC", "Entrada", "Turbidez (NTU)", "Batería (%)", "Voltaje batería (V)", "CE (µS/cm)", "CE 25 °C (µS/cm)", "Temp. agua (°C)",
       "pH", "Estado (0/1/2)", "Estado", "Causa"];
   }
   function valoresFila(s, f) {
     const r = (v, d) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
-    return [s, U.iso(f.t), new Date(f.t).toISOString(), f.id, r(f.turb, 2), r(f.nivel, 2), r(f.ce, 2), r(f.ce25, 2), f.temp, r(f.ph, 3),
+    return [s, U.iso(f.t), new Date(f.t).toISOString(), f.id, r(f.turb, 2), r(f.bat, 1), r(f.vbat, 2), r(f.ce, 2), r(f.ce25, 2), f.temp, r(f.ph, 3),
       f.est, f.est == null ? "" : S.ESTADOS[f.est].nombre, f.st || ""];
   }
   function filasEstadisticas(ctx) {
@@ -55,7 +55,8 @@
       perdidos: A ? A.perdidos : 0,
       ultimo: ult ? ult.t : null,
       estado: ult && ult.est != null ? S.ESTADOS[ult.est].nombre : "Sin dato",
-      refCE: A ? A.refs.ce : null, refNivel: A ? A.refs.nivel : null,
+      refCE: A ? A.refs.ce : null,
+      batUlt: A && A.ultimoCon && A.ultimoCon("bat") ? A.ultimoCon("bat").bat : null,
       porEstado: A ? A.porEstado : null,
     };
   }
@@ -113,7 +114,7 @@
     filaR("Último envío", (r) => (r.ultimo ? U.iso(r.ultimo) : "—"));
     filaR("Estado del nodo al final", (r) => r.estado);
     filaR("Referencia CE (µS/cm)", (r) => (r.refCE == null ? null : +r.refCE.toFixed(1)));
-    filaR("Referencia nivel (cm)", (r) => (r.refNivel == null ? null : +r.refNivel.toFixed(1)));
+    filaR("Batería al final (%)", (r) => (r.batUlt == null ? null : +r.batUlt.toFixed(0)));
     filaR("% del tiempo en Normal", (r) => (pctEstado(r.porEstado, 0) == null ? null : +pctEstado(r.porEstado, 0).toFixed(1)));
     filaR("% del tiempo en Alerta", (r) => (pctEstado(r.porEstado, 1) == null ? null : +pctEstado(r.porEstado, 1).toFixed(1)));
     filaR("% del tiempo en Crítico", (r) => (pctEstado(r.porEstado, 2) == null ? null : +pctEstado(r.porEstado, 2).toFixed(1)));
@@ -129,7 +130,7 @@
     const c = ctx.cfg;
     R.push(["CE", `Amarillo > ${c.ce.amarillo} %, Rojo > ${c.ce.rojo} % respecto a la referencia (${c.ce.refModo === "fija" ? "fija " + c.ce.refFija + " µS/cm" : "automática"})`]);
     R.push(["pH", `Verde ${c.ph.verdeMin}–${c.ph.verdeMax}; Amarillo ${c.ph.amarilloMin}–${c.ph.amarilloMax}; Rojo fuera`]);
-    R.push(["Nivel", `Alerta ≥ ${c.nivel.amarillo} cm (75 % seguro), Crítico ≥ ${c.nivel.rojo} cm (fondo ${c.nivel.maxFondo || 800} cm)`]);
+    R.push(["Batería (2×18650)", `Alerta ≤ ${(c.bat && c.bat.amarillo) || 20} %, Crítico ≤ ${(c.bat && c.bat.rojo) || 10} % (pack 6.0–8.4 V)`]);
     R.push(["Turbidez", `Alerta ≥ ${c.turb.amarillo} NTU, Crítico ≥ ${c.turb.rojo} NTU`]);
     R.push(["Compensación de temperatura", `CE25 = CE / (1 + ${c.temp.alfa / 100}·(T − 25))`]);
     const wsR = XL.utils.aoa_to_sheet(R);

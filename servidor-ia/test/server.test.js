@@ -95,7 +95,7 @@ describe("Endpoints HTTP, Rate Limit, Proxy ThingSpeak y Alertas", () => {
         });
       }
       if (url.includes("api.thingspeak.com")) {
-        return respuestaJson(200, { channel: { id: 3594101, name: "Sistema Multisensor" }, feeds: [{ field1: "45.2", field2: "420.0", field3: "250.5", field4: "7.45" }] });
+        return respuestaJson(200, { channel: { id: 3594101, name: "Sistema Multisensor" }, feeds: [{ field1: "45.2", field2: "82", field3: "250.5", field4: "7.45", field5: "8.05" }] });
       }
       return respuestaJson(200, { ok: true });
     };

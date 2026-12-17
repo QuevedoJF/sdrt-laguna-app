@@ -25,21 +25,22 @@
   const num = (v) => { if (v == null || v === "") return null; const n = +v; return isFinite(n) ? n : null; };
 
   /** Calcula el estado global alineado con controlarSistema() de Codigo_General_Maestro.ino */
-  function calcularEstadoMaestro(turb, nivel, ph) {
+  function calcularEstadoMaestro(turb, bat, vbat, ph) {
     const c = S.CONFIG_BASE || {};
-    const nRojo = (c.nivel && c.nivel.rojo) || 750;
-    const nAmarillo = (c.nivel && c.nivel.amarillo) || 562.5;
     const tRojo = (c.turb && c.turb.rojo) || 100;
     const tAmarillo = (c.turb && c.turb.amarillo) || 75;
+    const bRojo = (c.bat && c.bat.rojo) || 10;
+    const bAmarillo = (c.bat && c.bat.amarillo) || 20;
     const phVMin = (c.ph && c.ph.verdeMin) || 6.5;
     const phVMax = (c.ph && c.ph.verdeMax) || 8.5;
     const phAMin = (c.ph && c.ph.amarilloMin) || 6.0;
     const phAMax = (c.ph && c.ph.amarilloMax) || 9.0;
     const causas = [];
     let est = 0;
-    if (nivel != null) {
-      if (nivel >= nRojo) { est = 2; causas.push("Nivel crítico"); }
-      else if (nivel >= nAmarillo) { est = Math.max(est, 1); causas.push("Nivel alerta"); }
+    const batConectada = bat != null && (vbat == null || vbat >= 4.5);
+    if (batConectada && bat >= 0 && bat <= 100) {
+      if (bat <= bRojo) { est = 2; causas.push("Batería crítica"); }
+      else if (bat <= bAmarillo) { est = Math.max(est, 1); causas.push("Batería baja"); }
     }
     if (turb != null && turb >= 0 && turb <= 1000) {
       if (turb >= tRojo) { est = 2; causas.push("Turbidez crítica"); }
@@ -49,21 +50,21 @@
       if (ph < phAMin || ph > phAMax) { est = 2; causas.push("pH crítico"); }
       else if (ph < phVMin || ph > phVMax) { est = Math.max(est, 1); causas.push("pH alerta"); }
     }
-    return { est: (turb == null && nivel == null && ph == null) ? null : est, causa: causas.join(", ") };
+    return { est: (turb == null && bat == null && ph == null) ? null : est, causa: causas.join(", ") };
   }
 
-  /** Convierte un registro de ThingSpeak (4 campos del código del maestro) en una fila compacta */
+  /** Convierte un registro de ThingSpeak (3 sensores + batería 2×18650) en una fila compacta */
   function fila(f, agregado) {
     const turb = num(f.field1);
-    const nivel = num(f.field2);
+    const bat = num(f.field2);
     const ce = num(f.field3);
     const ph = num(f.field4);
+    const vbat = num(f.field5);
     const estRaw = num(f.field6);
-    const calc = calcularEstadoMaestro(turb, nivel, ph);
+    const calc = calcularEstadoMaestro(turb, bat, vbat, ph);
     const est = estRaw != null
       ? (agregado ? Math.min(2, Math.ceil(estRaw - 1e-9)) : Math.round(estRaw))
       : calc.est;
-    // Marca de mantenimiento opcional en status
     const stCompleto = f.status || "", iM = stCompleto.indexOf(" | mant:");
     const st0 = iM >= 0 ? stCompleto.slice(0, iM) : stCompleto;
     const stLimpio = /^\(c\) Proyecto de residencia/.test(st0) ? "" : st0;
@@ -71,7 +72,8 @@
       t: Date.parse(f.created_at),
       id: agregado ? null : (f.entry_id ?? null),
       turb,
-      nivel,
+      bat,
+      vbat,
       ce,
       ph,
       cev: null,

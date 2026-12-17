@@ -5,7 +5,7 @@ window.SDRT = window.SDRT || {};
 (function (S) {
   "use strict";
 
-  S.VERSION = "3.0.0";
+  S.VERSION = "3.1.0";
   /* Servidor del proyecto (carpeta servidor-ia/, publicado gratis en Render).
      Resguarda la clave de Gemini y las Read API Keys de ThingSpeak: nunca van en el frontend. */
   S.API_BASE = "https://sdrt-asistente-laguna.onrender.com";
@@ -18,8 +18,9 @@ window.SDRT = window.SDRT || {};
   S.COLABORADORES = [];
 
   /* Valores por defecto alineados con firmware/Codigo_General_Maestro/Codigo_General_Maestro.ino:
-     - ThingSpeak (4 campos): Field 1 = Turbidez (NTU), Field 2 = Nivel (cm), Field 3 = CE (µS/cm), Field 4 = pH
-     - Envío cada 20 s · Nivel máx. seguro 750 cm (alerta 75 % = 562.5 cm, fondo 800 cm) · Turbidez máx. 100 NTU
+     - ThingSpeak (3 sensores + batería 2×18650):
+       Field 1 = Turbidez (NTU), Field 2 = Batería (%), Field 3 = CE (µS/cm), Field 4 = pH, Field 5 = Voltaje batería (V)
+     - Envío cada 20 s · Turbidez máx. 100 NTU · Batería 2S 18650: alerta ≤ 20 %, crítico ≤ 10 %
      Solo el canal (ID/API Key/nombre) se personaliza en localStorage. */
   S.SISTEMA_ID = 2;
   S.CONFIG_BASE = {
@@ -32,8 +33,8 @@ window.SDRT = window.SDRT || {};
     rssiDebil: -80,     // referencia de señal WiFi débil
     ce: { amarillo: 10, rojo: 25, refModo: "auto", refFija: 250, minValida: 5 },
     ph: { verdeMin: 6.5, verdeMax: 8.5, amarilloMin: 6.0, amarilloMax: 9.0 },
-    nivel: { amarillo: 562.5, rojo: 750, maxFondo: 800, refModo: "absoluto", refFija: 50 },
     turb: { amarillo: 75, rojo: 100, alerta: true },
+    bat: { amarillo: 20, rojo: 10, vMin: 6.0, vMax: 8.4 },
     temp: { alfa: 2, vigenciaH: 12 },
   };
 
@@ -65,17 +66,18 @@ window.SDRT = window.SDRT || {};
   };
   S.restaurarConfig = function () { try { localStorage.removeItem(CLAVE_CFG); } catch (_) { /* nada */ } };
 
-  /* Mapeo de campos del código general del maestro (Codigo_General_Maestro.ino) */
+  /* Mapeo de campos del código general del maestro (3 sensores + monitor de batería 2×18650) */
   S.VARS = {
     turb:  { campo: 1, nombre: "Turbidez", corto: "Turbidez", unidad: "NTU", dec: 1 },
-    nivel: { campo: 2, nombre: "Nivel del agua", corto: "Nivel", unidad: "cm", dec: 1 },
+    bat:   { campo: 2, nombre: "Batería (2×18650)", corto: "Batería", unidad: "%", dec: 0 },
     ce:    { campo: 3, nombre: "Conductividad eléctrica", corto: "CE", unidad: "µS/cm", dec: 1 },
     ph:    { campo: 4, nombre: "pH", corto: "pH", unidad: "", dec: 2 },
+    vbat:  { campo: 5, nombre: "Voltaje batería", corto: "V Pila", unidad: "V", dec: 2 },
     est:   { campo: null, nombre: "Estado global", corto: "Estado", unidad: "", dec: 0 },
     ce25:  { campo: null, nombre: "CE a 25 °C", corto: "CE 25 °C", unidad: "µS/cm", dec: 1 },
   };
   /* Variables que se grafican y se resumen, en orden de lectura */
-  S.VARS_MEDIDAS = ["ce", "ph", "nivel", "turb"];
+  S.VARS_MEDIDAS = ["ce", "ph", "turb", "bat"];
   S.ESTADOS = {
     0: { nombre: "Normal", color: "Verde" },
     1: { nombre: "Alerta", color: "Amarillo" },

@@ -42,11 +42,11 @@
     if ((k === "ce" || k === "ce25") && v < cfg.ce.minValida) return "sonda fuera del agua o desconectada";
     if (k === "ph" && (v < 1 || v > 13)) return "pH fuera de 1–13: electrodo seco, sucio o desconectado";
     if (k === "turb" && (v < 0 || v > 1000)) return "turbidez fuera de 0–1000 NTU: sensor desconectado o falla";
-    if (k === "nivel" && (v < 0 || v > ((cfg.nivel && cfg.nivel.maxFondo) || 800))) return "nivel fuera de rango del sensor ultrasónico";
+    if (k === "bat" && (v < 0 || v > 100)) return "porcentaje de batería fuera de 0–100 %";
     return null;
   };
-  const VARS_QC = ["ce", "ph", "turb", "nivel"];
-  const PICO_MIN = { ce: (m) => Math.max(10, Math.abs(m) * 0.05), ph: () => 0.3, turb: () => 25, nivel: () => 5 };
+  const VARS_QC = ["ce", "ph", "turb", "bat"];
+  const PICO_MIN = { ce: (m) => Math.max(10, Math.abs(m) * 0.05), ph: () => 0.3, turb: () => 25, bat: () => 15 };
   const VENTANA_HAMPEL = 7;
   function marcarAnomalas(F, cfg, crudo) {
     const res = {};
@@ -115,12 +115,10 @@
       const e = v >= c.verdeMin && v <= c.verdeMax ? 0 : v >= c.amarilloMin && v <= c.amarilloMax ? 1 : 2;
       return { e, txt: e === 0 ? `Entre ${c.verdeMin} y ${c.verdeMax}` : v < 7 ? "Ácido" : "Alcalino" };
     }
-    if (k === "nivel") {
-      const c = cfg.nivel;
-      const fondo = c.maxFondo || 800;
-      const pct = Math.max(0, Math.min(100, (100 * v) / fondo));
-      const e = v >= c.rojo ? 2 : v >= c.amarillo ? 1 : 0;
-      return { e, txt: `${U.fmt(pct, 1)} % del fondo (${fondo} cm)` };
+    if (k === "bat") {
+      const c = cfg.bat || { amarillo: 20, rojo: 10 };
+      const e = v <= c.rojo ? 2 : v <= c.amarillo ? 1 : 0;
+      return { e, txt: e === 2 ? `Recargar urgente (≤ ${c.rojo} %)` : e === 1 ? `Batería baja (≤ ${c.amarillo} %)` : "Carga buena (2×18650)" };
     }
     if (k === "turb") {
       const c = cfg.turb;
@@ -135,7 +133,7 @@
   };
 
   /* Tolerancia para decir "estable" en la tendencia */
-  const TOL = { ce: (v) => Math.max(2, Math.abs(v) * 0.01), ce25: (v) => Math.max(2, Math.abs(v) * 0.01), ph: () => 0.05, nivel: () => 1.0, turb: () => 5, cev: () => 0.004, rssi: () => 3 };
+  const TOL = { ce: (v) => Math.max(2, Math.abs(v) * 0.01), ce25: (v) => Math.max(2, Math.abs(v) * 0.01), ph: () => 0.05, bat: () => 2, turb: () => 5, cev: () => 0.004, rssi: () => 3 };
 
   /**
    * @param filas lecturas ordenadas por tiempo
@@ -177,10 +175,8 @@
     const primeros = (k, n = 10) => valoresDe(k).slice(0, n);
     const refs = {
       ce: cfg.ce.refModo === "fija" && cfg.ce.refFija > 0 ? +cfg.ce.refFija : U.mediana(primeros("ce")),
-      nivel: cfg.nivel.refModo === "fija" ? +cfg.nivel.refFija : U.mediana(primeros("nivel")),
       turb: U.mediana(primeros("turb")),
       ceModo: cfg.ce.refModo === "fija" && cfg.ce.refFija > 0 ? "fija" : "auto",
-      nivelModo: cfg.nivel.refModo,
     };
 
     /* --- huecos de transmisión --- */

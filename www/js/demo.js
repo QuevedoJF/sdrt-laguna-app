@@ -11,7 +11,7 @@
   const ORIGEN = Date.UTC(2025, 9, 1);           // inicio de la simulación
   const CICLO = 2.6 * D;                          // cada ciclo termina en un reinicio
   const OFF = { 2: 7000 };
-  const REF = { 2: { ce: 420, nivel: 480 } };
+  const REF = { 2: { ce: 420 } };
 
   function hash(n) {
     n = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13;
@@ -56,23 +56,26 @@
     const ce = REF[2].ce * (1 + 0.025 * dia + 0.015 * lento + (evq ? (0.06 + 0.22 * evq.amp) * evq.f : 0) - (lluvia ? 0.08 * lluvia.f : 0)) + ruido(k, 3) * 4 * n;
     const desvPh = evq ? (evq.amp > 0.5 ? 1 : -1) * (0.6 + 1.0 * evq.amp) * evq.f : 0;
     const ph = 7.45 + 0.22 * dia + desvPh + ruido(k, 4) * 0.05 * n;
-    const nivel = Math.max(0, Math.min(800, REF[2].nivel + 18 * lento + (lluvia ? (95 + 190 * lluvia.amp) * lluvia.f : 0) + ruido(k, 5) * 1.5 * n));
     const turb = Math.max(0, Math.min(1000, 32 + 6 * dia + (lluvia ? (45 + 55 * lluvia.amp) * lluvia.f : 0) + ruido(k, 6) * 2.2 * n));
+    // Simulación realista de descarga de pack 2x18650 (ciclo de ~2.6 días de 100% a 15%)
+    const faseCiclo = ((t - ORIGEN) % CICLO) / CICLO;
+    const bat = Math.max(5, Math.min(100, 98 - faseCiclo * 82 + ruido(k, 5) * 0.6 * n));
+    const vbat = 6.0 + (bat / 100) * 2.4;
     const ePh = ph >= 6.5 && ph <= 8.5 ? 0 : ph >= 6 && ph <= 9 ? 1 : 2;
-    const eN = nivel >= 750 ? 2 : nivel >= 562.5 ? 1 : 0;
     const eT = turb >= 100 ? 2 : turb >= 75 ? 1 : 0;
-    return { ce, cev: null, turb, ph, nivel, rssi: null, est: Math.max(estCE(ce, REF[2].ce), ePh, eN, eT) };
+    const eB = bat <= 10 ? 2 : bat <= 20 ? 1 : 0;
+    return { ce, cev: null, turb, ph, bat, vbat, rssi: null, est: Math.max(estCE(ce, REF[2].ce), ePh, eT, eB) };
   }
 
   const r = (v, d) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
   function empacar(t, v, extra) {
-    return { t, ce: r(v.ce, 1), cev: null, turb: r(v.turb, 1), ph: r(v.ph, 2), nivel: r(v.nivel, 1), est: v.est, rssi: null, st: "", ...extra };
+    return { t, ce: r(v.ce, 1), cev: null, turb: r(v.turb, 1), ph: r(v.ph, 2), bat: r(v.bat, 0), vbat: r(v.vbat, 2), est: v.est, rssi: null, st: "", ...extra };
   }
 
   function causa(v) {
     if (!v.est) return "";
     const partes = [];
-    if (v.nivel >= 562.5) partes.push("Nivel");
+    if (v.bat <= 20) partes.push("Batería baja");
     if (v.turb >= 75) partes.push("Turbidez");
     if (v.ph < 6.5 || v.ph > 8.5) partes.push("pH");
     if (estCE(v.ce, REF[2].ce)) partes.push("CE");

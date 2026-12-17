@@ -30,8 +30,8 @@
   S.demo.activo = U.leer("sdrt2_demo", false);
 
   const sistemasVista = () => [2];
-  // Tarjetas solo para calidad del agua; el voltaje CE va dentro de la tarjeta de CE y el WiFi en la franja del nodo.
-  const VARS_KPI = ["ce", "ph", "nivel", "turb"];
+  // Tarjetas principales: 3 sensores de calidad del agua + batería del pack 2x18650.
+  const VARS_KPI = ["ce", "ph", "turb", "bat"];
   const cfg = () => S.config();
   const hayLecturas = () => sistemasVista().some((s) => E.analisis[s] && E.analisis[s].F.length > 0);
 
@@ -123,11 +123,11 @@
       l: [["Normal", `Entre ${c.ph.verdeMin} y ${c.ph.verdeMax}: adecuado para la vida acuática.`],
         ["Alerta", `Entre ${c.ph.amarilloMin}–${c.ph.verdeMin} o ${c.ph.verdeMax}–${c.ph.amarilloMax}.`],
         ["Crítico", `Menor a ${c.ph.amarilloMin} o mayor a ${c.ph.amarilloMax}.`]] }),
-    nivel: (c) => ({ t: "Nivel del agua",
-      p: `Profundidad estimada del agua en centímetros (altura del sensor al fondo: ${c.nivel.maxFondo || 800} cm). Sirve para detectar crecidas o riesgo de desbordamiento.`,
-      l: [["Normal", `Menor a ${c.nivel.amarillo} cm (< 75 % del nivel máximo seguro).`],
-        ["Alerta", `Entre ${c.nivel.amarillo} y ${c.nivel.rojo} cm.`],
-        ["Crítico", `Igual o mayor a ${c.nivel.rojo} cm (nivel máximo seguro).`]] }),
+    bat: (c) => ({ t: "Batería (2×18650)",
+      p: "Carga restante del paquete de 2 baterías 18650 en serie (6.0 V descargadas a 8.4 V cargadas), medida en GPIO 35 mediante divisor 20 kΩ / 10 kΩ.",
+      l: [["Normal", `Mayor a ${(c.bat && c.bat.amarillo) || 20} % (> 7.1 V).`],
+        ["Alerta", `Entre ${(c.bat && c.bat.rojo) || 10} % y ${(c.bat && c.bat.amarillo) || 20} % (conviene recargar pronto).`],
+        ["Crítico", `Menor o igual a ${(c.bat && c.bat.rojo) || 10} % (< 6.8 V): recargar para proteger las celdas 18650.`]] }),
     turb: (c) => ({ t: "Turbidez",
       p: "Qué tan turbia o transparente está el agua, expresada en NTU (sensor TS-300B, rango 0–1000 NTU). Menos NTU = agua más clara.",
       l: [["Normal", `Menor a ${c.turb.amarillo} NTU.`],
@@ -446,6 +446,13 @@
     const con = conexion(s);
     const u = con.ultima || (A && A.ultima);
     const rssi = p && p.filas.length ? [...p.filas].reverse().find((f) => f.rssi != null) : null;
+    const uBat = p && p.filas.length ? [...p.filas].reverse().find((f) => f.bat != null) : (A && A.ultimoCon ? A.ultimoCon("bat") : null);
+    const txtBat = uBat && uBat.bat != null
+      ? (uBat.vbat != null && uBat.vbat < 4.5 ? "USB / sin divisor" : `${U.fmt(uBat.bat, 0)} %${uBat.vbat != null ? ` (${U.fmt(uBat.vbat, 2)} V)` : ""}`)
+      : "—";
+    const estBat = uBat && uBat.bat != null && (uBat.vbat == null || uBat.vbat >= 4.5)
+      ? (uBat.bat <= ((c.bat && c.bat.rojo) || 10) ? 2 : uBat.bat <= ((c.bat && c.bat.amarillo) || 20) ? 1 : 0)
+      : -1;
     const estNodo = u && u.est != null ? u.est : null;
     const hue = A ? A.huecos : [];
     const reinicios = A ? A.eventos.filter((e) => e.tipo === "reinicio").length : 0;
@@ -469,6 +476,7 @@
         item("Último envío", U.hora(u.t, true)),
         item("Hace", U.duracion(Date.now() - u.t), { "data-hace": u.t }),
         con.e === 0 ? item("Próxima lectura", textoProxima(u.t), { "data-proxima": u.t, class: "proxima" }) : null,
+        item("Batería", txtBat, estBat >= 1 ? { class: "bat-baja e" + estBat } : {}),
         item("WiFi", rssi ? `${rssi.rssi} dBm` : "—"),
         item("Cobertura", pctVal != null ? `${U.fmt(pctVal, 1)} %` : "—"),
         item("Huecos", String(hue.length)),
@@ -503,11 +511,11 @@
       min = Math.min(4, minV != null ? Math.floor(minV) : 4); max = Math.max(10, maxV != null ? Math.ceil(maxV) : 10);
       muescas = [{ x: c.ph.amarilloMin }, { x: c.ph.verdeMin, ref: 1 }, { x: c.ph.verdeMax, ref: 1 }, { x: c.ph.amarilloMax }];
       txt = [{ x: min, t: String(min), c: "ini" }, { x: c.ph.verdeMin, t: String(c.ph.verdeMin) }, { x: c.ph.verdeMax, t: String(c.ph.verdeMax) }, { x: max, t: String(max), c: "fin" }];
-    } else if (k === "nivel") {
-      const fondo = c.nivel.maxFondo || 800;
-      min = 0; max = Math.max(fondo, maxV || 0);
-      muescas = [{ x: c.nivel.amarillo }, { x: c.nivel.rojo, ref: 1 }];
-      txt = [{ x: 0, t: "0", c: "ini" }, { x: c.nivel.amarillo, t: `${U.fmt(c.nivel.amarillo, 0)}` }, { x: c.nivel.rojo, t: `máx. ${c.nivel.rojo}`, arriba: 1 }, { x: max, t: `${U.fmt(max, 0)} cm`, c: "fin" }];
+    } else if (k === "bat") {
+      const cb = c.bat || { amarillo: 20, rojo: 10 };
+      min = 0; max = 100;
+      muescas = [{ x: cb.rojo, ref: 1 }, { x: cb.amarillo }];
+      txt = [{ x: 0, t: "0%", c: "ini" }, { x: cb.rojo, t: `${cb.rojo}%`, arriba: 1 }, { x: cb.amarillo, t: `${cb.amarillo}%` }, { x: 100, t: "100 %", c: "fin" }];
     } else if (k === "turb") {
       min = 0; max = Math.max(150, maxV ? Math.ceil(maxV * 1.15) : 150);
       muescas = [{ x: c.turb.amarillo }, { x: c.turb.rojo, ref: 1 }];
@@ -569,6 +577,15 @@
           if (ult25 && ult25.t === u.t) extra.push(h("p", { class: "extra-kpi num" }, "CE a 25 °C: ", h("b", {}, `${U.fmt(ult25.ce25, 1)} µS/cm`), ` (${U.fmt(ult25.temp, 1)} °C)`));
         }
         if (k === "turb") extra.push(h("p", { class: "extra-kpi" }, `Umbral crítico: ≥ ${c.turb.rojo} NTU (sensor TS-300B).`));
+        if (k === "bat") {
+          const vb = u.vbat;
+          extra.push(h("p", { class: "extra-kpi num" },
+            vb != null && vb < 4.5
+              ? "Voltaje bajo (< 4.5 V): alimentado por USB o divisor GPIO 35 sin conectar."
+              : vb != null
+                ? `Voltaje del pack 2×18650: ${U.fmt(vb, 2)} V (rango 6.0–8.4 V).`
+                : "Pack 2×18650 (6.0 V = 0 % · 8.4 V = 100 %)."));
+        }
         tarjetas.push(h("article", { class: "tarjeta kpi" },
           h("div", { class: "kpi-cab" },
             h("div", { class: "kpi-titulo" },
@@ -628,7 +645,7 @@
       h("div", { class: "vacio-ico", "aria-hidden": "true", html: U.ic("pulso") }),
       h("h2", {}, ultimo ? "Sin lecturas en este rango" : "Listo para recibir datos del ESP32"),
       h("p", {}, msgs.join(" ")),
-      h("p", { class: "nota" }, "Los umbrales de alerta (Turbidez ≥ 100 NTU, Nivel ≥ 562.5/750 cm, CE ±10/25 %, pH 6.5–8.5) y la compensación CE₂₅ se aplican automáticamente en cuanto lleguen lecturas."),
+      h("p", { class: "nota" }, "Los umbrales de alerta (Turbidez ≥ 75/100 NTU, Batería ≤ 20/10 %, CE ±10/25 %, pH 6.5–8.5) y la compensación CE₂₅ se aplican automáticamente en cuanto lleguen lecturas."),
       h("div", { class: "acciones vacio-acc" },
         ultimo ? h("button", { class: "btn prim", onclick: () => elegirRango({ k: "pers", inicio: ultimo - 5 * 3600e3, fin: ultimo + 60e3 }) }, "Ver las últimas 5 h con datos") : null,
         !S.demo.activo ? h("button", { class: "btn" + (ultimo ? "" : " prim"), onclick: () => cambiarDemo(true) }, "Ver con datos de ejemplo") : null,
@@ -636,7 +653,7 @@
   }
 
   /* ---------------- Gráficas ---------------- */
-  const TITULOS = { ce: "Conductividad eléctrica", ph: "pH", nivel: "Nivel del agua", turb: "Turbidez", cev: "Voltaje CE", rssi: "Señal WiFi (RSSI)" };
+  const TITULOS = { ce: "Conductividad eléctrica", ph: "pH", turb: "Turbidez", bat: "Batería (2×18650)", cev: "Voltaje CE", rssi: "Señal WiFi (RSSI)" };
 
   function defsGraficas() {
     const c = cfg(), sis = sistemasVista(), defs = [];
@@ -654,19 +671,19 @@
           if (ref) umbrales.push({ v: ref, t: `ref ${U.fmt(ref, 0)}`, ref: 1 }, { v: ref * (1 + c.ce.amarillo / 100), t: `+${c.ce.amarillo}%` }, { v: ref * (1 + c.ce.rojo / 100), t: `+${c.ce.rojo}%` }, { v: ref * (1 - c.ce.amarillo / 100), t: `−${c.ce.amarillo}%` }, { v: ref * (1 - c.ce.rojo / 100), t: `−${c.ce.rojo}%` });
         }
         if (k === "ph") umbrales.push({ v: c.ph.amarilloMin, t: String(c.ph.amarilloMin) }, { v: c.ph.verdeMin, t: String(c.ph.verdeMin) }, { v: c.ph.verdeMax, t: String(c.ph.verdeMax) }, { v: c.ph.amarilloMax, t: String(c.ph.amarilloMax) });
-        if (k === "nivel") umbrales.push({ v: c.nivel.amarillo, t: `alerta ${c.nivel.amarillo} cm` }, { v: c.nivel.rojo, t: `máx. ${c.nivel.rojo} cm`, ref: 1 });
+        if (k === "bat") { const cb = c.bat || { amarillo: 20, rojo: 10 }; umbrales.push({ v: cb.amarillo, t: `baja ${cb.amarillo}%` }, { v: cb.rojo, t: `crítica ${cb.rojo}%`, ref: 1 }); }
         if (k === "turb") umbrales.push({ v: c.turb.amarillo, t: `alerta ${c.turb.amarillo} NTU` }, { v: c.turb.rojo, t: `máx. ${c.turb.rojo} NTU`, ref: 1 });
         let banda = null;
         if (k === "ce" && A.refs.ce) banda = { a: A.refs.ce * (1 - c.ce.amarillo / 100), b: A.refs.ce * (1 + c.ce.amarillo / 100) };
         if (k === "ph") banda = { a: c.ph.verdeMin, b: c.ph.verdeMax };
-        if (k === "nivel") banda = { a: 0, b: c.nivel.amarillo };
+        if (k === "bat") banda = { a: (c.bat && c.bat.amarillo) || 20, b: 100 };
         if (k === "turb") banda = { a: 0, b: c.turb.amarillo };
         if (k === "cev") umbrales.push({ v: 1.45, t: "límite 1.45 V" });
         if (k === "rssi") umbrales.push({ v: c.rssiDebil, t: `débil ${c.rssiDebil} dBm` }, { v: -70, t: "−70" });
         if (S.extras) umbrales.push(...S.extras.lineasReferencia(k));
         defs.push({ k, sistemas: sis, titulo: TITULOS[k], sub: `${A.stats[k].n.toLocaleString("es-MX")} ${A.agregado ? "promedios" : "lecturas"}`,
           unidad: v.unidad, dec: v.dec, series, umbrales, banda, huecos: A.huecos, filasEstado: A.presentes.est ? A.F : null, x0, x1, umbralHueco: A.umbralHueco,
-          yMin: k === "ph" ? 6 : k === "rssi" ? -90 : undefined, yMax: k === "ph" ? 9 : undefined });
+          yMin: k === "ph" ? 6 : k === "bat" ? 0 : k === "rssi" ? -90 : undefined, yMax: k === "ph" ? 9 : k === "bat" ? 100 : undefined });
       } else {
         const As = sis.map((s) => E.analisis[s]);
         if (!As.some((A) => A && A.presentes[k])) continue;

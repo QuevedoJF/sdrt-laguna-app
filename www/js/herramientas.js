@@ -88,7 +88,7 @@
   const fmtP = (p) => (!isFinite(p) ? "—" : p < 0.001 ? "< 0.001" : U.fmt(p, 3));
 
   /* ======================= 2. Comparar dos periodos ======================= */
-  const VARS_CMP = ["ce", "ph", "turb", "nivel"];
+  const VARS_CMP = ["ce", "ph", "turb"];
   function presetPeriodos(p) {
     const ahora = Date.now(), hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
     const d = 864e5;
@@ -175,7 +175,6 @@
     if (r.k === "turb") return base + (r.dif > 0
       ? "Mayor turbidez (NTU) indica agua más turbia: más sólidos suspendidos, por ejemplo por escorrentía, resuspensión de sedimentos o proliferación de algas."
       : "Menor turbidez (NTU) indica agua más clara: menos sólidos suspendidos, por ejemplo por sedimentación.");
-    if (r.k === "nivel") return base + (r.dif > 0 ? "El aumento de nivel indica aporte de agua (lluvia o escurrimiento); conviene revisarlo junto con la conductividad (dilución)." : "La disminución de nivel indica evaporación, infiltración o extracción; puede acompañarse de un aumento de conductividad (concentración).");
     return base;
   }
   function pintarComparacion(out, c) {

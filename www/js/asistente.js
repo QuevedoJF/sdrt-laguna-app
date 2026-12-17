@@ -33,11 +33,11 @@
   /* ---------------- Datos de los sensores para la IA ---------------- */
   const r1 = (x, d = 1) => (x == null || !isFinite(x) ? null : Number(x.toFixed(d)));
   const hora = (t) => (t ? new Date(t).toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "short", timeStyle: "short" }) : null);
-  const DEC = { ce: 1, ce25: 1, turb: 1, ph: 2, nivel: 1 };
+  const DEC = { ce: 1, ce25: 1, turb: 1, ph: 2, bat: 0, vbat: 2 };
   function lectura(f) {
     if (!f) return null;
     const o = { hora: hora(f.t) };
-    for (const k of ["ce", "ce25", "ph", "nivel", "turb"]) if (f[k] != null) o[k] = r1(f[k], DEC[k]);
+    for (const k of ["ce", "ce25", "ph", "turb", "bat", "vbat"]) if (f[k] != null) o[k] = r1(f[k], DEC[k]);
     if (f.est != null) o.estado = (S.ESTADOS[f.est] || {}).nombre;
     if (f.st) o.causa = f.st;
     return o;
@@ -60,7 +60,7 @@
       if (!d) dias.set(k, (d = { n: 0, alertas: 0 }));
       d.n++;
       if (f.est >= 1) d.alertas++;
-      for (const v of ["ce", "ph", "nivel", "turb"]) {
+      for (const v of ["ce", "ph", "turb", "bat"]) {
         if (f[v] == null || !isFinite(f[v])) continue;
         const a = d[v] || (d[v] = { min: Infinity, max: -Infinity, suma: 0, n: 0 });
         a.min = Math.min(a.min, f[v]); a.max = Math.max(a.max, f[v]); a.suma += f[v]; a.n++;
@@ -68,7 +68,7 @@
     }
     return [...dias.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([dia, d]) => {
       const o = { dia, horasConDatos: d.n };
-      for (const v of ["ce", "ph", "nivel", "turb"]) if (d[v]) o[v] = { min: r1(d[v].min, DEC[v]), prom: r1(d[v].suma / d[v].n, DEC[v]), max: r1(d[v].max, DEC[v]) };
+      for (const v of ["ce", "ph", "turb", "bat"]) if (d[v]) o[v] = { min: r1(d[v].min, DEC[v]), prom: r1(d[v].suma / d[v].n, DEC[v]), max: r1(d[v].max, DEC[v]) };
       if (d.alertas) o.horasConAlerta = d.alertas;
       return o;
     });
@@ -125,7 +125,7 @@
       tipoDeDatos: S.demo.activo ? "DATOS DE EJEMPLO SIMULADOS (no son mediciones reales)" : "mediciones reales del Nodo SDRT",
       generado: hora(Date.now()),
       periodoEnPantalla: ($("#rango-desc") || {}).textContent || null,
-      unidades: { ce: "µS/cm", ce25: "µS/cm a 25 °C", ph: "", nivel: "cm (fondo 800 cm, seguro máx. 750 cm)", turb: "NTU (más NTU = agua más turbia; crítico ≥ 100 NTU)" },
+      unidades: { ce: "µS/cm", ce25: "µS/cm a 25 °C", ph: "", turb: "NTU (más NTU = agua más turbia; crítico ≥ 100 NTU)", bat: "% (pack 2×18650: alerta ≤ 20 %, crítico ≤ 10 %)", vbat: "V (pack 2×18650: 6.0–8.4 V)" },
       sistemas,
     };
   }

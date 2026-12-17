@@ -19,10 +19,10 @@
 
   const VERDE = [23, 77, 56], TINTA = [7, 29, 22], GRIS = [88, 122, 108], FILETE = [205, 224, 214], SUAVE = [243, 249, 246];
   const ROJO = [153, 27, 27], AMBAR = [146, 64, 14];
-  const VARS = ["ce", "ph", "nivel", "turb"];
-  const NOMBRE = { ce: "Conductividad eléctrica", ph: "pH", nivel: "Nivel del agua", turb: "Turbidez" };
+  const VARS = ["ce", "ph", "turb", "bat"];
+  const NOMBRE = { ce: "Conductividad eléctrica", ph: "pH", turb: "Turbidez", bat: "Batería (2×18650)" };
   const nomMin = (k) => (k === "ph" ? "pH" : NOMBRE[k].toLowerCase());
-  const ART = { ce: "La conductividad", ph: "El pH", nivel: "El nivel", turb: "La turbidez" };
+  const ART = { ce: "La conductividad", ph: "El pH", turb: "La turbidez", bat: "La batería" };
 
   /* ======================= Estadística ======================= */
   const media = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
@@ -210,20 +210,20 @@
       "En el agua se cumple el equilibrio de autoionización H2O <-> H+ + OH-, con Kw = [H+][OH-] = 1.0 × 10^-14 a 25 °C; por lo tanto pH + pOH = 14 a esa temperatura. En cuerpos de agua naturales el pH está regulado principalmente por el sistema de carbonatos (CO2 / HCO3- / CO3 2-), que actúa como amortiguador.",
       "La actividad biológica modifica el pH a lo largo del día: la fotosíntesis consume CO2 y tiende a elevarlo durante las horas de luz, mientras que la respiración y la descomposición de materia orgánica liberan CO2 y tienden a bajarlo, sobre todo de noche. Valores entre 6.5 y 8.5 se consideran habituales y adecuados para la vida acuática.",
     ],
-    nivel: [
-      "El nivel corresponde a la altura de la columna de agua en el punto de instalación del sensor. No es una variable química, pero es fundamental para interpretar las demás: un aumento de nivel por lluvia o escurrimiento suele diluir las sales (baja la CE), mientras que la evaporación concentra los solutos (sube la CE).",
-      "Los cambios de nivel también pueden arrastrar sedimentos (aumento de turbidez) o modificar la mezcla de la columna de agua, lo que se refleja en el pH y en el oxígeno disuelto.",
-    ],
     turb: [
       "La turbidez es la pérdida de transparencia del agua causada por partículas en suspensión (arcillas, limos, materia orgánica, microorganismos y algas). Estas partículas dispersan y absorben la luz.",
       "El sensor óptico TS-300B emite luz y estima la turbidez en unidades NTU (0 a 1000 NTU): valores más altos indican agua más turbia. El sistema marca alerta a partir de 75 NTU y estado crítico a partir de 100 NTU.",
+    ],
+    bat: [
+      "El nodo se alimenta de forma autónoma mediante dos baterías de ion-litio 18650 en serie (2S: 6.0 V descargadas a 8.4 V completamente cargadas) reguladas a 5.0 V mediante un convertidor Buck LM2596.",
+      "El voltaje del paquete se mide en el pin GPIO 35 del ESP32 a través de un divisor resistivo de factor 3 (R1 = 20 kΩ, R2 = 10 kΩ, máximo 2.80 V en el ADC) y se convierte a porcentaje usando la curva de descarga Li-ion 2S. Se marca alerta con ≤ 20 % y estado crítico con ≤ 10 % para recargar a tiempo sin dañar las celdas.",
     ],
   };
   const METODO = [
     ["Conductividad eléctrica", "Sensor de conductividad TDS Meter V1.0 de DFRobot conectado al ADC del ESP32", "Mide el voltaje proporcional a los sólidos disueltos y estima la conductividad eléctrica en µS/cm (rango 0–2000 µS/cm).", "µS/cm"],
     ["pH", "Electrodo combinado de vidrio con módulo acondicionador PH-4502C", "La membrana de vidrio genera un potencial proporcional al pH (rango 0–14).", "unidades de pH"],
-    ["Nivel del agua", "Sensor ultrasónico AJ-SR04M", "Mide el tiempo de vuelo de un pulso ultrasónico hasta la superficie del agua y calcula el nivel respecto a una altura de 800 cm al fondo.", "cm"],
     ["Turbidez", "Sensor óptico TS-300B (emisor y fotodetector)", "Mide la atenuación de luz en el agua y la convierte a NTU (0–1000 NTU); valores más altos indican mayor turbidez.", "NTU"],
+    ["Batería (2×18650)", "Divisor resistivo 20 kΩ / 10 kΩ en GPIO 35 + Buck LM2596", "Mide el voltaje del paquete 2S 18650 (6.0–8.4 V) reducido a ≤ 2.80 V en el ADC y calcula la carga restante (%).", "% / V"],
     ["Temperatura del agua", "Termómetro (registro manual)", "Se usa para corregir la CE a 25 °C con un coeficiente lineal.", "°C"],
   ];
   const GLOSARIO = [
@@ -444,7 +444,7 @@
     vinetas([
       `Resolución temporal usada en este informe: ${NOMBRE_MODO[ctx.modo]}.`,
       "Se consideran interrupciones los lapsos en los que no llegó ninguna lectura durante más del triple del intervalo esperado; en esos lapsos las gráficas se cortan y no se interpolan valores.",
-      `La referencia de CE y de nivel es la mediana de las primeras lecturas válidas (valor habitual del sitio). Si no hay suficientes lecturas se usan ${cfg.ce.refFija} µS/cm y ${cfg.nivel.refFija} cm.`,
+      `La referencia de CE es la mediana de las primeras lecturas válidas (valor habitual del sitio). Si no hay suficientes lecturas se usa ${cfg.ce.refFija} µS/cm.`,
       `La CE se corrige a 25 °C con CE25 = CE / [1 + ${cfg.temp.alfa / 100}·(T - 25)], usando la temperatura del agua medida con termómetro (vigente ${cfg.temp.vigenciaH} h).`,
       "Control de calidad: se excluyen de las estadísticas las lecturas imposibles (CE menor a " + cfg.ce.minValida + " µS/cm, pH fuera de 1 a 13, turbidez fuera de 0 a 1000 NTU), que indican sensor fuera del agua, seco o desconectado, y, con lecturas crudas, los picos aislados detectados con el filtro de Hampel (lectura que se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas, 1.4826·MAD). Un cambio real que se sostiene no se excluye. Las lecturas excluidas se conservan en el anexo de lecturas.",
       "Las estadísticas se calculan sobre todas las lecturas válidas del periodo. El intervalo de confianza de la media supone lecturas independientes; como las lecturas consecutivas están correlacionadas, debe tomarse como una estimación optimista.",
@@ -455,8 +455,8 @@
       body: [
         ["CE", `Dentro de ±${cfg.ce.amarillo} % de la referencia`, `Entre ±${cfg.ce.amarillo} % y ±${cfg.ce.rojo} %`, `Más de ±${cfg.ce.rojo} %`],
         ["pH", `${cfg.ph.verdeMin} a ${cfg.ph.verdeMax}`, `${cfg.ph.amarilloMin}-${cfg.ph.verdeMin} o ${cfg.ph.verdeMax}-${cfg.ph.amarilloMax}`, `< ${cfg.ph.amarilloMin} o > ${cfg.ph.amarilloMax}`],
-        ["Nivel", `< ${cfg.nivel.amarillo} cm`, `${cfg.nivel.amarillo} a ${cfg.nivel.rojo} cm`, `≥ ${cfg.nivel.rojo} cm (máx. seguro)`],
         ["Turbidez", `< ${cfg.turb.amarillo} NTU`, `${cfg.turb.amarillo} a ${cfg.turb.rojo} NTU`, `≥ ${cfg.turb.rojo} NTU`],
+        ["Batería (2×18650)", `> ${cfg.bat.amarillo} %`, `${cfg.bat.rojo} a ${cfg.bat.amarillo} %`, `≤ ${cfg.bat.rojo} % (recargar)`],
       ].map((f) => f.map(pt)),
       columnStyles: { 0: { cellWidth: 26, fontStyle: "bold" } },
     }, "Rangos usados para clasificar cada lectura.");
@@ -632,7 +632,7 @@
       for (const s of conK) {
         const r = R[s][k];
         const A = ctx.analisis[s];
-        const banda = k === "ph" ? { a: cfg.ph.verdeMin, b: cfg.ph.verdeMax } : k === "ce" && A.refs.ce ? { a: A.refs.ce * (1 - cfg.ce.amarillo / 100), b: A.refs.ce * (1 + cfg.ce.amarillo / 100) } : k === "nivel" && A.refs.nivel != null ? { a: A.refs.nivel - cfg.nivel.amarillo, b: A.refs.nivel + cfg.nivel.amarillo } : null;
+        const banda = k === "ph" ? { a: cfg.ph.verdeMin, b: cfg.ph.verdeMax } : k === "ce" && A.refs.ce ? { a: A.refs.ce * (1 - cfg.ce.amarillo / 100), b: A.refs.ce * (1 + cfg.ce.amarillo / 100) } : k === "bat" ? { a: cfg.bat.amarillo, b: 100 } : null;
         const hg = histograma(r.vals, dec, v.unidad, banda);
         imagen(hg.img, 64, `Histograma de ${nomMin(k)}${sisTxt(s)} (${hg.k} clases, regla de Sturges). Línea punteada: media${banda ? "; zona verde: rango normal" : ""}.`);
         const modal = hg.cuenta.indexOf(Math.max(...hg.cuenta));
@@ -754,10 +754,11 @@
           const clase = m < 6.5 ? "ligeramente ácida" : m <= 7.2 ? "prácticamente neutra" : m <= 8.5 ? "ligeramente alcalina" : "alcalina";
           parrafo(`${pre}El agua fue ${clase}. Como el pH es logarítmico, el promedio aritmético de los valores de pH (${U.fmt(m, 3)}) no es exactamente igual al pH que corresponde a la concentración media de H+ (${U.fmt(phH, 3)}); la diferencia es ${Math.abs(m - phH) < 0.01 ? "despreciable aquí porque el pH varió poco" : "apreciable, ya que los valores más ácidos pesan más en la concentración de H+"}. ${m > 7.5 ? "Un pH ligeramente alcalino es común en lagunas con actividad fotosintética y presencia de bicarbonatos." : m < 6.5 ? "Un pH ácido puede relacionarse con materia orgánica en descomposición o con aporte de CO2." : ""}`);
           parrafo(r.reg && r.reg.horas >= 3 ? `En el periodo, el pH ${r.reg.pendiente > 0.005 ? "tendió a subir, compatible con fotosíntesis activa (consumo de CO2) durante las horas de luz" : r.reg.pendiente < -0.005 ? "tendió a bajar, compatible con predominio de respiración o con aporte de CO2" : "se mantuvo prácticamente constante, lo que sugiere buena capacidad amortiguadora del sistema de carbonatos"}.` : "");
-        } else if (k === "nivel") {
-          parrafo(`${pre}El nivel varió ${U.fmt(r.d.rango, 1)} cm en el periodo${A.refs.nivel != null ? ` respecto a una referencia de ${U.fmt(A.refs.nivel, 1)} cm` : ""}. ${r.d.rango < 1 ? "Una variación menor a 1 cm se encuentra dentro de la resolución práctica del sensor ultrasónico y del oleaje superficial, por lo que el nivel puede considerarse constante." : "Este cambio puede deberse a lluvia, escurrimiento, evaporación o extracción, y debe considerarse al interpretar la CE (dilución o concentración de sales)."}`);
         } else if (k === "turb") {
           parrafo(`${pre}La turbidez ${Math.abs(r.fin - r.ini) <= r.d.de * 0.5 ? "se mantuvo estable" : r.fin > r.ini ? "aumentó (el agua se enturbió)" : "disminuyó (el agua se aclaró)"} durante el periodo, con media de ${U.fmt(r.d.media, 1)} NTU y máximo de ${U.fmt(r.d.max, 1)} NTU (umbral crítico del sistema: ${cfg.turb.rojo} NTU).`);
+        } else if (k === "bat") {
+          const consumo = r.ini - r.fin;
+          parrafo(`${pre}La batería 2×18650 pasó de ${U.fmt(r.ini, 0)} % al inicio a ${U.fmt(r.fin, 0)} % al cierre (${consumo >= 0 ? `descarga de ${U.fmt(consumo, 1)} %` : `recarga de ${U.fmt(-consumo, 1)} %`}), con un mínimo de ${U.fmt(r.d.min, 0)} %. ${r.d.min <= cfg.bat.rojo ? "Alcanzó nivel crítico (≤ 10 %); se recomienda recargar las celdas 18650 antes de la siguiente jornada." : r.d.min <= cfg.bat.amarillo ? "Descendió a zona de alerta (≤ 20 %); programe recarga pronto." : "Se mantuvo dentro del rango seguro de operación (> 20 %)."}`);
         }
       }
 
@@ -785,12 +786,9 @@
     /* ======================= 5. RELACIÓN ENTRE VARIABLES ======================= */
     // [a, b, signo esperado (+1 directa, -1 inversa, 0 sin expectativa), explicación]
     const pares = [
-      ["ce", "nivel", -1, "Al subir el nivel por lluvia o escurrimiento se espera dilución de las sales y menor CE (relación inversa)."],
       ["ce", "ph", 1, "La disolución de carbonatos y bicarbonatos aumenta a la vez la CE y el pH (relación directa)."],
       ["ce", "turb", 1, "Un aporte de sedimentos suele traer también sales disueltas: mayor turbidez (NTU) junto con mayor CE (relación directa)."],
       ["ph", "turb", 1, "La proliferación de algas enturbia el agua (más NTU) y eleva el pH por fotosíntesis (relación directa)."],
-      ["ph", "nivel", 0, "No se espera una relación directa; cambios de nivel pueden alterar la mezcla y el equilibrio de carbonatos en cualquier sentido."],
-      ["nivel", "turb", 1, "Las crecidas pueden resuspender sedimentos y elevar la turbidez en NTU (relación directa)."],
     ];
     const sisCorr = sistemas.filter((s) => Object.keys(R[s]).length >= 2);
     if (sisCorr.length) {
@@ -921,7 +919,7 @@
           filasQ.push([...(varios ? [nomS(s)] : []), NOMBRE[k], tot.toLocaleString("es-MX"), x.imposibles.toLocaleString("es-MX"), x.picos.toLocaleString("es-MX"), `${U.fmt((100 * exc) / tot, 2)} %`, String(fallas.length), fallas.length ? U.duracion(fallas.reduce((a, q) => a + Math.max(q.fin - q.ini, A0(s)), 0)) : "—"]);
         }
       }
-      parrafo(`Criterios: lectura imposible si la CE es menor a ${cfg.ce.minValida} µS/cm, el pH está fuera de 1 a 13 o la turbidez está fuera de 0 a 1000 NTU; pico aislado si, con lecturas crudas, se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas (1.4826·MAD) y de un mínimo por parámetro (CE: 10 µS/cm o 5 %; pH: 0.3; turbidez: 25 NTU; nivel: 5 cm). Se considera episodio de posible falla de sensor cuando hay 4 o más lecturas imposibles seguidas.${ctx.modo !== "crudo" ? " Este informe usa promedios, por lo que no se buscaron picos aislados." : ""}`, { tam: 10 });
+      parrafo(`Criterios: lectura imposible si la CE es menor a ${cfg.ce.minValida} µS/cm, el pH está fuera de 1 a 13, la turbidez está fuera de 0 a 1000 NTU o la batería está fuera de 0 a 100 %; pico aislado si, con lecturas crudas, se aparta de la mediana de sus 7 vecinas de cada lado más de 3 desviaciones robustas (1.4826·MAD) y de un mínimo por parámetro (CE: 10 µS/cm o 5 %; pH: 0.3; turbidez: 25 NTU; batería: 10 %). Se considera episodio de posible falla de sensor cuando hay 4 o más lecturas imposibles seguidas.${ctx.modo !== "crudo" ? " Este informe usa promedios, por lo que no se buscaron picos aislados." : ""}`, { tam: 10 });
       if (filasQ.length) tabla({
         head: [[...(varios ? ["Equipo"] : []), "Parámetro", "Lecturas", "Imposibles", "Picos aislados", "Excluidas", "Episodios de falla", "Tiempo en falla"]],
         body: filasQ.map((f) => f.map(pt)),
@@ -1068,7 +1066,7 @@
       const paso = Math.max(1, Math.ceil(F.length / MAXF));
       if (varios) subseccion(nomS(s));
       parrafo(`${paso > 1 ? `Por su extensión se incluye una de cada ${paso} lecturas (${Math.ceil(F.length / paso).toLocaleString("es-MX")} de ${F.length.toLocaleString("es-MX")}). El archivo de Excel contiene todas.` : `Se incluyen las ${F.length.toLocaleString("es-MX")} lecturas del periodo.`} Los valores marcados con * son lecturas anómalas, excluidas de la estadística.`, { tam: 9.5, col: GRIS });
-      const cols = [["t", "Fecha y hora"], ...[["ce", "CE (µS/cm)"], ["ce25", "CE25 (µS/cm)"], ["ph", "pH"], ["nivel", "Nivel (cm)"], ["turb", "Turb. (NTU)"]].filter(([k]) => A.presentes[k]), ["est", "Estado"]];
+      const cols = [["t", "Fecha y hora"], ...[["ce", "CE (µS/cm)"], ["ce25", "CE25 (µS/cm)"], ["ph", "pH"], ["turb", "Turb. (NTU)"], ["bat", "Batería (%)"], ["vbat", "V Pila (V)"]].filter(([k]) => A.presentes[k]), ["est", "Estado"]];
       const filas = [];
       for (let i = 0; i < F.length; i += paso) {
         const f = F[i];
@@ -1119,11 +1117,11 @@
         ["CE: alerta / crítico", `±${cfg.ce.amarillo} % / ±${cfg.ce.rojo} % de la referencia`],
         ["CE: referencia de respaldo / mínima válida", `${cfg.ce.refFija} µS/cm / ${cfg.ce.minValida} µS/cm`],
         ["pH: normal / alerta", `${cfg.ph.verdeMin}-${cfg.ph.verdeMax} / ${cfg.ph.amarilloMin}-${cfg.ph.amarilloMax}`],
-        ["Nivel: alerta / crítico", `≥ ${cfg.nivel.amarillo} cm / ≥ ${cfg.nivel.rojo} cm (fondo ${cfg.nivel.maxFondo || 800} cm)`],
         ["Turbidez: alerta / crítico", `≥ ${cfg.turb.amarillo} NTU / ≥ ${cfg.turb.rojo} NTU`],
+        ["Batería (2×18650): alerta / crítico", `≤ ${cfg.bat.amarillo} % / ≤ ${cfg.bat.rojo} % (${cfg.bat.vMin}–${cfg.bat.vMax} V)`],
         ["Coeficiente de temperatura de la CE", `${cfg.temp.alfa} %/°C (vigencia de la temperatura ${cfg.temp.vigenciaH} h)`],
-        ["Control de calidad: lecturas imposibles", `CE < ${cfg.ce.minValida} µS/cm · pH < 1 o > 13 · turbidez < 0 o > 1000 NTU`],
-        ["Control de calidad: picos aislados", "Hampel, ventana ±7 lecturas, 3·1.4826·MAD (mín. CE 10 µS/cm o 5 %, pH 0.3, turbidez 25 NTU, nivel 5 cm)"],
+        ["Control de calidad: lecturas imposibles", `CE < ${cfg.ce.minValida} µS/cm · pH < 1 o > 13 · turbidez < 0 o > 1000 NTU · batería < 0 o > 100 %`],
+        ["Control de calidad: picos aislados", "Hampel, ventana ±7 lecturas, 3·1.4826·MAD (mín. CE 10 µS/cm o 5 %, pH 0.3, turbidez 25 NTU, batería 10 %)"],
         ["Mantenimiento recomendado", `Recalibrar cada ${S.MANT.diasRecal} días · limpiar electrodos cada ${S.MANT.diasLimpieza} días`],
         ["Temporadas", S.TEMPORADAS.map((x) => `${x.nombre}: ${x.txt}`).join(" · ")],
         ["Resolución del informe", NOMBRE_MODO[ctx.modo]],
