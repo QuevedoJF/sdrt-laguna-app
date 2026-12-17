@@ -1362,6 +1362,11 @@ dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, 
   dialog.dlg-ia[open] {
     height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
   }
+  dialog.dlg-ia .dlg-cab { flex-wrap: wrap; gap: 8px; }
+  dialog.dlg-ia .dlg-cab h2 { flex: 1 1 100%; font-size: 16px; }
+  dialog.dlg-ia .fila-btns { width: 100%; flex-wrap: wrap; gap: 6px; }
+  dialog.dlg-ia .fila-btns .btn.chico { font-size: 12px; padding: 5px 10px; min-height: 32px; }
+  dialog.dlg-ia .fila-btns .btn-ico { margin-left: auto; }
   .ia-entrada { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
 
