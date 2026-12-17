@@ -188,6 +188,14 @@
     </div>
   </header>
 
+  <nav class="nav-secciones" id="nav-secciones" role="tablist" aria-label="Secciones del panel">
+    <button type="button" role="tab" data-sec="todo" aria-selected="true">Resumen</button>
+    <button type="button" role="tab" data-sec="mapa" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg>Mapa GPS</button>
+    <button type="button" role="tab" data-sec="graficas" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-pulso"/></svg>Gráficas</button>
+    <button type="button" role="tab" data-sec="alertas" aria-selected="false">Alertas y notas</button>
+    <button type="button" role="tab" data-sec="datos" aria-selected="false">Tablas y datos</button>
+  </nav>
+
   <section class="vivo-panel" id="vivo-panel" aria-label="Estado del nodo"></section>
 
   <div class="cuerpo">
@@ -197,6 +205,50 @@
       <section class="panel" id="p-bitacora" aria-label="Alertas e interrupciones"></section>
       <section class="panel" id="p-notas" aria-label="Notas de campo"></section>
     </aside>
+
+    <section class="bloque" id="p-mapa" aria-label="Mapa GPS de la Laguna de las Ilusiones">
+      <div class="bloque-cab">
+        <div>
+          <h2>Mapa GPS · Laguna de las Ilusiones</h2>
+          <p class="bloque-sub">Ubicación en vivo del nodo sensor, vista satelital y distancia desde tu GPS</p>
+        </div>
+        <div class="mapa-capas" role="group" aria-label="Tipo de mapa">
+          <button type="button" class="btn chico" data-mapa-capa="satelite" aria-pressed="true">Satélite</button>
+          <button type="button" class="btn chico" data-mapa-capa="mapa" aria-pressed="false">Mapa</button>
+        </div>
+      </div>
+      <div class="mapa-card">
+        <div class="mapa-visor" id="mapa-visor" role="region" aria-label="Mapa interactivo de la Laguna de las Ilusiones">
+          <div class="mapa-tiles" id="mapa-tiles" aria-hidden="true"></div>
+          <div class="mapa-pines" id="mapa-pines"></div>
+          <div class="mapa-hud" id="mapa-hud" aria-live="polite"></div>
+          <div class="mapa-controles" aria-label="Controles del mapa">
+            <button type="button" class="mapa-ctrl" id="mapa-zoom-in" title="Acercar" aria-label="Acercar">+</button>
+            <button type="button" class="mapa-ctrl" id="mapa-zoom-out" title="Alejar" aria-label="Alejar">−</button>
+            <button type="button" class="mapa-ctrl" id="mapa-centrar-nodo" title="Centrar en el nodo" aria-label="Centrar en el nodo"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg></button>
+            <button type="button" class="mapa-ctrl" id="mapa-btn-gps" title="Activar mi ubicación GPS" aria-label="Mi ubicación GPS" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg></button>
+          </div>
+          <div class="mapa-credito" id="mapa-credito"></div>
+        </div>
+        <div class="mapa-panel">
+          <div class="mapa-info-bloque">
+            <span class="mapa-etq">Ubicación del Nodo SDRT</span>
+            <b class="num" id="mapa-nodo-coords">18.00650° N, 92.93080° O</b>
+            <p class="nota" id="mapa-gps-estado">Activa el GPS para ver tu ubicación en la laguna y la distancia al nodo.</p>
+            <div class="mapa-acciones">
+              <button type="button" class="btn chico prim" id="mapa-btn-fijar-gps" disabled>Fijar nodo en mi GPS</button>
+              <button type="button" class="btn chico" id="mapa-btn-mover" aria-pressed="false">Mover nodo en mapa</button>
+              <button type="button" class="btn chico" id="mapa-ver-laguna">Ver toda la laguna</button>
+              <a class="btn chico" id="mapa-lnk-gmaps" href="https://www.google.com/maps/search/?api=1&query=18.006500,-92.930800" target="_blank" rel="noopener">Abrir en Maps</a>
+            </div>
+          </div>
+          <div class="mapa-info-bloque">
+            <span class="mapa-etq">Zonas de la Laguna de las Ilusiones</span>
+            <div class="mapa-puntos" id="mapa-puntos"></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section class="bloque oculto" id="p-graficas" aria-label="Gráficas en el tiempo">
       <div class="bloque-cab">
@@ -212,50 +264,6 @@
       <div class="graficas" id="graficas"></div>
     </section>
   </div>
-
-  <section class="bloque" id="p-mapa" aria-label="Mapa GPS de la Laguna de las Ilusiones">
-    <div class="bloque-cab">
-      <div>
-        <h2>Mapa GPS · Laguna de las Ilusiones</h2>
-        <p class="bloque-sub">Ubicación en vivo del nodo sensor, vista satelital y distancia desde tu GPS</p>
-      </div>
-      <div class="mapa-capas" role="group" aria-label="Tipo de mapa">
-        <button type="button" class="btn chico" data-mapa-capa="satelite" aria-pressed="true">Satélite</button>
-        <button type="button" class="btn chico" data-mapa-capa="mapa" aria-pressed="false">Mapa</button>
-      </div>
-    </div>
-    <div class="mapa-card">
-      <div class="mapa-visor" id="mapa-visor" role="region" aria-label="Mapa interactivo de la Laguna de las Ilusiones">
-        <div class="mapa-tiles" id="mapa-tiles" aria-hidden="true"></div>
-        <div class="mapa-pines" id="mapa-pines"></div>
-        <div class="mapa-hud" id="mapa-hud" aria-live="polite"></div>
-        <div class="mapa-controles" aria-label="Controles del mapa">
-          <button type="button" class="mapa-ctrl" id="mapa-zoom-in" title="Acercar" aria-label="Acercar">+</button>
-          <button type="button" class="mapa-ctrl" id="mapa-zoom-out" title="Alejar" aria-label="Alejar">−</button>
-          <button type="button" class="mapa-ctrl" id="mapa-centrar-nodo" title="Centrar en el nodo" aria-label="Centrar en el nodo"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg></button>
-          <button type="button" class="mapa-ctrl" id="mapa-btn-gps" title="Activar mi ubicación GPS" aria-label="Mi ubicación GPS" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg></button>
-        </div>
-        <div class="mapa-credito" id="mapa-credito"></div>
-      </div>
-      <div class="mapa-panel">
-        <div class="mapa-info-bloque">
-          <span class="mapa-etq">Ubicación del Nodo SDRT</span>
-          <b class="num" id="mapa-nodo-coords">18.00650° N, 92.93080° O</b>
-          <p class="nota" id="mapa-gps-estado">Activa el GPS para ver tu ubicación en la laguna y la distancia al nodo.</p>
-          <div class="mapa-acciones">
-            <button type="button" class="btn chico prim" id="mapa-btn-fijar-gps" disabled>Fijar nodo en mi GPS</button>
-            <button type="button" class="btn chico" id="mapa-btn-mover" aria-pressed="false">Mover nodo en mapa</button>
-            <button type="button" class="btn chico" id="mapa-ver-laguna">Ver toda la laguna</button>
-            <a class="btn chico" id="mapa-lnk-gmaps" href="https://www.google.com/maps/search/?api=1&query=18.006500,-92.930800" target="_blank" rel="noopener">Abrir en Maps</a>
-          </div>
-        </div>
-        <div class="mapa-info-bloque">
-          <span class="mapa-etq">Zonas de la Laguna de las Ilusiones</span>
-          <div class="mapa-puntos" id="mapa-puntos"></div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="bloque oculto" id="p-datos" aria-label="Datos del periodo">
     <div class="bloque-cab">

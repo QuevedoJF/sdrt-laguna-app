@@ -469,7 +469,23 @@
     render();
   }
 
+  function iniciarNavegacion() {
+    const nav = $("#nav-secciones");
+    const main = $("#principal");
+    if (!nav || !main) return;
+    const botones = Array.from(nav.querySelectorAll("[data-sec]"));
+    const activar = (sec) => {
+      main.dataset.seccion = sec;
+      botones.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sec === sec)));
+      if (sec === "mapa" || sec === "todo") setTimeout(render, 20);
+      if (sec === "graficas" || sec === "todo") setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
+    };
+    botones.forEach((b) => b.addEventListener("click", () => activar(b.dataset.sec || "todo")));
+    activar("todo");
+  }
+
   function iniciar() {
+    iniciarNavegacion();
     const d = asegurarDom();
     if (!d) return;
     enlazarInteraccion(d);
