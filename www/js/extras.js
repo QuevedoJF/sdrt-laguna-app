@@ -508,7 +508,21 @@
     if (instalada) { const b = $("#btn-instalar-pie"); if (b) b.hidden = true; }
   })();
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    if (NATIVA) {
+      // En la app Android los archivos ya son locales (APK u OTA); un Service Worker viejo congela actualizaciones.
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ("caches" in window) {
+          caches.keys()
+            .then((ks) => Promise.all(ks.filter((k) => k.startsWith("sdrt-")).map((k) => caches.delete(k))))
+            .catch(() => {});
+        }
+      });
+    } else {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
   }
 
   /* ======================= 9. Novedades y aviso de actualización ======================= */

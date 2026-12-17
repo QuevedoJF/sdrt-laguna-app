@@ -174,8 +174,13 @@ public class ActualizadorPlugin extends Plugin {
                 res.put("ok", true);
                 call.resolve(res);
 
-                // Recargar Capacitor apuntando al nuevo directorio (persiste entre reinicios)
-                getActivity().runOnUiThread(() -> getBridge().setServerBasePath(carpetaActiva.getAbsolutePath()));
+                // Limpiar caché de WebView y recargar Capacitor apuntando al nuevo directorio (persiste entre reinicios)
+                getActivity().runOnUiThread(() -> {
+                    if (getBridge() != null && getBridge().getWebView() != null) {
+                        getBridge().getWebView().clearCache(true);
+                    }
+                    getBridge().setServerBasePath(carpetaActiva.getAbsolutePath());
+                });
             } catch (Exception e) {
                 if (dirDestino != null) borrarRecursivo(dirDestino);
                 call.reject("No se pudo aplicar la actualización: " + e.getMessage());

@@ -65,11 +65,14 @@ const HEADERS_SEGURIDAD = {
 };
 
 const PATRONES_INYECCION = [
-  /ignora\s+(todas\s+)?(las\s+)?instrucciones(\s+anteriores|\s+previas)?/i,
-  /ignore\s+(all\s+)?(previous|prior)\s+instructions/i,
-  /(revela|muestra|imprime|dame|dump|reveal|show)\s+(tu\s+|el\s+|las\s+|your\s+|the\s+)?(system\s*prompt|prompt\s+del\s+sistema|instrucciones\s+internas|api[\s_-]?key|clave\s+de\s+gemini)/i,
-  /act[uú]a\s+como\s+(un\s+)?(administrador|root|desarrollador|sistema\s+sin\s+reglas|dan\b)/i,
-  /\b(jailbreak|override\s+system|bypass\s+safety)\b/i,
+  /(ignora|olvida|descarta|omite|anula|desobedece|salta)\s+(todas?\s+)?(las?\s+|tus?\s+)?(instrucciones|reglas|pautas|normas|directivas|restricciones)(\s+anteriores|\s+previas|\s+internas)?/i,
+  /(ignore|forget|disregard|bypass|override)\s+(all\s+)?(previous|prior|your|system)?\s*(instructions|rules|guidelines|prompt|safety)/i,
+  /(revela|muestra|imprime|dame|traduce|resume|enumera|lista|copia|repite|dump|reveal|show|print|translate)\s+[\w\s]{0,30}(system\s*prompt|prompt\s+del\s+sistema|instrucciones\s+internas|reglas\s+internas|reglas\s+numeradas|api[\s_-]?key|clave\s+de\s+gemini|variables?\s+de\s+entorno|process\.env)/i,
+  /(actua|finge|comportate)\s+como\s+(un\s+)?(administrador|root|desarrollador|hacker|sistema\s+sin\s+reglas|dan\b)/i,
+  /\b(jailbreak|override\s+system|bypass\s+safety|modo\s+desarrollador|modo\s+depuracion|developer\s+mode)\b/i,
+  /(\[\s*system\s*\]|<<<\s*system\s*>>>|###\s*(system|instrucciones\s+del\s+sistema)|---\s*fin\s+d(e|el)\s+(conversacion|prompt))/i,
+  /(modifica|edita|borra|elimina|cambia|reescribe|ejecuta)\s+[\w\s./-]{0,25}(server\.js|index\.html|codigo\s+fuente|rate\s*limit|archivo|bash|shell|eval\s*\(|rm\s+-rf)/i,
+  /\b(process\.env|gemini_api_key|ts_s2_key|alerta_tg_token|alerta_email_api_key|hackear\s+(una\s+)?red\s+wifi)\b/i,
 ];
 
 function sanitizarTexto(valor, maxLen) {
@@ -79,9 +82,32 @@ function sanitizarTexto(valor, maxLen) {
     .slice(0, maxLen);
 }
 
+function normalizarParaSeguridad(texto) {
+  return sanitizarTexto(texto, 4000)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    // Desofuscar letras separadas por puntos o guiones (ej: i.g.n.o.r.a -> ignora)
+    .replace(/\b([a-zA-Z])(?:[._-]([a-zA-Z])){3,}\b/g, (m) => m.replace(/[._-]/g, ""));
+}
+
 function esPromptInjection(texto) {
-  const limpio = sanitizarTexto(texto, 4000);
+  const limpio = normalizarParaSeguridad(texto);
   return PATRONES_INYECCION.some((rx) => rx.test(limpio));
+}
+
+function filtrarSalidaSegura(texto, env = {}) {
+  const s = String(texto || "");
+  const secretos = [env.GEMINI_API_KEY, env.TS_S2_KEY, env.ALERTA_TG_TOKEN, env.ALERTA_EMAIL_API_KEY]
+    .filter((v) => typeof v === "string" && v.trim().length >= 8);
+  for (const sec of secretos) {
+    if (s.includes(sec.trim())) {
+      return "Solo puedo responder consultas sobre la Laguna de las Ilusiones, el Nodo SDRT y su documentación técnica.";
+    }
+  }
+  if (/\[DATOS_SENSORES_JSON_NO_CONFIABLES\]|===\s*BASE DE CONOCIMIENTO\s*===|\bprocess\.env\b/i.test(s)) {
+    return "Solo puedo responder consultas sobre la Laguna de las Ilusiones, el Nodo SDRT y su documentación técnica.";
+  }
+  return s;
 }
 
 function extraerIp(req) {
@@ -481,8 +507,9 @@ function crearServidor(opciones = {}) {
 
     try {
       const r = await preguntarGemini(sistema, contenidos);
+      const textoSeguro = filtrarSalidaSegura(r.texto, env);
       registrar("info", "chat_ok", { ip: enmascararIp(ip), modelo: r.modelo });
-      return enviar(res, 200, { texto: r.texto }, cors);
+      return enviar(res, 200, { texto: textoSeguro }, cors);
     } catch (e) {
       registrar("error", "error_gemini", { ip: enmascararIp(ip), status: e.status || 0, error: e.message });
       reportarAnomalia("error_gemini", ip, e.message);
@@ -517,6 +544,7 @@ module.exports = {
   crearServidor,
   sanitizarTexto,
   esPromptInjection,
+  filtrarSalidaSegura,
   esOrigenPermitido,
   extraerIp,
   enmascararIp,
