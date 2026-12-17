@@ -356,4 +356,16 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(manifest.includes('android.permission.ACCESS_FINE_LOCATION" />'));
     assert.ok(manifest.includes('ACCESS_BACKGROUND_LOCATION" tools:node="remove"'));
   });
+
+  it("TC-F-12: autoría de residencia íntegra con watchdog y tablas móviles sin trampa de scroll vertical", () => {
+    const ctx = cargarEnSandbox(["js/utilidades.js"]);
+    const U = ctx.window.SDRT.u;
+    const css = fs.readFileSync(path.join(RAIZ_WEB, "css/estilos.css"), "utf8");
+    const appJs = fs.readFileSync(path.join(RAIZ_WEB, "js/app.js"), "utf8");
+
+    assert.equal(U.firma(), 0x3d6f24d5, "La firma criptográfica de autoría debe permanecer intacta");
+    assert.equal(U.autoria().autores.length, 2);
+    assert.ok(appJs.includes("MutationObserver"), "app.js debe proteger #cr-sdrt con MutationObserver");
+    assert.ok(css.includes(".tabla-scroll { max-height: none !important; overflow-x: auto; overflow-y: visible !important;"), "Las tablas en móvil no deben atrapar el scroll vertical");
+  });
 });

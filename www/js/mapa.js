@@ -402,6 +402,9 @@
 
     d.visor.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button, a")) return;
+      const main = $("#principal");
+      const enResumenTactil = e.pointerType === "touch" && main && main.dataset.seccion === "todo" && !st.modoMover;
+      if (enResumenTactil) return; // En Resumen táctil prioriza el scroll vertical de la página
       d.visor.setPointerCapture(e.pointerId);
       iniciar(e.clientX, e.clientY);
     });

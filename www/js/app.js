@@ -1131,23 +1131,41 @@
   function creditos() {
     const a = U.autoria();
     const autores = [...a.autores, ...(S.COLABORADORES || [])];
+    const firmaEsperada = autores.join("|");
+    let restaurando = false;
     const asegurar = () => {
-      let el = document.getElementById("cr-sdrt");
-      const pie = U.$(".pie-in") || document.body;
-      if (!el || !pie.contains(el)) {
-        el = h("div", { id: "cr-sdrt", class: "creditos" });
-        pie.appendChild(el);
+      if (restaurando) return;
+      if (!_ok()) { bloquear(); return; }
+      restaurando = true;
+      try {
+        let el = document.getElementById("cr-sdrt");
+        const pie = U.$(".pie-in") || document.body;
+        if (!el || !pie.contains(el)) {
+          el = h("div", { id: "cr-sdrt", class: "creditos" });
+          pie.appendChild(el);
+        }
+        const actuales = Array.from(el.querySelectorAll("li")).map((li) => li.textContent.trim()).join("|");
+        if (actuales !== firmaEsperada) {
+          el.replaceChildren(
+            h("span", { class: "creditos-tit" }, `${a.proyecto} (${a.anio})`),
+            h("ul", { class: "creditos-lista" }, ...autores.map((nom) => h("li", {}, nom)))
+          );
+        }
+        el.title = `${a.proyecto}, ${a.anio}`;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.4 || parseFloat(cs.fontSize) < 9) {
+          el.setAttribute("style", "display:flex!important;visibility:visible!important;opacity:.88!important;font-size:11.5px!important");
+        }
+      } finally {
+        restaurando = false;
       }
-      el.replaceChildren(
-        h("span", { class: "creditos-tit" }, `${a.proyecto} (${a.anio})`),
-        h("ul", { class: "creditos-lista" }, ...autores.map((nom) => h("li", {}, nom)))
-      );
-      el.title = `${a.proyecto}, ${a.anio}`;
-      const cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.4 || parseFloat(cs.fontSize) < 9)
-        el.setAttribute("style", "display:block!important;visibility:visible!important;opacity:.85!important;font-size:11.5px!important");
     };
     asegurar();
+    if (typeof MutationObserver !== "undefined") {
+      const obs = new MutationObserver(() => asegurar());
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+    }
+    setInterval(asegurar, 15000);
     let m = U.$('meta[name="author"]');
     if (!m) { m = h("meta", { name: "author" }); document.head.appendChild(m); }
     m.content = a.autores.join(", ");

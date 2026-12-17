@@ -1127,11 +1127,15 @@ body::after {
   .tabla-stats.con-sis td.td-var { grid-column: 1 / -1; }
   .tarjeta-tabla .tabla-scroll { max-height: none; }
 
-  /* Historial y resumen diario en celular: scroll horizontal limpio sin columnas encimadas */
+  /* Historial y resumen diario en celular: sin trampa de scroll vertical (la página desliza fluido; las tablas solo horizontal) */
+  .tabla-scroll { max-height: none !important; overflow-x: auto; overflow-y: visible !important; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
   .tabla-scroll table { min-width: max-content; }
   .tabla-scroll .tabla-stats { min-width: 100%; }
   .tabla-scroll table td:first-child { position: static; box-shadow: none; }
-  .tabla-scroll table thead th { position: sticky; top: 0; z-index: 3; background-color: var(--papel-2); }
+  .tabla-scroll table thead th { position: static; background-color: var(--papel-2); }
+  .bitacora { max-height: none; overflow-y: visible; }
+  /* En la vista Resumen, permitir deslizar verticalmente sobre el mapa sin quedar atrapado */
+  main[data-seccion="todo"] .mapa-visor { touch-action: pan-y; }
   /* Permitir siempre scroll vertical fluido al deslizar el dedo sobre cualquier gráfica */
   .graf-caja canvas, .lienzo canvas, .lienzo-ch canvas, .ia-grafica canvas { touch-action: pan-y !important; }
 
@@ -1151,7 +1155,8 @@ body::after {
   .dlg .acciones { flex-wrap: wrap; }
   .pie-app { gap: 4px 16px; }
   .pie-link { padding: 4px 0; }
-  .pie-legal { width: 100%; gap: 2px 12px; margin-right: 0; line-height: 1.35; }
+  .pie-legal { width: 100%; gap: 4px 12px; margin-right: 0; line-height: 1.4; }
+  .pie-legal > span { flex-basis: 100%; font-weight: 600; color: var(--tinta-2); }
 }
 
 /* Telegram */
