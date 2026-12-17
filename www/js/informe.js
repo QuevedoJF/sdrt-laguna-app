@@ -430,8 +430,98 @@
     parrafo("El objetivo es describir con detalle qué ocurrió con cada parámetro medido —sus valores típicos, extremos, variabilidad y tendencia—, identificar los momentos en que se salió de los rangos normales, interpretar los resultados desde el punto de vista químico y evaluar la confiabilidad de los datos (continuidad de la transmisión y funcionamiento del equipo).");
     parrafo("El documento está organizado así: primero se describe el método de medición; después se presenta un resumen de lo observado; incluido el resumen por semana y la comparación entre temporadas del año; luego se analiza cada parámetro por separado (estadística descriptiva, distribución, evolución en el tiempo, excursiones, valores atípicos, control de calidad de las lecturas e interpretación química); a continuación se estudian las relaciones entre variables y, si aplica, la comparación entre los dos equipos; finalmente se evalúa la calidad de los datos, el mantenimiento y los cambios en los sensores, y se presentan conclusiones. Los anexos contienen un glosario, el registro completo de eventos y todas las lecturas.");
 
+    function dibujarMapaLagunaPdf(nodo) {
+      if (typeof document === "undefined") return null;
+      const cv = document.createElement("canvas");
+      cv.width = 920; cv.height = 420;
+      const g = cv.getContext("2d");
+      if (!g) return null;
+      const minLat = 17.999, maxLat = 18.019, minLng = -92.943, maxLng = -92.918;
+      const px = (lng) => 56 + ((lng - minLng) / (maxLng - minLng)) * (cv.width - 96);
+      const py = (lat) => (cv.height - 46) - ((lat - minLat) / (maxLat - minLat)) * (cv.height - 76);
+
+      // Fondo y cuadrícula geográfica
+      g.fillStyle = "#f4faf7"; g.fillRect(0, 0, cv.width, cv.height);
+      g.strokeStyle = "#d5e7de"; g.lineWidth = 1;
+      g.font = "12px sans-serif"; g.fillStyle = "#4d6b5e";
+      for (let lat = 18.000; lat <= 18.0181; lat += 0.004) {
+        const y = py(lat);
+        g.beginPath(); g.moveTo(56, y); g.lineTo(cv.width - 40, y); g.stroke();
+        g.fillText(`${lat.toFixed(3)}°N`, 6, y + 4);
+      }
+      for (let lng = -92.940; lng <= -92.919; lng += 0.005) {
+        const x = px(lng);
+        g.beginPath(); g.moveTo(x, 30); g.lineTo(x, cv.height - 46); g.stroke();
+        g.fillText(`${Math.abs(lng).toFixed(3)}°O`, x - 22, cv.height - 24);
+      }
+
+      // Silueta esquemática del espejo de agua de la Laguna de las Ilusiones
+      const poli = [
+        [18.0014, -92.9362], [18.0038, -92.9378], [18.0072, -92.9395], [18.0102, -92.9392],
+        [18.0106, -92.9355], [18.0082, -92.9332], [18.0124, -92.9295], [18.0168, -92.9248],
+        [18.0162, -92.9212], [18.0122, -92.9230], [18.0092, -92.9265], [18.0060, -92.9278],
+        [18.0030, -92.9288], [18.0012, -92.9318],
+      ];
+      g.beginPath();
+      poli.forEach(([la, lo], i) => (i ? g.lineTo(px(lo), py(la)) : g.moveTo(px(lo), py(la))));
+      g.closePath();
+      g.fillStyle = "rgba(46, 125, 91, 0.22)"; g.fill();
+      g.strokeStyle = "#174d38"; g.lineWidth = 2; g.stroke();
+
+      // Puntos de referencia
+      const pois = (S.mapa && S.mapa.PUNTOS_LAGUNA) || [
+        { nombre: "Parque Tomás Garrido", lat: 18.0029, lng: -92.9316 },
+        { nombre: "Mirador de las Águilas", lat: 18.0020, lng: -92.9344 },
+        { nombre: "Museo La Venta", lat: 18.0017, lng: -92.9355 },
+        { nombre: "Vaso Cencali", lat: 18.0086, lng: -92.9383 },
+        { nombre: "Vaso Bonanza (ITVH)", lat: 18.0152, lng: -92.9225 },
+      ];
+      g.font = "12px sans-serif";
+      for (const p of pois) {
+        const x = px(p.lng), y = py(p.lat);
+        g.fillStyle = "#174d38"; g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#1e3a2f"; g.fillText(p.nombre, x + 8, y + 4);
+      }
+
+      // Marcador del Nodo SDRT
+      const nx = Math.max(66, Math.min(cv.width - 50, px(nodo.lng)));
+      const ny = Math.max(40, Math.min(cv.height - 56, py(nodo.lat)));
+      g.fillStyle = "rgba(220, 38, 38, 0.2)"; g.beginPath(); g.arc(nx, ny, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#dc2626"; g.beginPath(); g.arc(nx, ny, 7, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#ffffff"; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = "#0b211a"; g.font = "bold 13px sans-serif";
+      g.fillText(`Nodo SDRT (${nodo.lat.toFixed(5)}°N, ${Math.abs(nodo.lng).toFixed(5)}°O)`, Math.min(nx + 12, cv.width - 280), ny - 10);
+
+      // Rosa de los vientos simple (Norte)
+      g.fillStyle = "#174d38"; g.font = "bold 13px sans-serif";
+      g.fillText("N ↑", cv.width - 66, 24);
+      g.fillStyle = "#35574a"; g.font = "11px sans-serif";
+      g.fillText("Reserva Ecológica Laguna de las Ilusiones · Villahermosa, Tabasco", 56, 20);
+      return cv.toDataURL("image/png");
+    }
+
     /* ======================= 2. MÉTODO ======================= */
     seccion("Sitio, equipo y método de medición");
+    subseccion("Ubicación geográfica (GPS) del sitio");
+    const nodoGps = (() => {
+      const g = U.leer ? U.leer("sdrt2_mapa_nodo", null) : null;
+      if (g && isFinite(+g.lat) && isFinite(+g.lng)) return { lat: +g.lat, lng: +g.lng, origen: g.origen || "GPS guardado" };
+      return { lat: 18.0065, lng: -92.9308, origen: "Laguna de las Ilusiones (referencia)" };
+    })();
+    tabla({
+      head: [["Dato geográfico", "Valor"]],
+      body: [
+        ["Sitio de monitoreo", "Reserva Ecológica Laguna de las Ilusiones, Villahermosa, Tabasco"],
+        ["Coordenadas del Nodo SDRT", `${nodoGps.lat.toFixed(5)}° N, ${Math.abs(nodoGps.lng).toFixed(5)}° O (${nodoGps.origen})`],
+        ["Enlace Google Maps", `https://maps.google.com/?q=${nodoGps.lat.toFixed(6)},${nodoGps.lng.toFixed(6)}`],
+      ].map((f) => f.map(pt)),
+      columnStyles: { 0: { cellWidth: 50, fontStyle: "bold" } },
+    }, "Ubicación GPS registrada para el Nodo SDRT.");
+    const imgMapa = dibujarMapaLagunaPdf(nodoGps);
+    if (imgMapa) {
+      imagen(imgMapa, 68, `Ubicación geográfica del Nodo SDRT (${nodoGps.lat.toFixed(5)}° N, ${Math.abs(nodoGps.lng).toFixed(5)}° O) y sectores principales de la Laguna de las Ilusiones.`);
+    }
+
     subseccion("Sistema de medición");
     parrafo(`Cada equipo (nodo) está basado en un microcontrolador ESP32 que lee sus sensores, calcula un estado de alerta (Normal, Alerta o Crítico) y envía los datos por WiFi a ThingSpeak cada ${cfg.intervaloS} segundos. En el periodo se analizaron ${ctx.sistemas.map((s) => nomS(s)).join(" y ")}.`);
     tabla({

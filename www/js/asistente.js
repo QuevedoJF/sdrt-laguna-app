@@ -391,6 +391,7 @@
     cont.scrollTop = cont.scrollHeight;
     const b = $("#ia-enviar"); if (b) b.disabled = ocupado;
     const borrar = $("#ia-borrar"); if (borrar) borrar.hidden = !mensajes.length;
+    const expBtn = $("#ia-exportar"); if (expBtn) expBtn.hidden = !mensajes.length;
     const nota = $("#ia-nota"); if (nota) nota.hidden = mensajes.length > 0;
   }
   const avisoEstado = (t) => { const el = $("#ia-estado"); if (el) el.textContent = t; };
@@ -425,6 +426,148 @@
     }
   }
 
+  const limpiarMd = (s) => String(s || "").replace(/`([^`]+)`/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2");
+
+  async function exportarChatPdf() {
+    if (!mensajes.length) return;
+    const btn = $("#ia-exportar");
+    if (btn) { btn.disabled = true; btn.textContent = "Generando…"; }
+    try {
+      const LIB = (S.exportar && S.exportar.LIB) || { jspdf: ["vendor/jspdf.umd.min.js"], autotable: ["vendor/jspdf.plugin.autotable.min.js"] };
+      if (!window.jspdf) await U.cargarScript(LIB.jspdf);
+      if (!window.jspdf.jsPDF.API.autoTable) await U.cargarScript(LIB.autotable);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const W = 210, H = 297, M = 16, ANCHO = W - 2 * M;
+      let y = 20;
+
+      const asegurar = (hNec) => { if (y + hNec > H - 18) { doc.addPage(); y = 20; } };
+      const textoPdf = (t, { tam = 10, bold = false, col = [15, 35, 28], indent = 0, sp = 4.6 } = {}) => {
+        doc.setFont("helvetica", bold ? "bold" : "normal");
+        doc.setFontSize(tam);
+        doc.setTextColor(...col);
+        const lineas = doc.splitTextToSize(limpiarMd(t), ANCHO - indent);
+        for (const l of lineas) {
+          asegurar(sp + 1);
+          doc.text(l, M + indent, y);
+          y += sp;
+        }
+      };
+
+      // Encabezado del documento
+      doc.setFillColor(20, 82, 59);
+      doc.rect(0, 0, W, 14, "F");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(255, 255, 255);
+      doc.text("Consulta a la IA · Laguna de las Ilusiones (Nodo SDRT)", M, 9.2);
+      y = 22;
+      textoPdf(`Generado: ${U.fechaHora(Date.now())} · Instituto Tecnológico de Villahermosa`, { tam: 8.5, col: [80, 105, 95], sp: 4.5 });
+      y += 2;
+
+      const canvases = Array.from(document.querySelectorAll("#ia-mensajes .ia-grafica canvas"));
+      let idxCanvas = 0;
+
+      for (const m of mensajes) {
+        if (m.error) continue;
+        asegurar(14);
+        if (m.rol === "usuario") {
+          doc.setFillColor(226, 245, 236);
+          const lns = doc.splitTextToSize(m.texto, ANCHO - 8);
+          const alto = Math.max(10, lns.length * 4.6 + 6);
+          asegurar(alto + 4);
+          doc.roundedRect(M, y - 3.5, ANCHO, alto, 2, 2, "F");
+          textoPdf("Pregunta:", { tam: 8.5, bold: true, col: [20, 82, 59], indent: 3, sp: 4 });
+          textoPdf(m.texto, { tam: 9.8, bold: false, col: [11, 33, 26], indent: 3, sp: 4.6 });
+          y += 4;
+          continue;
+        }
+
+        textoPdf("Respuesta de la IA:", { tam: 8.8, bold: true, col: [20, 82, 59], sp: 4.5 });
+        const bloques = parsearBloques(m.texto);
+        for (const b of bloques) {
+          if (b.tipo === "titulo") {
+            y += 1.5;
+            textoPdf(b.texto, { tam: 10.5, bold: true, col: [11, 33, 26], sp: 5 });
+          } else if (b.tipo === "p") {
+            textoPdf(b.texto, { tam: 9.5, sp: 4.5 });
+            y += 1.5;
+          } else if (b.tipo === "ul" || b.tipo === "ol") {
+            b.items.forEach((it, k) => textoPdf(`${b.tipo === "ol" ? `${k + 1}.` : "•"} ${it}`, { tam: 9.3, indent: 3, sp: 4.4 }));
+            y += 1.5;
+          } else if (b.tipo === "tabla") {
+            asegurar(18);
+            doc.autoTable({
+              startY: y,
+              margin: { left: M, right: M },
+              head: [b.cab.map(limpiarMd)],
+              body: b.filas.map((f) => f.map(limpiarMd)),
+              styles: { fontSize: 8.5, cellPadding: 2.2, textColor: [15, 35, 28] },
+              headStyles: { fillColor: [20, 82, 59], textColor: [255, 255, 255], fontStyle: "bold" },
+              alternateRowStyles: { fillColor: [243, 248, 245] },
+            });
+            y = doc.lastAutoTable.finalY + 5;
+          } else if (b.tipo === "grafica") {
+            const cv = canvases[idxCanvas++];
+            if (cv) {
+              try {
+                const img = cv.toDataURL("image/png");
+                const altoImg = Math.min(82, Math.max(52, (cv.height / (cv.width || 1)) * ANCHO));
+                asegurar(altoImg + 6);
+                doc.setDrawColor(207, 228, 217);
+                doc.rect(M, y, ANCHO, altoImg);
+                doc.addImage(img, "PNG", M + 0.5, y + 0.5, ANCHO - 1, altoImg - 1, undefined, "FAST");
+                y += altoImg + 5;
+              } catch (_) { /* ignorar si falla canvas */ }
+            }
+          } else if (b.tipo === "diagrama") {
+            try {
+              const spec = JSON.parse(b.raw);
+              const filas = (spec.eventos || spec.pasos || []).map((it, idx) => [
+                it.fecha || `Paso ${idx + 1}`,
+                limpiarMd(it.titulo || ""),
+                limpiarMd([it.valor, it.etiqueta, it.detalle].filter(Boolean).join(" · ")),
+              ]);
+              if (spec.titulo) textoPdf(spec.titulo, { tam: 9.8, bold: true, col: [20, 82, 59], sp: 4.8 });
+              if (filas.length) {
+                asegurar(18);
+                doc.autoTable({
+                  startY: y,
+                  margin: { left: M, right: M },
+                  head: [[spec.tipo === "linea_tiempo" ? "Fecha" : "Paso", "Elemento", "Detalle"]],
+                  body: filas,
+                  styles: { fontSize: 8.5, cellPadding: 2.2 },
+                  headStyles: { fillColor: [34, 111, 84], textColor: [255, 255, 255] },
+                });
+                y = doc.lastAutoTable.finalY + 5;
+              }
+            } catch (_) {
+              textoPdf(b.raw, { tam: 8.2, indent: 2, sp: 4 });
+            }
+          } else if (b.tipo === "codigo") {
+            asegurar(12);
+            doc.setFont("courier", "normal"); doc.setFontSize(8.2); doc.setTextColor(30, 41, 59);
+            const lns = doc.splitTextToSize(b.raw, ANCHO - 6);
+            for (const l of lns) { asegurar(4.2); doc.text(l, M + 3, y); y += 3.9; }
+            y += 2;
+          }
+        }
+        y += 3;
+      }
+
+      const totalPags = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPags; p++) {
+        doc.setPage(p);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(110, 130, 120);
+        doc.text(`Nodo SDRT · Laguna de las Ilusiones · Página ${p} de ${totalPags}`, W / 2, H - 8, { align: "center" });
+      }
+      U.descargar(U.nombreArchivo("SDRT_chat_IA") + ".pdf", doc.output("blob"), "application/pdf");
+    } catch (e) {
+      mensajes.push({ rol: "ia", texto: `No se pudo exportar el chat a PDF: ${(e && e.message) || e}`, error: true });
+      pintar();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Exportar PDF"; }
+    }
+  }
+
   S.asistente = {
     abrir() {
       const d = $("#dlg-ia");
@@ -434,6 +577,7 @@
       // Despierta el servidor mientras el usuario escribe
       if (URL_IA() && navigator.onLine) fetch(URL_IA().replace(/\/api\/chat$/, "/salud"), { cache: "no-store" }).catch(() => {});
     },
+    exportarPdf: exportarChatPdf,
     contexto: contextoSensores,   // para pruebas
   };
 
@@ -443,6 +587,8 @@
     $("#ia-form").addEventListener("submit", (e) => { e.preventDefault(); enviar($("#ia-texto").value); });
     $("#ia-texto").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(e.target.value); } });
     $("#ia-borrar").addEventListener("click", () => { mensajes = []; guardarChat(); pintar(); });
+    const expBtn = $("#ia-exportar");
+    if (expBtn) expBtn.addEventListener("click", exportarChatPdf);
     document.querySelectorAll("[data-ia]").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll(".pop-panel").forEach((x) => x.classList.add("oculto"));
       document.querySelectorAll("[aria-haspopup='menu']").forEach((m) => m.setAttribute("aria-expanded", "false"));

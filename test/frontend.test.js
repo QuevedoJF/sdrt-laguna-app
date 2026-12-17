@@ -368,4 +368,34 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(appJs.includes("MutationObserver"), "app.js debe proteger #cr-sdrt con MutationObserver");
     assert.ok(css.includes(".tabla-scroll { max-height: none !important; overflow-x: auto; overflow-y: visible !important;"), "Las tablas en móvil no deben atrapar el scroll vertical");
   });
+
+  it("TC-F-13: informe PDF incluye mapa/GPS, existe resumen rápido WhatsApp y exportación PDF del chat IA con tablas e imágenes", () => {
+    const informeJs = fs.readFileSync(path.join(RAIZ_WEB, "js/informe.js"), "utf8");
+    const exportarJs = fs.readFileSync(path.join(RAIZ_WEB, "js/exportar.js"), "utf8");
+    const asistenteJs = fs.readFileSync(path.join(RAIZ_WEB, "js/asistente.js"), "utf8");
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+
+    assert.ok(informeJs.includes("dibujarMapaLagunaPdf"), "informe.js debe dibujar e incrustar imagen del mapa GPS");
+    assert.ok(informeJs.includes("Ubicación geográfica (GPS) del sitio"));
+    assert.ok(exportarJs.includes("X.textoWhatsapp") && exportarJs.includes("X.whatsapp"));
+    assert.match(indexHtml, /data-exportar="whatsapp"/);
+    assert.match(indexHtml, /id="ia-exportar"/);
+    assert.ok(asistenteJs.includes("exportarChatPdf") && asistenteJs.includes("doc.autoTable") && asistenteJs.includes("doc.addImage"));
+
+    // Prueba funcional del formato de resumen WhatsApp
+    const ctx = cargarEnSandbox(["js/config.js", "js/utilidades.js", "js/exportar.js"]);
+    const txt = ctx.window.SDRT.exportar.textoWhatsapp({
+      sistemas: [2],
+      demo: false,
+      analisis: {
+        2: {
+          ultima: { t: Date.now(), est: 0, turb: 12.4, ce: 260.5, ph: 8.12, bat: 85, vbat: 7.95 },
+          ultimoCon: () => ({ t: Date.now(), est: 0, turb: 12.4, ce: 260.5, ph: 8.12, bat: 85, vbat: 7.95 }),
+        },
+      },
+    });
+    assert.match(txt, /Nodo SDRT/);
+    assert.match(txt, /12\.4 NTU/);
+    assert.match(txt, /https:\/\/maps\.google\.com\/\?q=/);
+  });
 });

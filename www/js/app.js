@@ -890,6 +890,11 @@
     if (!E.r || !hayLecturas()) { toast("No hay lecturas en el rango para exportar."); return; }
     try {
       if (tipo === "csv") { S.exportar.csv(ctxExportar()); toast("CSV descargado"); }
+      else if (tipo === "whatsapp") {
+        const res = await S.exportar.whatsapp(ctxExportar());
+        if (res === "copiado") toast("Resumen copiado al portapapeles para WhatsApp");
+        else if (res === "compartido") toast("Reporte compartido");
+      }
       else if (tipo === "xlsx") { toast("Generando Excel…", 8000); await S.exportar.xlsx(ctxExportar()); toast("Excel descargado"); }
       else if (tipo === "pdf") {
         const dlg = $("#dlg-pdf"); dlg.returnValue = ""; dlg.showModal();

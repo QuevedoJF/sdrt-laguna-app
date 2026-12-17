@@ -178,4 +178,63 @@
   /* ======================= PDF ======================= */
   // El informe técnico completo vive en js/informe.js.
   X.pdf = (ctx, opciones = {}) => S.informe.pdf(ctx, opciones, { LIB, NOMBRE_MODO, resumenSistema, filasEstadisticas, pctEstado });
+
+  /* ======================= WHATSAPP / COMPARTIR RÁPIDO ======================= */
+  X.textoWhatsapp = function (ctx) {
+    const s = ctx.sistemas[0] || 2;
+    const A = ctx.analisis && ctx.analisis[s];
+    const ult = A && A.ultima;
+    const uVal = (k, d) => {
+      const f = (A && A.ultimoCon && A.ultimoCon(k)) || ult;
+      return f && f[k] != null ? U.fmt(f[k], d) : "—";
+    };
+    const est = ult && ult.est != null && S.ESTADOS[ult.est] ? S.ESTADOS[ult.est].nombre : "Sin dato";
+    const gps = U.leer ? U.leer("sdrt2_mapa_nodo", null) : null;
+    const lat = gps && isFinite(+gps.lat) ? +gps.lat : 18.0065;
+    const lng = gps && isFinite(+gps.lng) ? +gps.lng : -92.9308;
+    const fecha = ult ? `${U.fecha(ult.t)} ${U.hora(ult.t)}` : U.fechaHora(Date.now());
+    const vbatF = (A && A.ultimoCon && A.ultimoCon("vbat")) || ult;
+    const vbatTxt = vbatF && vbatF.vbat != null && vbatF.vbat >= 0 && vbatF.vbat <= 10 ? ` (${U.fmt(vbatF.vbat, 2)} V)` : "";
+    return [
+      `*Nodo SDRT · Laguna de las Ilusiones*${ctx.demo ? " (Ejemplo)" : ""}`,
+      `Fecha: ${fecha}`,
+      `Estado: *${est}*`,
+      `• Turbidez: ${uVal("turb", 1)} NTU`,
+      `• Conductividad: ${uVal("ce", 1)} µS/cm`,
+      `• pH: ${uVal("ph", 2)}`,
+      `• Batería: ${uVal("bat", 0)} %${vbatTxt}`,
+      `GPS: ${lat.toFixed(5)}° N, ${Math.abs(lng).toFixed(5)}° O`,
+      `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`,
+    ].join("\n");
+  };
+
+  X.whatsapp = async function (ctx) {
+    const texto = X.textoWhatsapp(ctx);
+    const CAP = window.Capacitor;
+    const SH = CAP && ((CAP.Plugins && CAP.Plugins.Share) || (CAP.registerPlugin && CAP.registerPlugin("Share")));
+    if (CAP && CAP.isNativePlatform && CAP.isNativePlatform() && SH && SH.share) {
+      try {
+        await SH.share({ title: "Reporte rápido · Nodo SDRT", text: texto, dialogTitle: "Compartir reporte por WhatsApp" });
+        return "compartido";
+      } catch (e) {
+        if (/cancel/i.test(String(e && (e.message || e)))) return "cancelado";
+      }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Reporte rápido · Nodo SDRT", text: texto });
+        return "compartido";
+      } catch (e) {
+        if (e && e.name === "AbortError") return "cancelado";
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return "copiado";
+      } catch (_) { /* fallback */ }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    return "abierto";
+  };
 })(window.SDRT);
