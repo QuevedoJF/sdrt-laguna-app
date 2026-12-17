@@ -447,10 +447,11 @@
     const u = con.ultima || (A && A.ultima);
     const rssi = p && p.filas.length ? [...p.filas].reverse().find((f) => f.rssi != null) : null;
     const uBat = p && p.filas.length ? [...p.filas].reverse().find((f) => f.bat != null) : (A && A.ultimoCon ? A.ultimoCon("bat") : null);
+    const vbValido = uBat && uBat.vbat != null && uBat.vbat >= 0 && uBat.vbat <= 10 ? uBat.vbat : null;
     const txtBat = uBat && uBat.bat != null
-      ? (uBat.vbat != null && uBat.vbat < 4.5 ? "USB / sin divisor" : `${U.fmt(uBat.bat, 0)} %${uBat.vbat != null ? ` (${U.fmt(uBat.vbat, 2)} V)` : ""}`)
+      ? (vbValido != null && vbValido < 4.5 ? "USB / sin divisor" : `${U.fmt(uBat.bat, 0)} %${vbValido != null ? ` (${U.fmt(vbValido, 2)} V)` : ""}`)
       : "—";
-    const estBat = uBat && uBat.bat != null && (uBat.vbat == null || uBat.vbat >= 4.5)
+    const estBat = uBat && uBat.bat != null && (vbValido == null || vbValido >= 4.5)
       ? (uBat.bat <= ((c.bat && c.bat.rojo) || 10) ? 2 : uBat.bat <= ((c.bat && c.bat.amarillo) || 20) ? 1 : 0)
       : -1;
     const estNodo = u && u.est != null ? u.est : null;
@@ -578,7 +579,7 @@
         }
         if (k === "turb") extra.push(h("p", { class: "extra-kpi" }, `Umbral crítico: ≥ ${c.turb.rojo} NTU (sensor TS-300B).`));
         if (k === "bat") {
-          const vb = u.vbat;
+          const vb = u.vbat != null && u.vbat >= 0 && u.vbat <= 10 ? u.vbat : null;
           extra.push(h("p", { class: "extra-kpi num" },
             vb != null && vb < 4.5
               ? "Voltaje bajo (< 4.5 V): alimentado por USB o divisor GPIO 35 sin conectar."

@@ -857,11 +857,14 @@ legend { font-weight: 600; padding: 0 6px; font-size: 13px; color: var(--tinta);
   .nav-pill-prim { padding: 0 11px; }
   .pop-panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; min-width: 0; max-height: 76vh; overflow-y: auto; }
 
-  main { padding: 12px 12px 32px; gap: 14px; }
-  .vista-barra { position: static; padding: 10px 12px; border-radius: 14px; }
-  .marca-barra { width: 100%; justify-content: space-between; }
+  main { padding: 10px 12px 32px; gap: 12px; }
+  .vista-barra { position: static; padding: 9px 10px; border-radius: 14px; gap: 8px; }
+  .marca-barra { width: 100%; justify-content: flex-start; gap: 8px; flex-wrap: nowrap; }
+  .marca-ico { width: 32px; height: 32px; border-radius: 9px; }
+  .marca-tit { font-size: 13.5px; }
   .marca-sub { display: none; }
-  .seg-sistemas button { padding: 5px 10px; font-size: 12.5px; }
+  .seg-sistemas { margin-left: auto; flex: 0 0 auto; }
+  .seg-sistemas button { padding: 4px 8px; font-size: 11.5px; gap: 5px; }
 
   .ayuda-burbuja { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 70vh; overflow-y: auto; }
   .pop-rangos { width: auto; }
@@ -883,8 +886,7 @@ legend { font-weight: 600; padding: 0 6px; font-size: 13px; color: var(--tinta);
 @media (max-width: 420px) {
   .tarjetas { grid-template-columns: 1fr; gap: 12px; }
   .valor { font-size: 34px; }
-  .seg-sistemas { width: 100%; }
-  .seg-sistemas button { width: 100%; justify-content: center; }
+  .seg-sistemas { display: none; }
 }
 
 @supports (padding: max(0px)) {
@@ -1058,6 +1060,15 @@ dialog.dlg-ancho { max-width: 1180px; width: calc(100vw - 32px); }
 /* ================= Celular (v12.4) ================= */
 /* Zona segura arriba (barra de estado en la app Android y en la PWA instalada) */
 body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
+body::after {
+  content: "";
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  background-color: var(--fondo);
+  z-index: 95;
+  pointer-events: none;
+}
 
 /* Descarga de la app (pie): enlaces discretos, mismo tono que el resto del pie */
 .pie-app { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; font-size: 12px; }
@@ -1086,11 +1097,12 @@ body { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top
 }
 
 @media (max-width: 640px) {
-  /* Barra de botones: todo visible (incluido tema claro/oscuro) y táctil (>= 44px) en pantallas angostas */
-  .vista-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  /* Barra de botones: todo visible en una sola fila limpia en pantallas angostas */
+  .vista-acc { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+  .vista-acc::-webkit-scrollbar { display: none; }
   .vista-acc > .pop-wrap:first-child { margin-right: auto; }
-  .vista-acc > .pop-wrap > .nav-pill, .vista-acc > .nav-ico { min-width: 42px; min-height: 42px; justify-content: center; }
-  .vista-acc > .pop-wrap:first-child > .nav-pill { padding: 0 12px; }
+  .vista-acc > .pop-wrap > .nav-pill, .vista-acc > .nav-ico { min-width: 38px; width: 38px; height: 38px; min-height: 38px; padding: 0; justify-content: center; flex: 0 0 auto; }
+  .vista-acc > .pop-wrap:first-child > .nav-pill { width: auto; padding: 0 9px; font-size: 12.5px; }
 
   /* Datos del nodo: 2 columnas, sin cortar textos ni partir horas */
   .nodo-metrics, .vivo-panel.comp .nodo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
@@ -1375,17 +1387,18 @@ dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, 
 .mapa-visor:active { cursor: grabbing; }
 .mapa-visor.modo-mover { cursor: crosshair; }
 
-.mapa-tiles, .mapa-pines { position: absolute; inset: 0; pointer-events: none; }
+.mapa-tiles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.mapa-pines { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .mapa-tile { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; display: block; }
 .mapa-tile.err { opacity: 0; }
 
 .mapa-hud {
-  position: absolute; left: 12px; top: 12px; z-index: 4; max-width: calc(100% - 76px);
-  padding: 8px 12px; border-radius: 12px;
+  position: absolute; left: 10px; bottom: 26px; z-index: 4; max-width: min(340px, calc(100% - 20px));
+  padding: 7px 11px; border-radius: 11px;
   background: var(--barra-glass); border: 1px solid var(--filete);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: 0 6px 20px rgba(11, 33, 26, .16);
-  display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--tinta);
+  display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--tinta);
 }
 .mapa-hud-cab { display: flex; align-items: center; gap: 8px; }
 .mapa-hud-vals { font-size: 12px; color: var(--tinta-2); }
@@ -1515,19 +1528,22 @@ dialog.dlg-ia[open] { display: flex; flex-direction: column; height: min(760px, 
 :root[data-tema="oscuro"] .nav-secciones button[aria-selected="true"] { background: #226f54; color: #ffffff; }
 
 /* Vistas enfocadas por sección sin interferir con .oculto de app.js */
+main[data-seccion="mapa"] #vivo-panel,
 main[data-seccion="mapa"] #kpis,
 main[data-seccion="mapa"] #lateral,
 main[data-seccion="mapa"] #p-graficas,
 main[data-seccion="mapa"] #p-datos { display: none !important; }
 main[data-seccion="mapa"] .cuerpo { grid-template-columns: 1fr; grid-template-areas: "mapa"; }
-main[data-seccion="mapa"] .mapa-visor { height: min(64vh, 560px); }
+main[data-seccion="mapa"] .mapa-visor { height: min(58vh, 520px); }
 
-main[data-seccion="graficas"] #kpis,
+main[data-seccion="graficas"] #vivo-panel,
+main[data-seccion="graficas"]:not(:has(#p-graficas.oculto)) #kpis,
 main[data-seccion="graficas"] #lateral,
 main[data-seccion="graficas"] #p-mapa,
 main[data-seccion="graficas"] #p-datos { display: none !important; }
-main[data-seccion="graficas"] .cuerpo { grid-template-columns: 1fr; grid-template-areas: "graf"; }
+main[data-seccion="graficas"] .cuerpo { grid-template-columns: 1fr; grid-template-areas: "kpis" "graf"; }
 
+main[data-seccion="alertas"] #vivo-panel,
 main[data-seccion="alertas"] #kpis,
 main[data-seccion="alertas"] #p-mapa,
 main[data-seccion="alertas"] #p-graficas,
@@ -1537,7 +1553,10 @@ main[data-seccion="alertas"] .lateral { position: static; display: grid; grid-te
 @media (max-width: 780px) { main[data-seccion="alertas"] .lateral { grid-template-columns: 1fr; } }
 
 main[data-seccion="datos"] #vivo-panel,
-main[data-seccion="datos"] .cuerpo { display: none !important; }
+main[data-seccion="datos"]:not(:has(#p-datos.oculto)) .cuerpo { display: none !important; }
+main[data-seccion="datos"]:has(#p-datos.oculto) #lateral,
+main[data-seccion="datos"]:has(#p-datos.oculto) #p-mapa,
+main[data-seccion="datos"]:has(#p-datos.oculto) #p-graficas { display: none !important; }
 
 @media (max-width: 640px) {
   .nav-secciones button { padding: 8px 12px; min-height: 40px; }
