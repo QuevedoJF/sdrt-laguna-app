@@ -110,6 +110,7 @@
     capa: "satelite",
     nodo: leerNodo(),
     usuario: null, // { lat, lng, acc }
+    poiActivo: null, // zona seleccionada desde los chips (evita saturar el mapa con etiquetas encimadas)
     watchId: null,
     modoMover: false,
     lectura: null, // { est, enLinea, turb, ce, ph, bat, edadTxt }
@@ -196,21 +197,24 @@
   function pintarPines(d, w, h) {
     const frag = document.createDocumentFragment();
 
-    // Puntos de referencia de la Laguna de las Ilusiones
-    for (const p of PUNTOS_LAGUNA) {
+    // Solo mostrar etiqueta de una zona si el usuario la seleccionó explícitamente (mantiene el mapa limpio)
+    if (st.poiActivo) {
+      const p = st.poiActivo;
       const pos = latLngAPx(p.lat, p.lng, w, h);
-      if (pos.x < -80 || pos.x > w + 80 || pos.y < -40 || pos.y > h + 40) continue;
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "mapa-poi";
-      el.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)`;
-      el.title = `${p.nombre} — ${p.desc}`;
-      el.innerHTML = `<i aria-hidden="true"></i><span>${U.esc ? U.esc(p.nombre) : p.nombre}</span>`;
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        irA(p.lat, p.lng, 16);
-      });
-      frag.appendChild(el);
+      if (pos.x >= -80 && pos.x <= w + 80 && pos.y >= -40 && pos.y <= h + 40) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "mapa-poi";
+        el.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)`;
+        el.title = `${p.nombre} — ${p.desc}`;
+        el.innerHTML = `<i aria-hidden="true"></i><span>${U.esc ? U.esc(p.nombre) : p.nombre}</span>`;
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          st.poiActivo = null;
+          render();
+        });
+        frag.appendChild(el);
+      }
     }
 
     // Ubicación GPS del usuario (si está activa)
@@ -416,8 +420,8 @@
     const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener("click", fn); };
     on("#mapa-zoom-in", () => irA(st.lat, st.lng, st.zoom + 1));
     on("#mapa-zoom-out", () => irA(st.lat, st.lng, st.zoom - 1));
-    on("#mapa-centrar-nodo", () => irA(st.nodo.lat, st.nodo.lng, 16));
-    on("#mapa-ver-laguna", () => irA(CENTRO_LAGUNA.lat, CENTRO_LAGUNA.lng, CENTRO_LAGUNA.zoom));
+    on("#mapa-centrar-nodo", () => { st.poiActivo = null; irA(st.nodo.lat, st.nodo.lng, 16); });
+    on("#mapa-ver-laguna", () => { st.poiActivo = null; irA(CENTRO_LAGUNA.lat, CENTRO_LAGUNA.lng, CENTRO_LAGUNA.zoom); });
     on("#mapa-btn-gps", toggleGps);
     on("#mapa-btn-fijar-gps", fijarNodoEnGps);
     on("#mapa-btn-mover", toggleMoverNodo);
@@ -432,7 +436,10 @@
         btn.className = "mapa-chip";
         btn.textContent = p.nombre;
         btn.title = p.desc;
-        btn.addEventListener("click", () => irA(p.lat, p.lng, 16));
+        btn.addEventListener("click", () => {
+          st.poiActivo = p;
+          irA(p.lat, p.lng, 16);
+        });
         return btn;
       }));
     }

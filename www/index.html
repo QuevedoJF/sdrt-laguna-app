@@ -190,10 +190,10 @@
 
   <nav class="nav-secciones" id="nav-secciones" role="tablist" aria-label="Secciones del panel">
     <button type="button" role="tab" data-sec="todo" aria-selected="true">Resumen</button>
-    <button type="button" role="tab" data-sec="mapa" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg>Mapa GPS</button>
+    <button type="button" role="tab" data-sec="mapa" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg>Mapa</button>
     <button type="button" role="tab" data-sec="graficas" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-pulso"/></svg>Gráficas</button>
-    <button type="button" role="tab" data-sec="alertas" aria-selected="false">Alertas y notas</button>
-    <button type="button" role="tab" data-sec="datos" aria-selected="false">Tablas y datos</button>
+    <button type="button" role="tab" data-sec="alertas" aria-selected="false">Alertas</button>
+    <button type="button" role="tab" data-sec="datos" aria-selected="false">Datos</button>
   </nav>
 
   <section class="vivo-panel" id="vivo-panel" aria-label="Estado del nodo"></section>
@@ -221,7 +221,6 @@
         <div class="mapa-visor" id="mapa-visor" role="region" aria-label="Mapa interactivo de la Laguna de las Ilusiones">
           <div class="mapa-tiles" id="mapa-tiles" aria-hidden="true"></div>
           <div class="mapa-pines" id="mapa-pines"></div>
-          <div class="mapa-hud" id="mapa-hud" aria-live="polite"></div>
           <div class="mapa-controles" aria-label="Controles del mapa">
             <button type="button" class="mapa-ctrl" id="mapa-zoom-in" title="Acercar" aria-label="Acercar">+</button>
             <button type="button" class="mapa-ctrl" id="mapa-zoom-out" title="Alejar" aria-label="Alejar">−</button>
@@ -231,6 +230,7 @@
           <div class="mapa-credito" id="mapa-credito"></div>
         </div>
         <div class="mapa-panel">
+          <div class="mapa-hud" id="mapa-hud" aria-live="polite"></div>
           <div class="mapa-info-bloque">
             <span class="mapa-etq">Ubicación del Nodo SDRT</span>
             <b class="num" id="mapa-nodo-coords">18.00650° N, 92.93080° O</b>
