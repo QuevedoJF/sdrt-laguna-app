@@ -2,9 +2,9 @@
    - Assets estáticos (CSS/JS/vendor/iconos): Stale-While-Revalidate (recarga instantánea).
    - HTML (index.html, privacidad, términos): Network-First con respaldo en caché.
    - ThingSpeak y binarios .bin/.apk: siempre en red. */
-const VERSION = "sdrt-3.13.2";
+const VERSION = "sdrt-3.13.3";
 const BASE = ["./", "index.html", "privacidad.html", "terminos.html", "css/estilos.css", "manifest.webmanifest", "icons/icono-192.png", "icons/icono-512.png",
-  "js/config.js", "js/legal.js", "js/utilidades.js", "js/cache.js", "js/demo.js", "js/thingspeak.js", "js/analisis.js", "js/graficas.js",
+  "js/inicio.js", "js/config.js", "js/legal.js", "js/utilidades.js", "js/cache.js", "js/demo.js", "js/thingspeak.js", "js/analisis.js", "js/graficas.js",
   "js/tablas.js", "js/exportar.js", "js/informe.js", "js/extras.js", "js/calculadora.js", "js/curvas.js", "js/herramientas.js", "js/conectar.js", "js/movil.js", "js/asistente.js", "js/nodo-usb.js", "js/mapa.js", "js/app.js", "firmware/info.js",
   "vendor/chart.umd.js", "vendor/chartjs-adapter-date-fns.bundle.min.js", "vendor/hammer.min.js", "vendor/chartjs-plugin-zoom.min.js"];
 

@@ -398,4 +398,19 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.match(txt, /12\.4 NTU/);
     assert.match(txt, /https:\/\/maps\.google\.com\/\?q=/);
   });
+
+  it("TC-S-F4: CSP estricta sin script-src unsafe-inline/unsafe-eval, sin scripts inline y Android endurecido", () => {
+    const indexHtml = fs.readFileSync(path.join(RAIZ_WEB, "index.html"), "utf8");
+    const manifest = fs.readFileSync(path.join(__dirname, "../android/app/src/main/AndroidManifest.xml"), "utf8");
+    const netSec = fs.readFileSync(path.join(__dirname, "../android/app/src/main/res/xml/network_security_config.xml"), "utf8");
+
+    assert.match(indexHtml, /script-src 'self';/, "script-src debe ser estrictamente 'self' sin unsafe-inline ni unsafe-eval");
+    assert.doesNotMatch(indexHtml, /script-src[^;]*unsafe-inline/i);
+    assert.doesNotMatch(indexHtml, /script-src[^;]*unsafe-eval/i);
+    assert.doesNotMatch(indexHtml, /<script(?![^>]*\bsrc=)[^>]*>/i, "No debe haber bloques <script> inline en index.html");
+    assert.doesNotMatch(indexHtml, /\son[a-z]+\s*=/i, "No debe haber manejadores de eventos inline on*= en index.html");
+    assert.match(manifest, /android:allowBackup="false"/);
+    assert.match(manifest, /ACCESS_BACKGROUND_LOCATION"[^>]*tools:node="remove"/);
+    assert.match(netSec, /cleartextTrafficPermitted="false"/);
+  });
 });
