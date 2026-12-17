@@ -13,9 +13,11 @@ var CANALES_BASE = {
   2: { nombre: "Sistema Multisensor", id: "3594101", clave: "" },
 };
 var ESTADOS = { 0: "Normal", 1: "Alerta", 2: "Crítico" };
-var SIN_DATOS_MS = 10 * 60e3;   // "sin datos" si la última lectura tiene más de 10 min
-var RECONECTA_MS = 20 * 60e3;   // "volvió a enviar" si hay una lectura de los últimos 20 min
-var APP_ABIERTA_MS = 3 * 60e3;  // con la app abierta avisa la propia página: aquí no se repite
+var LECTURA_FRESCA_MS = 10 * 60e3;      // solo alertar cambios de estado si la lectura es reciente (<= 10 min)
+var SIN_DATOS_MS = 10 * 60e3;           // "sin datos" si la última lectura tiene más de 10 min
+var MAX_EDAD_SIN_DATOS_MS = 45 * 60e3;  // si ya lleva > 45 min apagado (p. ej. tras horas en reposo), no enviar aviso tardío
+var RECONECTA_MS = 5 * 60e3;            // "volvió a enviar" solo con lectura reciente (<= 5 min, menor que SIN_DATOS_MS)
+var APP_ABIERTA_MS = 3 * 60e3;          // con la app abierta avisa la propia página: aquí no se repite
 
 function leer(k, def) {
   try {
@@ -98,7 +100,8 @@ addEventListener("revisar", async function (resolve, reject) {
       var m = memoria[s];
 
       if (m) {
-        if (est != null && m.est != null && est !== m.est && t !== m.t) {
+        // Solo avisar de Alerta/Crítico/Normal si el sensor está encendido (lectura fresca) y es nueva.
+        if (edad <= LECTURA_FRESCA_MS && est != null && m.est != null && est !== m.est && t !== m.t) {
           if (est >= 1) {
             var cuerpo = (turb != null ? "Turbidez " + fmt(turb, 1) + " NTU. " : "") +
               (bat != null ? "Batería " + fmt(bat, 0) + " %" + (vbat != null ? " (" + fmt(vbat, 2) + " V)" : "") + ". " : "") +
@@ -110,10 +113,11 @@ addEventListener("revisar", async function (resolve, reject) {
             avisos.push({ id: s * 10 + 1, title: nombre + ": volvió a Normal", body: "Las mediciones regresaron al rango normal." });
           }
         }
-        if (edad > SIN_DATOS_MS && !m.caido) {
+        // Solo avisar "sin datos" si se desconectó hace poco (10–45 min), nunca horas después de apagarlo.
+        if (edad > SIN_DATOS_MS && edad <= MAX_EDAD_SIN_DATOS_MS && !m.caido) {
           avisos.push({ id: s * 10 + 2, title: nombre + ": sin datos", body: "No llegan lecturas desde hace " + hace(edad) + ". Revise la alimentación y el internet del nodo." });
         }
-        if (edad <= RECONECTA_MS && m.caido) {
+        if (edad <= RECONECTA_MS && m.caido && t !== m.t) {
           avisos.push({ id: s * 10 + 2, title: nombre + ": volvió a enviar datos", body: "El nodo se reconectó." });
         }
       }

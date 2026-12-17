@@ -307,6 +307,10 @@
     setInterval(avisarRunner, 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) avisarRunner(); });
   }
+  const LECTURA_FRESCA_MS = 10 * 60e3;
+  const SIN_DATOS_MS = 10 * 60e3;
+  const MAX_EDAD_SIN_DATOS_MS = 45 * 60e3;
+  const RECONECTA_MS = 5 * 60e3;
   async function vigilar() {
     if (!X.notificarActivo() || S.demo.activo) return;
     for (const s of [2]) {
@@ -316,20 +320,25 @@
       try { p = await S.ts.pulso(s); } catch (e) { continue; }
       const u = p.filas[p.filas.length - 1];
       if (!u) continue;
-      const m = memoria[s] || (memoria[s] = { est: u.est, caido: false, inicio: true });
       const edad = Date.now() - u.t;
+      const m = memoria[s] || (memoria[s] = { est: u.est, t: u.t, caido: edad > SIN_DATOS_MS, inicio: true });
       const nombre = nomS(s);
       if (!m.inicio) {
-        if (u.est != null && u.est !== m.est) {
+        if (edad <= LECTURA_FRESCA_MS && u.est != null && u.est !== m.est && u.t !== m.t) {
           if (u.est >= 1) notificar(`${nombre}: ${S.ESTADOS[u.est].nombre}`, `${u.ce != null ? `CE ${U.fmt(u.ce, 0)} µS/cm. ` : ""}${u.ph != null ? `pH ${U.fmt(u.ph, 2)}. ` : ""}${u.st ? "Causa: " + u.st : ""}`, `sdrt-est-${s}`);
           else if (m.est >= 1) notificar(`${nombre}: volvió a Normal`, "Las mediciones regresaron al rango normal.", `sdrt-est-${s}`);
         }
-        if (edad > 10 * 60e3 && !m.caido) notificar(`${nombre}: sin datos`, `No llegan lecturas desde hace ${U.duracion(edad)}. Revise la alimentación y el internet del nodo.`, `sdrt-red-${s}`);
-        if (edad <= 2 * 60e3 && m.caido) notificar(`${nombre}: volvió a enviar datos`, "El nodo se reconectó.", `sdrt-red-${s}`);
+        if (edad > SIN_DATOS_MS && edad <= MAX_EDAD_SIN_DATOS_MS && !m.caido) {
+          notificar(`${nombre}: sin datos`, `No llegan lecturas desde hace ${U.duracion(edad)}. Revise la alimentación y el internet del nodo.`, `sdrt-red-${s}`);
+        }
+        if (edad <= RECONECTA_MS && m.caido && u.t !== m.t) {
+          notificar(`${nombre}: volvió a enviar datos`, "El nodo se reconectó.", `sdrt-red-${s}`);
+        }
       }
       m.inicio = false;
+      m.t = u.t;
       if (u.est != null) m.est = u.est;
-      m.caido = edad > 10 * 60e3 ? true : edad <= 2 * 60e3 ? false : m.caido;
+      m.caido = edad > SIN_DATOS_MS ? true : edad <= RECONECTA_MS ? false : m.caido;
     }
   }
   setInterval(vigilar, 30000);

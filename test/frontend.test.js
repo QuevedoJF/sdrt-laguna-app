@@ -255,4 +255,77 @@ describe("Cumplimiento legal, seguridad y lógica frontend (www)", () => {
     assert.ok(!diagHtml.includes("AJ-SR04M"), "Diagrama_Conexiones_Maestro.html no debe contener AJ-SR04M");
     assert.ok(!diagHtml.includes("GPIO 25"), "Diagrama_Conexiones_Maestro.html no debe contener GPIO 25");
   });
+
+  it("TC-F-09: alertas-fondo.js no envía notificaciones si el sensor lleva horas apagado, y sí avisa en eventos recientes", async () => {
+    // Given: sandbox del BackgroundRunner con CapacitorKV, CapacitorNotifications y fetch simulados
+    const src = fs.readFileSync(path.join(NATIVO, "alertas-fondo.js"), "utf8");
+    const kv = new Map();
+    const enviadas = [];
+    let lecturaActual = null;
+    const listeners = {};
+    const ctx = {
+      Date,
+      Math,
+      console,
+      encodeURIComponent,
+      parseFloat,
+      isFinite,
+      CapacitorKV: {
+        get: (k) => (kv.has(k) ? { value: kv.get(k) } : { value: null }),
+        set: (k, v) => kv.set(k, String(v)),
+      },
+      CapacitorNotifications: {
+        schedule: async (lista) => { enviadas.push(...lista); },
+      },
+      fetch: async () => ({
+        ok: true,
+        text: async () => JSON.stringify(lecturaActual),
+        json: async () => lecturaActual,
+      }),
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+
+    const ejecutar = () => new Promise((res, rej) => listeners.revisar(res, rej));
+    const ahora = Date.now();
+
+    // 1) Primera revisión: sensor encendido y Normal (inicializa memoria sin notificar)
+    lecturaActual = { created_at: new Date(ahora - 60e3).toISOString(), field1: "10", field2: "80", field3: "450", field4: "7.2", field5: "7.8" };
+    await ejecutar();
+    assert.equal(enviadas.length, 0);
+
+    // 2) Sensor apagado hace 3 horas, incluso con última lectura en Crítico: NO debe notificar nada
+    lecturaActual = { created_at: new Date(ahora - 3 * 3600e3).toISOString(), field1: "150", field2: "5", field3: "450", field4: "4.5", field5: "6.4" };
+    await ejecutar();
+    assert.equal(enviadas.length, 0, "No debe enviar notificaciones cuando el sensor lleva horas apagado");
+
+    // 3) Sensor recién desconectado (hace 15 min) tras estar encendido: sí avisa "sin datos" una sola vez
+    kv.set("memoria", JSON.stringify({ 2: { est: 0, t: ahora - 20 * 60e3, caido: false } }));
+    lecturaActual = { created_at: new Date(ahora - 15 * 60e3).toISOString(), field1: "12", field2: "80", field3: "450", field4: "7.2", field5: "7.8" };
+    await ejecutar();
+    assert.equal(enviadas.length, 1);
+    assert.match(enviadas[0].title, /sin datos/i);
+
+    // 4) Segunda revisión aún apagado: no repite aviso
+    enviadas.length = 0;
+    await ejecutar();
+    assert.equal(enviadas.length, 0);
+
+    // 5) Sensor se reconecta con lectura fresca (hace 1 min) en estado Crítico: avisa reconexión y Crítico
+    lecturaActual = { created_at: new Date(ahora - 60e3).toISOString(), field1: "120", field2: "80", field3: "450", field4: "7.2", field5: "7.8" };
+    await ejecutar();
+    assert.equal(enviadas.length, 2);
+    assert.ok(enviadas.some((n) => /Crítico/i.test(n.title)));
+    assert.ok(enviadas.some((n) => /volvió a enviar datos/i.test(n.title)));
+  });
+
+  it("TC-F-10: diseño responsivo para celular, tablet y computadora en web y app Android", () => {
+    const css = fs.readFileSync(path.join(RAIZ_WEB, "css/estilos.css"), "utf8");
+    const manifest = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "AndroidManifest.xml"), "utf8");
+    assert.ok(manifest.includes('android:resizeableActivity="true"'), "AndroidManifest debe permitir modo tablet/ventana redimensionable");
+    assert.ok(!css.includes("grid-template-columns: repeat(3, 1fr)"), ".seg-sistemas no debe forzar 3 columnas vacías");
+    assert.ok(!css.includes("#btn-tema { display: none !important; }"), "El botón de tema debe permanecer accesible en pantallas chicas");
+    assert.ok(css.includes(".marca-barra"), "Debe incluir cabecera visual .marca-barra");
+  });
 });

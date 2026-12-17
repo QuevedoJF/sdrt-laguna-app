@@ -10,15 +10,18 @@
 <script>
   (function () {
     try {
-      // Detectar celular, tablet o app Android antes de pintar para ocultar opciones exclusivas de computadora/USB
+      // Detectar si el dispositivo no tiene USB WebSerial (app Android o dispositivo táctil móvil)
+      // El diseño y la distribución son 100% responsivos por tamaño de pantalla (celular, tablet y computadora).
       var cap = window.Capacitor;
       var nativa = !!(cap && (cap.isNativePlatform ? cap.isNativePlatform() : cap.platform && cap.platform !== "web"));
       var ua = navigator.userAgent || "";
       var ipad = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
       var tactil = window.matchMedia && matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
-      var movil = nativa || ipad || /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua) || !!(navigator.userAgentData && navigator.userAgentData.mobile) || tactil;
-      window.SDRT_MOVIL = movil;
-      if (movil) document.documentElement.classList.add("es-movil");
+      var sinUsb = nativa || ipad || /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua) || !!(navigator.userAgentData && navigator.userAgentData.mobile) || tactil;
+      window.SDRT_MOVIL = sinUsb;
+      window.SDRT_TACTIL = tactil;
+      if (sinUsb) document.documentElement.classList.add("es-movil");
+      if (tactil) document.documentElement.classList.add("es-tactil");
       // "claro" u "oscuro" si el usuario lo eligió; si no (o "auto"), el mismo tema que el dispositivo
       var t = JSON.parse(localStorage.getItem("sdrt2_tema") || "null");
       if (t !== "claro" && t !== "oscuro") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
@@ -28,7 +31,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/estilos.css?v=16.0">
+<link rel="stylesheet" href="css/estilos.css?v=17.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174d38">
 <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -89,9 +92,16 @@
 <main id="principal" tabindex="-1">
   <div class="avisos" id="avisos" aria-live="polite"></div>
 
-  <div class="vista-barra">
-    <div class="seg-sistemas" role="tablist" aria-label="Sistema activo">
-      <button type="button" role="tab" data-vista="2" aria-selected="true"><span class="punto" id="dot-s2" aria-hidden="true"></span>Sistema Multisensor</button>
+  <header class="vista-barra">
+    <div class="marca-barra">
+      <span class="marca-ico" aria-hidden="true"><svg class="ic"><use href="#i-gota"/></svg></span>
+      <div class="marca-txt">
+        <span class="marca-tit">Laguna de las Ilusiones</span>
+        <span class="marca-sub">Monitoreo ambiental · Nodo SDRT</span>
+      </div>
+      <div class="seg-sistemas" role="tablist" aria-label="Sistema activo">
+        <button type="button" role="tab" data-vista="2" aria-selected="true"><span class="punto" id="dot-s2" aria-hidden="true"></span>Sistema Multisensor</button>
+      </div>
     </div>
     <div class="vista-acc">
       <div class="pop-wrap">
@@ -174,7 +184,7 @@
         <svg class="ic" aria-hidden="true"><use href="#i-engrane"/></svg>
       </button>
     </div>
-  </div>
+  </header>
 
   <section class="vivo-panel" id="vivo-panel" aria-label="Estado del nodo"></section>
 
