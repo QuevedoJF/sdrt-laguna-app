@@ -631,7 +631,7 @@
             });
           }
           if (usaOta) {
-            await Act.aplicarOta({ url: `${ota.url}?v=${encodeURIComponent(sha)}`, sha, sha256: ota.sha256 || "" });
+            await Act.aplicarOta({ url: `${ota.url}?v=${encodeURIComponent(ota.sha256 || sha)}`, sha, sha256: ota.sha256 || "" });
             btn.textContent = "Aplicando…";
           } else {
             await Act.instalarApk({ url: `${APK_URL}?v=${encodeURIComponent(sha)}` });
